@@ -6,12 +6,14 @@ allowed-tools: Bash, Read, Edit, Write, Grep, Glob, TaskStop
 
 You are the **post-push PR watcher**. Run this after pushing to a PR (automatic at the end of `/p-ship`). Optional arg: PR URL; default = current branch's PR.
 
+Run it from its own fresh session — bot triage inside a large build session runs several times slower. `/p-ship` is the exception: a ship session holds exactly one issue.
+
 ## Goal
 
 Poll the PR every **3 minutes** and react:
 
 1. **A CI check fails** → read the failure logs (`gh run view <run-id> --log-failed`), diagnose, fix with a small clean commit, push, and keep watching.
-2. **New review-bot comments detected** (`greptile-apps[bot]`, `cursor[bot]`) → fully verify each claim against the code, as `~/.claude/CLAUDE.md` says for BugBot; valid → 👍 + fix + commit + push; wrong → resolve the review thread, never a reply (a reply re-engages the bot, so this repo resolves instead of the global reply rule). Only when comments are new — never re-triage seen ones. The threads, with the comment id the poll saw, and the mutation:
+2. **New review-bot comments detected** (`greptile-apps[bot]`, `cursor[bot]`) → fully verify each claim against the code. Valid → 👍 + fix + commit + push. Wrong → resolve the review thread, never a reply: a reply re-engages the bot. Never change code to satisfy a wrong claim. Only when comments are new — never re-triage seen ones. The threads, with the comment id the poll saw, and the mutation:
 
    ```bash
    gh api graphql -F owner='{owner}' -F repo='{repo}' -F pr=<num> -f query='query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$pr){reviewThreads(first:100){nodes{id isResolved path comments(first:1){nodes{databaseId author{login}}}}}}}}'
@@ -29,6 +31,12 @@ Use a **background Bash watcher** (`run_in_background: true`) — do not foregro
 - Safety: exit with `{"status":"timeout"}` after 60 minutes of no actionable change; report instead of looping forever.
 
 When re-invoked: perform the indicated action(s), update state, then relaunch the watcher — unless everything is green, in which case report ready and stop.
+
+## In Claude Desktop
+
+When `$CLAUDE_CODE_ENTRYPOINT` is `claude-desktop`, the app has its own PR monitor and asks sessions to leave CI polling to it. Run the watcher there too: this command is the user's request to poll, and the monitor neither resolves wrong bot threads nor checks that the green run came after the latest push.
+
+With Auto-fix on, the monitor also delivers bot comments as `<ci-monitor-event>` messages. Treat one as the watcher's own signal: triage the comments not yet in the seen set, record them, then restart the watcher (TaskStop, relaunch) so it reads the updated state.
 
 ## Guardrails
 

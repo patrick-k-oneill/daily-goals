@@ -13,7 +13,7 @@ One issue per session: if this conversation already built an issue, stop and tel
 
 ## Setup & conventions
 
-- This is Patrick's personal repo (`patrick-k-oneill/daily-goals`). No Linear, no Slack, no QA previews.
+- Personal repo `patrick-k-oneill/daily-goals`; base branch `main`.
 - Branch: `dg-<num>/<kebab-slug-of-title>` for an issue, `dg/<kebab-slug>` for a plain description.
 - The build happens in the worktree `dg-ops` returns, under this session's scratchpad directory — never in `~/Code/daily-goals`, Patrick's IDE checkout. `cd` there once; when the change touches `package.json` or the lockfile, delete the `node_modules` symlink and `npm ci` there.
 
@@ -25,17 +25,19 @@ One issue per session: if this conversation already built an issue, stop and tel
 
    On `blocked`, relay the reason and stop.
 
-2. **Implement.** Gather context in batches — every file you can already name in one Bash call, then only what that batch reveals. Keep it clean, simple, and complete. Follow `CLAUDE.md` and the repo's conventions (read neighboring files first). Architecture rules: routes stay thin in `src/app/`, domain logic is pure functions in `src/features/*/logic.ts` with tests, UI primitives live in `src/components/ui/`.
-3. **Quality gate** (must pass before any commit): `npm run check` — typecheck, eslint + prettier on changed files, jest, `react-doctor --scope changed`. Fix any regression; report the react-doctor score.
-4. **Commit** in clear, concise, imperative messages (one logical change per commit).
-5. **Review** — `git fetch origin`, then spawn the `bug-reviewer` agent (Agent tool, `subagent_type: bug-reviewer`) with the repo path and stack (Expo SDK 57 React Native + TypeScript, jest), fixed point `origin/main` and `git diff origin/main...HEAD`, the commit list (`git log --oneline origin/main..HEAD`), and the issue title as the one-line intent. Unattended: fix every finding with a traced failure scenario, re-run the quality gate, commit, and name the fixed point and the findings in the final report. Only the bug reviewer runs here: tooling enforces the standards and the spec is the issue.
-6. **Push:** `git push -u origin <branch>`.
-7. **Confirm before publishing** (opening a PR is an outward action). Show the diff summary and the proposed:
-   - Title: `[#<num>] <issue title>` (or just a clear title when there's no issue)
-   - Body: short summary + what-changed checklist + the test plan when the change is **device** or **screen** (format and sorting in `docs/agents/manual-testing.md`) + `Closes #<num>` when an issue exists
-     On approval: `gh pr create --base main --title "<title>" --body "<body>"`.
-8. Print the PR URL.
-9. **Worktree teardown.** The worktree has done its job once the PR exists: delete its `node_modules` symlink, `cd` to the main checkout and `git worktree remove <worktree>`; then `git checkout <branch>` there only when it is clean and on `main`, so the PR is reviewable in the IDE. Say where the branch now lives.
-10. **Start the post-push watcher:** run `/p-watch <pr-url>`. It polls CI and hands off to `/p-ready` when green.
+2. **Build** — call the Skill tool with "p-implement", args `#<num> unattended` (just `unattended` for a plain description). It picks its seams, drives TDD, runs `npm run check`, and stops at an uncommitted working tree.
+3. **Commit** in clear, concise, imperative messages (one logical change per commit), after `npm run check` passes. Report the react-doctor score.
+4. **Review** — `git fetch origin`; fixed point `origin/main`, diff command `git diff origin/main...HEAD` (three-dot), commit list `git log --oneline origin/main..HEAD`.
+   - **Preflight:** run `git rev-parse origin/main` and the diff command once. A bad ref or an empty diff ends the step here, before any agent exists.
+   - **Spawn** the `bug-reviewer` agent (Agent tool, `subagent_type: bug-reviewer`) with the repo path and stack (Expo SDK 57 React Native + TypeScript, jest), the fixed point and diff command, the commit list, and the issue title as the one-line intent. Only the bug reviewer runs here: tooling enforces the standards and the spec is the issue.
+   - **Findings:** unattended — fix every finding with a traced failure scenario, re-run `npm run check`, commit, and name the fixed point (`origin/main` at its short sha) and the findings in the final report.
+5. **Push:** `git push -u origin <branch>`.
+6. **Publish.** The `/p-ship` invocation is the approval: open the PR without asking, and without showing the title or body first.
+   - Title: `[#<num>] <issue title>` (or a clear title when there's no issue).
+   - Body: a few sentences of summary (root cause, fix, notable deviation), the what-changed checklist, the test plan when the change is **device** or **screen** (format and sorting in `docs/agents/manual-testing.md`), and `Closes #<num>` when an issue exists.
+   - Write the body to a file in the scratchpad, then `gh pr create --base main --title "<title>" --body-file <file>`.
+7. Print the PR URL.
+8. **Worktree teardown.** The worktree has done its job once the PR exists: delete its `node_modules` symlink, `cd` to the main checkout and `git worktree remove <worktree>`; then `git checkout <branch>` there only when it is clean and on `main`, so the PR is reviewable in the IDE. Say where the branch now lives.
+9. **Start the post-push watcher:** run `/p-watch <pr-url>` in this session — a ship session holds exactly one issue, so it is small enough. It polls CI and review bots and hands off to `/p-ready` when green.
 
 Do **not** merge the PR in this command — merging is `/p-ready`'s human-gated call.
