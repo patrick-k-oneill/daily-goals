@@ -75,7 +75,11 @@ export function ListTextInput({
   // As of the last event, ahead of the next render: the text the input should
   // hold, the texts it may hold instead while a rewrite has not reached it,
   // the report iOS may repeat, and the caret.
-  const latest = useRef<Latest>({ text: value, held: [], caret: { start: 0, end: 0 } });
+  const latest = useRef<Latest>({
+    text: value,
+    held: [],
+    caret: { start: value.length, end: value.length },
+  });
 
   useLayoutEffect(() => {
     if (latest.current.text !== value) {
