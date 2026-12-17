@@ -19,6 +19,8 @@ public class IcloudPadModule: Module {
   private var onFirstGathering: (() -> Void)?
   private var knownPaths = Set<String>()
   private let knownPathsLock = NSLock()
+  private var macWatch: DispatchSourceTimer?
+  private let macWatchQueue = DispatchQueue(label: "icloud-pad.mac-watch")
 
   public func definition() -> ModuleDefinition {
     Name("IcloudPad")
@@ -110,6 +112,7 @@ public class IcloudPadModule: Module {
     ]
     self.query = query
     query.start()
+    if ProcessInfo.processInfo.isiOSAppOnMac { startMacWatch(under: pad) }
 
     // Gathering is quick; don't hold the first pull on it forever.
     DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
@@ -117,7 +120,35 @@ public class IcloudPadModule: Module {
     }
   }
 
+  private func startMacWatch(under pad: URL) {
+    var lastSeen: [String: Date] = [:]
+    let timer = DispatchSource.makeTimerSource(queue: macWatchQueue)
+    timer.schedule(deadline: .now() + 2, repeating: 2)
+    timer.setEventHandler { [weak self] in
+      guard let self else { return }
+      let seen = self.writeTimes(under: pad)
+      guard seen != lastSeen else { return }
+      lastSeen = seen
+      self.sendEvent("changed", ["paths": Array(seen.keys)])
+    }
+    macWatch = timer
+    timer.resume()
+  }
+
+  private func writeTimes(under pad: URL) -> [String: Date] {
+    var times: [String: Date] = [:]
+    for path in allPaths(under: pad) {
+      let url = pad.appendingPathComponent(path)
+      if !isDownloaded(url) { try? fileManager.startDownloadingUbiquitousItem(at: url) }
+      let attributes = try? fileManager.attributesOfItem(atPath: url.path)
+      times[path] = attributes?[.modificationDate] as? Date
+    }
+    return times
+  }
+
   private func stopQuery() {
+    macWatch?.cancel()
+    macWatch = nil
     query?.stop()
     query = nil
     queryObservers.forEach(NotificationCenter.default.removeObserver)
