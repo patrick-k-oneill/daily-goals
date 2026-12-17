@@ -21,11 +21,14 @@ import {
 import { getTextSelection, setTextSelection } from '@/lib/text-selection';
 
 import BackTab from '../../../modules/back-tab';
+import HangingIndentView from '../../../modules/hanging-indent';
 
 import {
   applyListEdit,
   breakLine,
   indentLine,
+  isAtBulletStart,
+  MARKERS,
   outdentLine,
   rebaseEdit,
   type ListEdit,
@@ -47,7 +50,8 @@ type ListTextInputProps = Omit<
  * Shift+Tab are taken the same way on the DOM. iOS types a tab for both, so
  * Shift+Tab arrives there as a key command (modules/back-tab) while the input
  * has focus. Every other edit is diffed against the text and rewritten once it
- * shows. The caret is steered after each rewrite renders.
+ * shows. The caret is steered after each rewrite renders. On iOS a bullet's
+ * wrapped lines are drawn in line with its first (modules/hanging-indent).
  */
 export function ListTextInput({
   value,
@@ -56,10 +60,12 @@ export function ListTextInput({
   onSelectionChange,
   onFocus,
   onBlur,
+  style,
   ...props
 }: ListTextInputProps) {
   const input = useRef<TextInput>(null);
   const [isFocused, setIsFocused] = useState(false);
+  const [isStartingBullet, setIsStartingBullet] = useState(false);
   const accessoryID = useId();
   // React Native sizes a native input from the text it last reported, so a
   // line a rewrite adds is measured one commit late; a commit that changes any
@@ -95,6 +101,7 @@ export function ListTextInput({
       held: hasChanged ? [...held.slice(-MAX_HELD), text] : held,
       caret: edit.selection,
     };
+    setIsStartingBullet(isAtBulletStart(edit.text, edit.selection));
     if (edit.text !== typed) pendingCaret.current = edit;
     if (hasChanged) onChangeText(edit.text);
   };
@@ -121,58 +128,63 @@ export function ListTextInput({
           <View pointerEvents="none" style={styles.accessory} />
         </InputAccessoryView>
       )}
-      <TextInput
-        ref={input}
-        multiline
-        allowFontScaling={false}
-        // The page scrolls to the caret; an input that scrolls itself hides it.
-        scrollEnabled={false}
-        inputAccessoryViewID={Platform.OS === 'ios' ? accessoryID : undefined}
-        submitBehavior="submit"
-        nativeID={Platform.OS === 'web' ? undefined : `list-text-input-${remeasures}`}
-        value={value}
-        onChangeText={(next) => {
-          const { text, held, repeat } = latest.current;
-          // iOS can report one keystroke's change twice; the second report
-          // must not undo what the first was rewritten to.
-          if (next === repeat && next !== text) return;
-          const edit = applyListEdit(text, rebaseEdit(held, text, next));
-          commit(edit, next);
-          const isBehind = edit.text !== next;
-          latest.current.held = isBehind ? [next] : [];
-          latest.current.repeat = isBehind ? next : undefined;
-        }}
-        onSubmitEditing={() => commit(breakLine(latest.current.text, latest.current.caret))}
-        onSelectionChange={(e) => {
-          // iOS reports its text with the caret: in the current text the
-          // input has caught up, in any other the caret is stale.
-          const { selection, text } = e.nativeEvent as SelectionEvent;
-          if (text === latest.current.text) {
-            latest.current = { text, held: [], caret: selection };
-          } else if (text === undefined) {
-            latest.current.caret = selection;
-          }
-          onSelectionChange?.(e);
-        }}
-        onFocus={(e) => {
-          setIsFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setIsFocused(false);
-          onBlur?.(e);
-        }}
-        onKeyPress={(e) => {
-          const selection = input.current ? getTextSelection(input.current) : undefined;
-          const edit = selection && keyEdit(e.nativeEvent, latest.current.text, selection);
-          if (edit) {
-            e.preventDefault();
-            commit(edit);
-          }
-          onKeyPress?.(e);
-        }}
-        {...props}
-      />
+      <HangingIndentView markers={MARKERS}>
+        <TextInput
+          ref={input}
+          multiline
+          allowFontScaling={false}
+          // The page scrolls to the caret; an input that scrolls itself hides it.
+          scrollEnabled={false}
+          inputAccessoryViewID={Platform.OS === 'ios' ? accessoryID : undefined}
+          submitBehavior="submit"
+          autoCapitalize={isStartingBullet ? 'words' : 'sentences'}
+          nativeID={Platform.OS === 'web' ? undefined : `list-text-input-${remeasures}`}
+          value={value}
+          onChangeText={(next) => {
+            const { text, held, repeat } = latest.current;
+            // iOS can report one keystroke's change twice; the second report
+            // must not undo what the first was rewritten to.
+            if (next === repeat && next !== text) return;
+            const edit = applyListEdit(text, rebaseEdit(held, text, next));
+            commit(edit, next);
+            const isBehind = edit.text !== next;
+            latest.current.held = isBehind ? [next] : [];
+            latest.current.repeat = isBehind ? next : undefined;
+          }}
+          onSubmitEditing={() => commit(breakLine(latest.current.text, latest.current.caret))}
+          onSelectionChange={(e) => {
+            // iOS reports its text with the caret: in the current text the
+            // input has caught up, in any other the caret is stale.
+            const { selection, text } = e.nativeEvent as SelectionEvent;
+            if (text === latest.current.text) {
+              latest.current = { text, held: [], caret: selection };
+            } else if (text === undefined) {
+              latest.current.caret = selection;
+            }
+            setIsStartingBullet(isAtBulletStart(latest.current.text, latest.current.caret));
+            onSelectionChange?.(e);
+          }}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
+          onKeyPress={(e) => {
+            const selection = input.current ? getTextSelection(input.current) : undefined;
+            const edit = selection && keyEdit(e.nativeEvent, latest.current.text, selection);
+            if (edit) {
+              e.preventDefault();
+              commit(edit);
+            }
+            onKeyPress?.(e);
+          }}
+          {...props}
+          style={[styles.input, style]}
+        />
+      </HangingIndentView>
     </>
   );
 }
@@ -180,6 +192,9 @@ export function ListTextInput({
 const styles = StyleSheet.create({
   accessory: {
     height: 1,
+  },
+  input: {
+    flexGrow: 1,
   },
 });
 

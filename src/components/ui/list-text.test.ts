@@ -2,6 +2,7 @@ import {
   applyListEdit,
   breakLine,
   indentLine,
+  isAtBulletStart,
   MARKERS,
   outdentLine,
   rebaseEdit,
@@ -268,6 +269,26 @@ describe('rebaseEdit', () => {
 
   it('passes a key typed inside the rewritten text through', () => {
     expect(rebaseEdit([`a\n${TOP}`], 'a\n', `a\n${TOP_GLYPH}x `)).toBe(`a\n${TOP_GLYPH}x `);
+  });
+});
+
+describe('isAtBulletStart', () => {
+  const isStart = (source: string) => {
+    const { text, selection } = marked(source);
+    return isAtBulletStart(text, selection);
+  };
+
+  it('is true only with the caret between a marker and its text', () => {
+    expect(isStart(`${TOP}|`)).toBe(true);
+    expect(isStart(`${TOP}one\n${SUB}|two`)).toBe(true);
+    expect(isStart(`${TOP}o|ne`)).toBe(false);
+    expect(isStart(`|${TOP}one`)).toBe(false);
+    expect(isStart('|')).toBe(false);
+    expect(isStart('plain|')).toBe(false);
+  });
+
+  it('is false while a range is selected', () => {
+    expect(isStart(`${TOP}|one|`)).toBe(false);
   });
 });
 

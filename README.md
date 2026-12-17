@@ -89,6 +89,7 @@ CI runs the same gates plus a web export build on every push and PR.
 
 ```
 modules/icloud-pad/    # local Expo module: the pad directory in the iCloud container (Swift)
+modules/hanging-indent/ # local Expo module: a bullet's wrapped lines drawn in line with its first (Swift)
 modules/zoom-menu/     # local Expo module: Zoom In / Zoom Out in the Mac's View menu (Swift)
 public/                # copied as-is into the web export: manifest.json, PWA icons
 src/
