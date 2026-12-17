@@ -1,11 +1,13 @@
 import { useRef, type ReactNode, type Ref } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   TextInput,
   View,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 
@@ -15,6 +17,7 @@ import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 import { useHover } from '@/hooks/use-hover';
 import { useKeyboardReveal } from '@/hooks/use-keyboard-reveal';
+import { useNativeText } from '@/hooks/use-native-text';
 import { useTheme } from '@/hooks/use-theme';
 
 /** The bordered card a pad line turns into while it's being written or edited. */
@@ -57,25 +60,48 @@ type FormInputProps = TextInputProps & {
 };
 
 /** One ruled input line: ink text over a blue rule, grey placeholder. */
-export function FormInput({ style, onEscape, onKeyPress, ...props }: FormInputProps) {
+export function FormInput({
+  style,
+  onEscape,
+  onKeyPress,
+  value,
+  onChangeText,
+  multiline,
+  ...props
+}: FormInputProps) {
   const theme = useTheme();
   const scale = useTextScale();
+  const { seed, report } = useNativeText(value, `${theme.text} ${scale}`);
+  const isNativeHeld = Platform.OS === 'ios' && !multiline;
+  const inputStyle = [
+    scaleTextStyle(styles.input, scale),
+    { color: theme.text, borderBottomColor: theme.rule },
+    style,
+  ];
   return (
     <TextInput
       allowFontScaling={false}
       placeholderTextColor={theme.textSecondary}
-      style={[
-        scaleTextStyle(styles.input, scale),
-        { color: theme.text, borderBottomColor: theme.rule },
-        style,
-      ]}
+      multiline={multiline}
+      style={isNativeHeld ? withoutLineHeight(inputStyle) : inputStyle}
       onKeyPress={(e) => {
         if (e.nativeEvent.key === 'Escape') onEscape?.();
         onKeyPress?.(e);
       }}
+      {...(isNativeHeld ? { defaultValue: seed } : { value })}
+      onChangeText={(text) => {
+        report(text);
+        onChangeText?.(text);
+      }}
       {...props}
     />
   );
+}
+
+function withoutLineHeight(style: StyleProp<TextStyle>): TextStyle {
+  const { lineHeight = 0, ...rest } = StyleSheet.flatten(style);
+  const edges = styles.input.paddingVertical * 2 + styles.input.borderBottomWidth;
+  return { ...rest, minHeight: lineHeight + edges };
 }
 
 interface PrimaryButtonProps {
