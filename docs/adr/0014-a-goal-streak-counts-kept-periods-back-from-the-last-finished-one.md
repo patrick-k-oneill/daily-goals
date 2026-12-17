@@ -10,3 +10,5 @@ The Daily and the Weekly section each show a streak (#94), a pill in the section
 - **The pill shows from two up**, and the Annual section has none: a streak of years is not a number worth a glance.
 
 Rejected: a longest streak, which needs either stored state or a second number in a header that has room for one; a page-level streak or reward moment for a fully done page, which would outrank the sections that already have theirs; counting a missed mark as kept; and requiring a week's days to be kept for the week to count, which makes the weekly streak a copy of the daily one that is harder to keep.
+
+Revisited 2026-12-17 for where the streak shows (#119): it is a line of small red text above the section's title, and above the gratitude card's, not a pill beside it. What it counts and when it shows are unchanged.

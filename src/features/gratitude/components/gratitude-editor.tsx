@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ListTextInput } from '@/components/ui/list-text-input';
-import { Pill } from '@/components/ui/pill';
 import { Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
@@ -40,9 +39,13 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
 
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
-      <View style={styles.headerRow}>
+      <View>
+        {streak > 1 && (
+          <ThemedText type="smallBold" themeColor="accent">
+            {`★ ${streak}-day streak`}
+          </ThemedText>
+        )}
         <ThemedText type="hand">I am Grateful for:</ThemedText>
-        {streak > 1 && <Pill label={`★ ${streak}-day streak`} />}
       </View>
 
       <ThemedText type="small" themeColor="textSecondary">
@@ -75,13 +78,6 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
-    gap: Spacing.two,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
     gap: Spacing.two,
   },
   input: {
