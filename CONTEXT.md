@@ -41,12 +41,20 @@ Making a template from an entry that has none, or whose template was stopped, by
 _Avoid_: resume, revive, restart
 
 **Suggestion**:
-A goal the pad offers to write on the current period's section: a faded row at the foot of the section with Add and Decline. It is on no page until it is accepted, and a past page shows none. Every section offers carryovers; the Daily section offers due reminders after them.
+A goal the pad offers to write on the current period's section: a faded row at the foot of the section with Add, Later and Decline. It is on no page until it is accepted, and a past page shows none. Every section offers carryovers; the Daily section offers due reminders after them.
 _Avoid_: recommendation, prompt, reminder
 
 **Carry over**:
-The first kind of suggestion: an unfinished one-off entry (some check not done) from the most recent earlier period with any entries. Accepting it writes a fresh one-off entry with empty checks that records the entry it was carried from; declining it records the entry so it is never offered again. Either way the earlier entry stays as written. Every device gives the carried entry the same id (the first entry of its chain and the period), so accepting on two devices writes one line, and a carried entry that is crossed off is not offered again on that period. Nothing carries over by itself, and a recurring entry is never offered. A carried entry keeps its source's linked reminder.
+The first kind of suggestion: an unfinished one-off entry (some check not done) from the most recent earlier period with any entries, or one put off or saved for later on any earlier period. Accepting it writes a fresh one-off entry with empty checks that records the entry it was carried from; declining it records the entry so it is never offered again. Either way the earlier entry stays as written. Every device gives the carried entry the same id (the first entry of its chain and the period), so accepting on two devices writes one line, and once a carried entry is crossed off its source is not offered again. Nothing carries over by itself, and a recurring entry is never offered. A carried entry keeps its source's linked reminder.
 _Avoid_: roll over, auto-carry, migrate
+
+**Put off**:
+Answering a suggestion with Later: it goes from this period and is offered again on the next one, every period until it is accepted or declined, or its entry is finished or crossed off. The pad keeps the period it was put off on; the source entry or reminder is untouched (ADR 0015).
+_Avoid_: snooze, dismiss, postpone
+
+**Save for later**:
+Taking a one-off entry off the current period's page with Save For Later in its edit form, with whatever was edited. The entry is kept but is on no page, so it counts toward no section and no streak, and it is offered as a carryover from the next period on. A repeating entry and one on a past page cannot be saved for later.
+_Avoid_: archive, backlog, defer
 
 **Due reminders**:
 The unfinished reminders in the device's Reminders app that are due today or were due earlier, in any list: what Reminders shows under Today. While the "Suggest iOS Reminders due Today" switch in Settings is on, they are the second kind of suggestion: offered on today's Daily section, the longest due first, marked "from Reminders". A reminder with no due date, or one due later, is not offered. A goal both sources hold under one title is offered once, as the carryover. They are read at launch, on each return to the foreground and every minute in front, and are never saved; only iOS has them.
@@ -102,13 +110,13 @@ The morning's text about one reflection date, stored as plain text. Lines may be
 _Avoid_: journal post, note
 
 **Streak**:
-Periods in a row that were kept, counted back from the last finished one; the period still being written never breaks it. The gratitude streak counts reflection dates with a gratitude entry. The Daily and Weekly sections each keep their own (ADR 0014): a day is kept when every check on every daily entry is done, a week by its weekly entries alone; a missed mark breaks it, and a period with no entries neither breaks nor extends it. Today adds to it once its section is achieved. Each shows as a pill from two up; the Annual section keeps none.
+Periods in a row that were kept, counted back from the last finished one; the period still being written never breaks it. The gratitude streak counts reflection dates with a gratitude entry. The Daily and Weekly sections each keep their own (ADR 0014): a day is kept when every check on every daily entry is done, a week by its weekly entries alone; a missed mark breaks it, and a period with no entries neither breaks nor extends it. Today adds to it once its section is achieved. Each shows above its section's title from two up; the Annual section keeps none.
 _Avoid_: chain, run, longest streak (not kept)
 
 ### Backup
 
 **Pad file**:
-The whole pad — templates, entries, declined suggestions, gratitude entries and their tombstones — written to one JSON file under a schema version. Importing one replaces the pad wholesale; merging belongs to sync.
+The whole pad — templates, entries, declined and put-off suggestions, gratitude entries and their tombstones — written to one JSON file under a schema version. Importing one replaces the pad wholesale; merging belongs to sync.
 _Avoid_: backup file, snapshot, dump
 
 **Footprint**:
@@ -146,7 +154,7 @@ The record a removed item leaves behind: its key and when it was removed, kept b
 _Avoid_: soft delete, deleted flag
 
 **Merge**:
-Reconciling two copies of the pad item by item, the later stamp winning and tombstones removing what was crossed off (ADR 0005). A merge never overwrites and never drops data that isn't tombstoned. A check count merges by its own stamp, so a later write that never touched the count keeps its marks and loses only an old count. A template retired on either copy stays retired, from its first retirement and the day it was made on (ADR 0008). Declined suggestions merge as a union: declined on one device is declined on all.
+Reconciling two copies of the pad item by item, the later stamp winning and tombstones removing what was crossed off (ADR 0005). A merge never overwrites and never drops data that isn't tombstoned. A check count merges by its own stamp, so a later write that never touched the count keeps its marks and loses only an old count. A template retired on either copy stays retired, from its first retirement and the day it was made on (ADR 0008). Declined suggestions merge as a union: declined on one device is declined on all. A suggestion put off on two devices keeps the later period.
 _Avoid_: sync (for the rule itself), overwrite, replace
 
 **Cloud pad**:

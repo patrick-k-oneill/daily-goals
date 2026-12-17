@@ -33,8 +33,8 @@ interface GoalFormProps {
   accessory?: ReactNode;
   /** Shows the weekday row under the options: only a repeating daily goal has one. */
   showWeekdays?: boolean;
-  /** Rendered under the actions, e.g. the remove link. */
-  footer?: ReactNode;
+  /** Rendered under the actions from the draft as it stands, e.g. the remove link. */
+  footer?: (draft: GoalDraft) => ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -130,7 +130,7 @@ export function GoalForm({
       )}
 
       {actionsBelow && actions}
-      {footer}
+      {footer?.(draft)}
     </InlineForm>
   );
 }

@@ -70,6 +70,7 @@ function samplePad(): PadData {
       ],
       tombstones: { 't1:2026-01-01': NOW },
       declinedSuggestions: ['one-off-2', 'one-off-1'],
+      putOffSuggestions: { 'one-off-4': '2026-01-02', 'one-off-3': '2026-01-01' },
     },
     gratitude: {
       entries: {
@@ -117,6 +118,7 @@ describe('splitPad', () => {
       templates: [expect.objectContaining({ id: 't1' }), expect.objectContaining({ id: 't2' })],
       tombstones: { 't1:2026-01-01': NOW },
       declinedSuggestions: ['one-off-1', 'one-off-2'],
+      putOffSuggestions: { 'one-off-3': '2026-01-01', 'one-off-4': '2026-01-02' },
     });
     expect(bodyOf(files, 'goals/entries-2025.json')).toEqual({
       schemaVersion: CLOUD_SCHEMA_VERSION,
@@ -132,10 +134,11 @@ describe('splitPad', () => {
     });
   });
 
-  it('leaves declined suggestions out of the goals index when there are none', () => {
+  it('leaves declined and put-off suggestions out of the goals index when there are none', () => {
     const index = bodyOf(splitPad(emptyPad()), 'goals/index.json');
     expect('declinedSuggestions' in index).toBe(false);
-    const none = { ...emptyPad().goals, declinedSuggestions: [] };
+    expect('putOffSuggestions' in index).toBe(false);
+    const none = { ...emptyPad().goals, declinedSuggestions: [], putOffSuggestions: {} };
     expect(splitPad({ ...emptyPad(), goals: none })).toEqual(splitPad(emptyPad()));
   });
 
@@ -170,6 +173,7 @@ describe('joinPad', () => {
     expect(Object.keys(joined.gratitude.entries)).toEqual(['2025-12-31', '2026-01-01']);
     expect(joined.gratitude.tombstones).toEqual(pad.gratitude.tombstones);
     expect(joined.goals.declinedSuggestions).toEqual(['one-off-1', 'one-off-2']);
+    expect(joined.goals.putOffSuggestions).toEqual(pad.goals.putOffSuggestions);
   });
 
   it('joins a cloud pad that still holds an events file, reading past it and never writing it', () => {
@@ -184,6 +188,21 @@ describe('joinPad', () => {
 
     const { copies } = separateCopies({ ...files, 'events.json@1': eventsFile() });
     expect(copies.map((copy) => joinPad(copy))).toEqual([{ pad: emptyPad(), unreadable: [] }]);
+  });
+
+  it('reads a goals index written before it held put-off suggestions', () => {
+    const { templates, tombstones, declinedSuggestions } = samplePad().goals;
+    const { pad, unreadable } = joinPad({
+      'goals/index.json': JSON.stringify({
+        schemaVersion: 4,
+        templates,
+        tombstones,
+        declinedSuggestions,
+      }),
+    });
+    expect(unreadable).toEqual([]);
+    expect(pad.goals.declinedSuggestions).toHaveLength(2);
+    expect('putOffSuggestions' in pad.goals).toBe(false);
   });
 
   it('reads a goals index written before it held declined suggestions', () => {

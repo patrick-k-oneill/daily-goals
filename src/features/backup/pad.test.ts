@@ -39,6 +39,7 @@ const written: PadData = {
     ],
     tombstones: { 't1:2026-08-25': NOW },
     declinedSuggestions: ['e0'],
+    putOffSuggestions: { e1: '2026-08-26' },
   },
   gratitude: {
     entries: {
@@ -53,7 +54,11 @@ const written: PadData = {
 };
 
 function freshInstall() {
-  useGoalsStore.setState({ ...seedGoals(), declinedSuggestions: undefined });
+  useGoalsStore.setState({
+    ...seedGoals(),
+    declinedSuggestions: undefined,
+    putOffSuggestions: undefined,
+  });
   useGratitudeStore.setState({ entries: {}, tombstones: {} });
 }
 

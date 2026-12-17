@@ -1,6 +1,12 @@
 import type { PadData } from '@/features/backup/types';
-import { isGoalEntry, isGoalTemplate, retireStars, stampCounts } from '@/features/goals/logic';
-import type { GoalEntry, GoalTemplate } from '@/features/goals/types';
+import {
+  isGoalEntry,
+  isGoalTemplate,
+  isPutOffSuggestions,
+  retireStars,
+  stampCounts,
+} from '@/features/goals/logic';
+import type { GoalEntry, GoalTemplate, Goals } from '@/features/goals/types';
 import { isGratitudeEntries } from '@/features/gratitude/logic';
 import type { GratitudeEntries } from '@/features/gratitude/types';
 import {
@@ -23,9 +29,11 @@ import type { CloudFiles, CloudPad, SyncPhase } from './types';
  * Layout 4 records a retirement's day on its template and gives a check count
  * its own stamp: an app on layout 3 judges ghost lines by its own time zone
  * and merges a count with the whole row, so it must not read these files
- * either.
+ * either. Layout 5 keeps put-off suggestions in the goals index and lines saved
+ * for later among the entries: an app on layout 4 would drop the first and
+ * draw the second on their pages.
  */
-export const CLOUD_SCHEMA_VERSION = 4;
+export const CLOUD_SCHEMA_VERSION = 5;
 /** The last layout whose goal lines carry a star. */
 const LAST_STARRED_CLOUD_SCHEMA_VERSION = 1;
 /** The last layout whose check counts carry no stamp of their own. */
@@ -53,6 +61,7 @@ export function splitPad(pad: PadData): CloudFiles {
     templates: sortById(pad.goals.templates),
     tombstones: pad.goals.tombstones,
     ...declined(pad.goals.declinedSuggestions),
+    ...putOff(pad.goals.putOffSuggestions),
   });
   for (const [year, entries] of byYear(pad.goals.entries, (e) => e.periodKey)) {
     write(yearPath('goals', year), { entries: sortById(entries) });
@@ -100,6 +109,7 @@ export function joinPad(files: CloudFiles): CloudPad {
         entries: sortById(entries),
         tombstones: goalsIndex?.tombstones ?? {},
         ...declined(goalsIndex?.declinedSuggestions),
+        ...putOff(goalsIndex?.putOffSuggestions),
       },
       gratitude: { entries: mornings, tombstones: gratitudeIndex?.tombstones ?? {} },
     },
@@ -173,6 +183,7 @@ interface GoalsIndex {
   templates: GoalTemplate[];
   tombstones: Tombstones;
   declinedSuggestions?: string[];
+  putOffSuggestions?: Record<string, string>;
 }
 
 interface GoalsYear {
@@ -192,7 +203,8 @@ function isGoalsIndex(value: unknown): value is GoalsIndex {
     isRecord(value) &&
     isArrayOf(isGoalTemplate)(value.templates) &&
     isTombstones(value.tombstones) &&
-    isOptional(isArrayOf(isString))(value.declinedSuggestions)
+    isOptional(isArrayOf(isString))(value.declinedSuggestions) &&
+    isPutOffSuggestions(value.putOffSuggestions)
   );
 }
 
@@ -243,6 +255,12 @@ function indexTemplates(index: (CloudFile & GoalsIndex) | undefined): GoalTempla
 /** The declined suggestions as the goals hold them: sorted, and absent when there are none. */
 function declined(sourceEntryIds: string[] | undefined): { declinedSuggestions?: string[] } {
   return sourceEntryIds?.length ? { declinedSuggestions: [...sourceEntryIds].sort() } : {};
+}
+
+function putOff(putOffSuggestions: Goals['putOffSuggestions']): Pick<Goals, 'putOffSuggestions'> {
+  return putOffSuggestions && Object.keys(putOffSuggestions).length > 0
+    ? { putOffSuggestions }
+    : {};
 }
 
 function yearPath(feature: 'goals' | 'gratitude', year: string): string {
