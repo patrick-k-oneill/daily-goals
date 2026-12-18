@@ -175,7 +175,7 @@ describe('serializePad', () => {
   });
 
   it('is readable as a text file', () => {
-    expect(serializePad(samplePad(), NOW)).toContain('\n  "schemaVersion": 7,\n');
+    expect(serializePad(samplePad(), NOW)).toContain('\n  "schemaVersion": 8,\n');
   });
 });
 
@@ -214,6 +214,22 @@ describe('parsePad', () => {
       updatedAt: STAMP,
     });
     pad.goals.declinedSuggestions = ['e5', 'e6'];
+    expect(parsePad(serializePad(pad, NOW))).toEqual({ ok: true, exportedAt: NOW, pad });
+  });
+
+  it('round-trips a line saved for later and the suggestions put off', () => {
+    const pad = samplePad();
+    pad.goals.entries.push({
+      id: 'e7',
+      cadence: 'daily',
+      periodKey: '2026-08-27',
+      title: 'Call the bank',
+      checks: ['empty'],
+      sortOrder: 3,
+      isSavedForLater: true,
+      updatedAt: STAMP,
+    });
+    pad.goals.putOffSuggestions = { e3: '2026-08-27' };
     expect(parsePad(serializePad(pad, NOW))).toEqual({ ok: true, exportedAt: NOW, pad });
   });
 
@@ -364,6 +380,10 @@ describe('parsePad', () => {
     expect(reasonOf(fileWith({ goals: badCarry }))).toMatch(/damaged: its goals/);
     const badDeclined = { ...pad.goals, declinedSuggestions: [7] };
     expect(reasonOf(fileWith({ goals: badDeclined }))).toMatch(/damaged: its goals/);
+    const badPutOff = { ...pad.goals, putOffSuggestions: ['e3'] };
+    expect(reasonOf(fileWith({ goals: badPutOff }))).toMatch(/damaged: its goals/);
+    const badSaved = { ...pad.goals, entries: [{ ...pad.goals.entries[0], isSavedForLater: 1 }] };
+    expect(reasonOf(fileWith({ goals: badSaved }))).toMatch(/damaged: its goals/);
     const badLink = { ...pad.goals, entries: [{ ...pad.goals.entries[0], reminderId: 7 }] };
     expect(reasonOf(fileWith({ goals: badLink }))).toMatch(/damaged: its goals/);
 

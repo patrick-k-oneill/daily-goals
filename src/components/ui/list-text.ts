@@ -101,6 +101,12 @@ export function rebaseEdit(held: readonly string[], text: string, next: string):
   return next;
 }
 
+export function isAtBulletStart(text: string, { start, end }: TextSelection): boolean {
+  if (start !== end) return false;
+  const lineStart = lineStartAt(text, start);
+  return markerAt(text, lineStart)?.length === start - lineStart;
+}
+
 /** The text with every line's marker removed. */
 export function stripBullets(text: string): string {
   return text

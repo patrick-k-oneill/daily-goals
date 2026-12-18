@@ -13,6 +13,7 @@ export function readPad(): PadData {
       entries: goals.entries,
       tombstones: goals.tombstones,
       declinedSuggestions: goals.declinedSuggestions,
+      putOffSuggestions: goals.putOffSuggestions,
     },
     gratitude: { entries: gratitude.entries, tombstones: gratitude.tombstones },
   };

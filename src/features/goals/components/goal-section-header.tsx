@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Easing, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Pill } from '@/components/ui/pill';
 import { SectionHeader } from '@/components/ui/section-header';
 import { useTextScale } from '@/features/text-size/store';
 import { announce } from '@/lib/announce';
@@ -33,7 +32,7 @@ interface GoalSectionHeaderProps {
 
 /**
  * The header of one cadence's section for the period containing `day`. It
- * reads "… Achieved!" once the section is, and carries the cadence's streak
+ * reads "… Achieved!" once the section is, with the cadence's streak above it
  * from two periods up. While a section a check tap just
  * completed is settling it keeps its plain name, then settles it: the header
  * changes, and the reward moment plays when one is due.
@@ -82,9 +81,9 @@ export function GoalSectionHeader({ cadence, day }: GoalSectionHeaderProps) {
   return (
     <SectionHeader
       title={sectionTitle(cadence, status)}
+      supertext={streak && `★ ${streak}`}
       titleFlourish={status === 'achieved' ? <AchievedFlourish moment={moment} /> : null}
       titleInset={status === 'achieved' ? achievedFlourishInset(scale) : 0}
-      accessory={streak ? <Pill label={`★ ${streak}`} /> : null}
     />
   );
 }

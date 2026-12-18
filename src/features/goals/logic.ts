@@ -15,6 +15,7 @@ import {
   isOneOf,
   isOptional,
   isRecord,
+  isRecordOf,
   isString,
   isTimestamp,
 } from '@/lib/guards';
@@ -71,7 +72,11 @@ export function periodKeyFor(cadence: Cadence, day: DayKey): string {
 
 /** The lines on one period's section, in their stored order. */
 export function entriesForPeriod(entries: GoalEntry[], periodKey: string): GoalEntry[] {
-  return entries.filter((e) => e.periodKey === periodKey).sort(bySortOrder);
+  return entries.filter((e) => e.periodKey === periodKey && isOnPage(e)).sort(bySortOrder);
+}
+
+function isOnPage(entry: GoalEntry): boolean {
+  return !entry.isSavedForLater;
 }
 
 /** The id every device gives a template's line on a period, so two copies of it are one line. */
@@ -276,7 +281,7 @@ const SECTION_NAMES: Record<Cadence, string> = {
 
 /** Whether every check on every line of a period's section is done. A section with no lines never is. */
 export function isSectionComplete(entries: GoalEntry[], periodKey: string): boolean {
-  const lines = entries.filter((e) => e.periodKey === periodKey);
+  const lines = entriesForPeriod(entries, periodKey);
   return lines.length > 0 && lines.every((e) => e.checks.every((c) => c === 'done'));
 }
 
@@ -315,7 +320,7 @@ export function goalStreak(
   const current = periodKeyFor(cadence, day);
   const kept = new Map<string, boolean>();
   for (const e of entries) {
-    if (e.cadence !== cadence || e.periodKey >= current) continue;
+    if (e.cadence !== cadence || e.periodKey >= current || !isOnPage(e)) continue;
     const isDone = e.checks.every((c) => c === 'done');
     kept.set(e.periodKey, (kept.get(e.periodKey) ?? true) && isDone);
   }
@@ -328,7 +333,7 @@ export function goalStreak(
   return streak;
 }
 
-/** What a section's streak pill reads: "5-day streak". Nothing below two, or for a cadence that keeps no streak. */
+/** What a section's streak reads: "5-day streak". Nothing below two, or for a cadence that keeps no streak. */
 export function streakLabel(cadence: Cadence, streak: number): string | undefined {
   const unit = STREAK_UNITS[cadence];
   return unit && streak > 1 ? `${streak}-${unit} streak` : undefined;
@@ -668,15 +673,43 @@ export function startRepeating(
   };
 }
 
-type SuggestionSource = Pick<Goals, 'entries' | 'tombstones' | 'declinedSuggestions'>;
+export function canSaveForLater(
+  goals: Pick<Goals, 'templates'>,
+  entry: GoalEntry,
+  today: DayKey,
+): boolean {
+  return isOnCurrentPeriod(entry, today) && !isRecurring(goals, entry);
+}
+
+export function saveForLater(
+  goals: Goals,
+  entryId: string,
+  patch: Pick<GoalEditPatch, 'title' | 'targetCount' | 'checkLabels'>,
+  today: DayKey,
+  now: Stamp,
+): Goals {
+  const entry = goals.entries.find((e) => e.id === entryId);
+  if (!entry || !canSaveForLater(goals, entry, today)) return goals;
+  return mapEntry(updateGoal(goals, entryId, patch, today, now), entryId, (e) => ({
+    ...e,
+    isSavedForLater: true,
+    updatedAt: now,
+  }));
+}
+
+type SuggestionSource = Pick<
+  Goals,
+  'entries' | 'tombstones' | 'declinedSuggestions' | 'putOffSuggestions'
+>;
 
 /**
  * What the pad offers to write on a period's section, carryovers first: the
  * unfinished one-off lines of the most recent earlier period with any lines,
- * in their stored order, then, on the daily section, the unfinished reminders
- * due today or earlier. Only the period containing `today` gets suggestions.
- * Nothing is offered while its title is written on this period, and a goal
- * that both sources hold is offered once, as a carryover.
+ * in their stored order, and those put off or saved for later on any earlier
+ * one, then, on the daily section, the unfinished reminders due today or
+ * earlier. Only the period containing `today` gets suggestions. Nothing is
+ * offered while its title is written on this period or while it is put off,
+ * and a goal that both sources hold is offered once, as a carryover.
  */
 export function suggestionsFor(
   goals: SuggestionSource,
@@ -692,16 +725,23 @@ export function suggestionsFor(
     if (e.periodKey === periodKey) taken.add(titleKey(e.title));
   }
 
-  const carryovers = carryoverSuggestions(goals, cadence, periodKey, taken);
-  if (cadence !== 'daily') return carryovers;
+  const suggestions: Suggestion[] = carryoverSuggestions(goals, cadence, periodKey, taken);
+  if (cadence === 'daily') {
+    for (const carryover of suggestions) taken.add(titleKey(carryover.title));
+    suggestions.push(...reminderSuggestions(goals, reminders, periodKey, taken));
+  }
+  return suggestions.filter((s) => !isPutOff(goals, suggestionSourceId(s), periodKey));
+}
 
-  for (const carryover of carryovers) taken.add(titleKey(carryover.title));
-  return [...carryovers, ...reminderSuggestions(goals, reminders, periodKey, taken)];
+function isPutOff(goals: SuggestionSource, sourceId: string, periodKey: string): boolean {
+  const putOffOn = goals.putOffSuggestions?.[sourceId];
+  return putOffOn !== undefined && putOffOn >= periodKey;
 }
 
 /**
- * Carryovers: a line stops being offered once it is carried over or declined.
- * A linked line's suggestion names its reminder, so the carried line stays linked.
+ * Carryovers, the latest page's first: a line stops being offered once it is
+ * carried over or declined. A linked line's suggestion names its reminder, so
+ * the carried line stays linked.
  */
 function carryoverSuggestions(
   goals: SuggestionSource,
@@ -709,23 +749,28 @@ function carryoverSuggestions(
   periodKey: string,
   taken: ReadonlySet<string>,
 ): CarryoverSuggestion[] {
-  const sourcePeriodKey = latestPeriodBefore(goals.entries, cadence, periodKey);
-  if (sourcePeriodKey === undefined) return [];
-
+  const latestPage = latestPeriodBefore(goals.entries, cadence, periodKey);
   const declined = new Set(goals.declinedSuggestions);
-  return entriesForPeriod(goals.entries, sourcePeriodKey)
+  const isLeftUnfinished = (e: GoalEntry) =>
+    !e.templateId &&
+    e.checks.some((check) => check !== 'done') &&
+    (e.periodKey === latestPage || goals.putOffSuggestions?.[e.id] !== undefined);
+
+  return goals.entries
     .filter(
       (e) =>
-        !e.templateId &&
-        e.checks.some((check) => check !== 'done') &&
+        e.cadence === cadence &&
+        e.periodKey < periodKey &&
+        (isOnPage(e) ? isLeftUnfinished(e) : true) &&
         !declined.has(e.id) &&
-        !isCarriedOver(goals, e.id, periodKey) &&
+        !isCarriedOver(goals, e.id, e.periodKey, periodKey) &&
         !taken.has(titleKey(e.title)),
     )
+    .sort((a, b) => b.periodKey.localeCompare(a.periodKey) || bySortOrder(a, b))
     .map((e) => ({
       kind: 'carryover',
       sourceEntryId: e.id,
-      sourcePeriodKey,
+      sourcePeriodKey: e.periodKey,
       cadence,
       title: e.title,
       targetCount: e.checks.length,
@@ -814,7 +859,7 @@ export function acceptSuggestion(
   const { cadence, title, targetCount, checkLabels } = suggestion;
   const isAccepted =
     suggestion.kind === 'carryover'
-      ? isCarriedOver(goals, suggestion.sourceEntryId, periodKey)
+      ? isCarriedOver(goals, suggestion.sourceEntryId, suggestion.sourcePeriodKey, periodKey)
       : isLinked(goals, suggestion.sourceReminderId, periodKey);
   if (isAccepted) return goals;
 
@@ -844,6 +889,11 @@ export function declineSuggestion(goals: Goals, sourceId: string): Goals {
   const declined = goals.declinedSuggestions ?? [];
   if (declined.includes(sourceId)) return goals;
   return { ...goals, declinedSuggestions: [...declined, sourceId].sort() };
+}
+
+export function putOffSuggestion(goals: Goals, sourceId: string, periodKey: string): Goals {
+  if (isPutOff(goals, sourceId, periodKey)) return goals;
+  return { ...goals, putOffSuggestions: { ...goals.putOffSuggestions, [sourceId]: periodKey } };
 }
 
 /**
@@ -898,7 +948,7 @@ const EPOCH_DAY: DayKey = EPOCH.slice(0, 10);
  * copy stays retired from its first retirement, the moment and the day it fell
  * on, whichever write is later (ADR 0008). A line a stale device wrote for a
  * template after it was retired is dropped. A suggestion declined on either
- * device stays declined.
+ * device stays declined, and one put off on both waits out the later period.
  */
 export function mergeGoals(local: Goals, remote: Goals): Goals {
   const retired = firstRetirements([...local.templates, ...remote.templates]);
@@ -923,6 +973,7 @@ export function mergeGoals(local: Goals, remote: Goals): Goals {
   const declinedSuggestions = [
     ...new Set([...(local.declinedSuggestions ?? []), ...(remote.declinedSuggestions ?? [])]),
   ].sort();
+  const putOffSuggestions = latestPutOff(local.putOffSuggestions, remote.putOffSuggestions);
   return {
     templates,
     entries: entries.items
@@ -933,7 +984,19 @@ export function mergeGoals(local: Goals, remote: Goals): Goals {
       }),
     tombstones: entries.tombstones,
     ...(declinedSuggestions.length > 0 ? { declinedSuggestions } : {}),
+    ...(Object.keys(putOffSuggestions).length > 0 ? { putOffSuggestions } : {}),
   };
+}
+
+function latestPutOff(
+  local: Goals['putOffSuggestions'] = {},
+  remote: Goals['putOffSuggestions'] = {},
+): Record<string, string> {
+  const latest = { ...local };
+  for (const [sourceId, periodKey] of Object.entries(remote)) {
+    if (!(latest[sourceId] >= periodKey)) latest[sourceId] = periodKey;
+  }
+  return latest;
 }
 
 /**
@@ -1111,18 +1174,22 @@ function isEarlier(a: Stamp, b: Stamp): boolean {
 }
 
 /**
- * Whether an entry is already carried over: some entry carries it, or its
- * carried line on this period exists or was crossed off.
+ * Whether an entry is already carried over: some entry carries it, its carried
+ * line on this period exists, or a line carried on from it was crossed off.
  */
 function isCarriedOver(
   goals: Pick<Goals, 'entries' | 'tombstones'>,
   sourceEntryId: string,
+  sourcePeriodKey: string,
   periodKey: string,
 ): boolean {
   const carriedId = carriedEntryId(sourceEntryId, periodKey);
+  const chain = carriedEntryId(sourceEntryId, '');
   return (
-    carriedId in goals.tombstones ||
-    goals.entries.some((e) => e.id === carriedId || e.carriedFrom === sourceEntryId)
+    goals.entries.some((e) => e.id === carriedId || e.carriedFrom === sourceEntryId) ||
+    Object.keys(goals.tombstones).some(
+      (id) => id.startsWith(chain) && id.slice(chain.length) > sourcePeriodKey,
+    )
   );
 }
 
@@ -1149,7 +1216,7 @@ function latestPeriodBefore(
 ): string | undefined {
   let latest: string | undefined;
   for (const e of entries) {
-    if (e.cadence !== cadence || e.periodKey >= periodKey) continue;
+    if (e.cadence !== cadence || e.periodKey >= periodKey || !isOnPage(e)) continue;
     if (latest === undefined || e.periodKey > latest) latest = e.periodKey;
   }
   return latest;
@@ -1289,6 +1356,7 @@ const isCadence = isOneOf(CADENCES);
 const isCheckState = isOneOf(CHECK_STATES);
 const isOptionalString = isOptional(isString);
 const isOptionalStrings = isOptional(isArrayOf(isString));
+export const isPutOffSuggestions = isOptional(isRecordOf(isString));
 const isOptionalBoolean = isOptional(isBoolean);
 const isOptionalTimestamp = isOptional(isTimestamp);
 const isOptionalDayKey = isOptional(isDayKey);
@@ -1301,7 +1369,8 @@ export function isGoals(value: unknown): value is Goals {
     isArrayOf(isGoalTemplate)(value.templates) &&
     isArrayOf(isGoalEntry)(value.entries) &&
     isTombstones(value.tombstones) &&
-    isOptionalStrings(value.declinedSuggestions)
+    isOptionalStrings(value.declinedSuggestions) &&
+    isPutOffSuggestions(value.putOffSuggestions)
   );
 }
 
@@ -1333,6 +1402,7 @@ export function isGoalEntry(value: unknown): value is GoalEntry {
     isOptionalTimestamp(value.countAt) &&
     isOptionalString(value.carriedFrom) &&
     isOptionalString(value.reminderId) &&
+    isOptionalBoolean(value.isSavedForLater) &&
     isTimestamp(value.updatedAt)
   );
 }

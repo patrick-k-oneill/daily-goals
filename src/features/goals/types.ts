@@ -72,6 +72,7 @@ export interface GoalEntry {
   carriedFrom?: string;
   /** The reminder this line is linked to; reminder ids mean something only on the device that wrote them. */
   reminderId?: string;
+  isSavedForLater?: boolean;
   /** The epoch until someone writes on the line. */
   updatedAt: Stamp;
 }
@@ -84,6 +85,7 @@ export interface Goals {
   tombstones: Tombstones;
   /** The entries and reminders whose suggestion was declined, by id, sorted; absent when none was. */
   declinedSuggestions?: string[];
+  putOffSuggestions?: Record<string, string>;
 }
 
 /** A reminder in the device's Reminders app, as the goals core reads it. */
@@ -107,7 +109,7 @@ interface SuggestedGoal {
   checkLabels?: string[];
 }
 
-/** An unfinished one-off line from the most recent earlier period. */
+/** An unfinished one-off line from the most recent earlier period, or one put off or saved for later on any earlier one. */
 export interface CarryoverSuggestion extends SuggestedGoal {
   kind: 'carryover';
   /** The entry it would carry over. */

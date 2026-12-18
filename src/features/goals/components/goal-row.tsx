@@ -11,7 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 import { confirmAction } from '@/lib/confirm';
 
-import { EVERY_WEEKDAY, hasCheckLabels, isRecurring, managesGoal } from '../logic';
+import { canSaveForLater, EVERY_WEEKDAY, hasCheckLabels, isRecurring, managesGoal } from '../logic';
 import { useGoalsStore } from '../store';
 import type { GoalEntry } from '../types';
 
@@ -114,6 +114,7 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
   const today = useToday();
   const updateGoal = useGoalsStore((s) => s.updateGoal);
   const removeGoal = useGoalsStore((s) => s.removeGoal);
+  const saveForLater = useGoalsStore((s) => s.saveForLater);
   const templates = useGoalsStore((s) => s.templates);
   const entries = useGoalsStore((s) => s.entries);
   const goals = { templates, entries };
@@ -123,6 +124,7 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
   const template = templates.find((t) => t.id === entry.templateId);
   const [repeatsChoice, setRepeatsChoice] = useState<boolean>();
   const repeats = repeatsChoice ?? recurring;
+  const isSavable = canSaveForLater(goals, entry, today) && !repeats;
 
   const remove = () => {
     confirmAction(
@@ -154,15 +156,23 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
       accessory={
         managing ? <RepeatsToggle value={repeats} onValueChange={setRepeatsChoice} /> : undefined
       }
-      footer={
-        <TextButton
-          label={stopsGoal ? 'Remove & stop repeating' : 'Remove'}
-          themeColor="missed"
-          onPress={remove}
-          hitSlop={4}
-          style={styles.removePress}
-        />
-      }
+      footer={(draft) => (
+        <View style={styles.footer}>
+          <TextButton
+            label={stopsGoal ? 'Remove & stop repeating' : 'Remove'}
+            themeColor="missed"
+            onPress={remove}
+            hitSlop={4}
+          />
+          {isSavable && (
+            <TextButton
+              label="Save For Later"
+              onPress={() => saveForLater(entry.id, draft)}
+              hitSlop={4}
+            />
+          )}
+        </View>
+      )}
     />
   );
 }
@@ -200,7 +210,10 @@ const styles = StyleSheet.create({
   editor: {
     marginVertical: Spacing.one,
   },
-  removePress: {
-    alignSelf: 'flex-start',
+  footer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
   },
 });

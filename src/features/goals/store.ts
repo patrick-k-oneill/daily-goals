@@ -18,8 +18,10 @@ interface GoalsState extends Goals {
   /** Save a line's edit; a goal it starts repeating lands with today written. */
   updateGoal: (entryId: string, patch: logic.GoalEditPatch) => void;
   removeGoal: (entryId: string) => void;
+  saveForLater: (entryId: string, patch: logic.GoalEditPatch) => void;
   acceptSuggestion: (suggestion: Suggestion, periodKey: string) => void;
   declineSuggestion: (sourceId: string) => void;
+  putOffSuggestion: (sourceId: string, periodKey: string) => void;
   moveEntry: (entryId: string, toIndex: number) => void;
   /** Replace every template and entry with an imported pad's; it lands with today written. */
   replaceGoals: (goals: Goals) => void;
@@ -54,14 +56,22 @@ export const useGoalsStore = create<GoalsState>()(
         ),
       removeGoal: (entryId) =>
         set((goals) => logic.removeGoal(goals, entryId, todayKey(), nowStamp())),
+      saveForLater: (entryId, patch) =>
+        set((goals) => logic.saveForLater(goals, entryId, patch, todayKey(), nowStamp())),
       acceptSuggestion: (suggestion, periodKey) =>
         set((goals) => logic.acceptSuggestion(goals, suggestion, periodKey, nowStamp())),
       declineSuggestion: (sourceId) => set((goals) => logic.declineSuggestion(goals, sourceId)),
+      putOffSuggestion: (sourceId, periodKey) =>
+        set((goals) => logic.putOffSuggestion(goals, sourceId, periodKey)),
       moveEntry: (entryId, toIndex) =>
         set((goals) => logic.moveEntry(goals, entryId, toIndex, todayKey(), nowStamp())),
-      // `set` merges, so a pad without declined suggestions has to clear the ones held.
+      // `set` merges, so a pad without declined or put-off suggestions has to clear the ones held.
       replaceGoals: (goals) =>
-        set({ declinedSuggestions: undefined, ...logic.materializeToday(goals, todayKey()) }),
+        set({
+          declinedSuggestions: undefined,
+          putOffSuggestions: undefined,
+          ...logic.materializeToday(goals, todayKey()),
+        }),
       mergeGoals: (remote) =>
         set((goals) => logic.materializeToday(logic.mergeGoals(goals, remote), todayKey())),
     }),

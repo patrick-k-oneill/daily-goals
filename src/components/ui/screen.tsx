@@ -1,5 +1,12 @@
 import { useRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  TextInput,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -37,6 +44,7 @@ export function Screen({ header, children }: ScreenProps) {
   const pageRef = useRef<View>(null);
   const scrollOffset = useSharedValue(0);
   const contentHeight = useSharedValue(0);
+  const viewportHeight = useRef(0);
   const headerShadow = useAnimatedStyle(() => ({
     opacity: interpolate(
       scrollOffset.get(),
@@ -45,6 +53,18 @@ export function Screen({ header, children }: ScreenProps) {
       Extrapolation.CLAMP,
     ),
   }));
+
+  const holdPageWhereItRests = () => {
+    const isAtRestWithoutKeyboard =
+      scrollOffset.get() <= contentHeight.get() - viewportHeight.current;
+    if (isAtRestWithoutKeyboard) keyboardDock.hold();
+  };
+
+  const letGoUnlessBlurred = () => {
+    queueMicrotask(() => {
+      if (TextInput.State.currentlyFocusedInput()) keyboardDock.letGo();
+    });
+  };
 
   return (
     <ThemedView style={styles.root}>
@@ -79,8 +99,14 @@ export function Screen({ header, children }: ScreenProps) {
               style={[styles.flex, styles.scrollGutters]}
               contentContainerStyle={[styles.centered, styles.scrollContent]}
               keyboardShouldPersistTaps="handled"
-              automaticallyAdjustKeyboardInsets={keyboardDock.isDocked}
+              automaticallyAdjustKeyboardInsets={keyboardDock.isDocked && !keyboardDock.isHeld}
               contentInset={{ bottom: keyboardDock.inset }}
+              onLayout={(e) => {
+                viewportHeight.current = e.nativeEvent.layout.height;
+              }}
+              onResponderGrant={holdPageWhereItRests}
+              onResponderRelease={letGoUnlessBlurred}
+              onScrollBeginDrag={keyboardDock.letGo}
               scrollEventThrottle={16}
               onScroll={(e) => scrollOffset.set(e.nativeEvent.contentOffset.y)}
               onContentSizeChange={(_width, height) => contentHeight.set(height)}>

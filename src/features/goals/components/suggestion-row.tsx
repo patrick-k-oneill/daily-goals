@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useHover } from '@/hooks/use-hover';
@@ -16,10 +16,10 @@ import type { Cadence, Suggestion } from '../types';
 /** Ink at this opacity reads as pencil beside a written line, and stays legible on both papers. */
 const SUGGESTION_OPACITY = 0.65;
 
-/** The room a suggestion's title needs beside + and × at 100%; with less, they move under it. */
+/** The room a suggestion's title needs beside its actions at 100%; with less, they move under it. */
 const MIN_TITLE_WIDTH = 120;
 
-/** The side of + and × at 100%: a full tap target. It grows with the glyph. */
+/** The least width and height of an action at 100%: a full tap target. It grows with the text. */
 const ACTION_SIZE = 44;
 
 /**
@@ -31,9 +31,10 @@ export function SuggestionRows({ cadence, periodKey }: { cadence: Cadence; perio
   const entries = useGoalsStore((s) => s.entries);
   const tombstones = useGoalsStore((s) => s.tombstones);
   const declinedSuggestions = useGoalsStore((s) => s.declinedSuggestions);
+  const putOffSuggestions = useGoalsStore((s) => s.putOffSuggestions);
   const reminders = useRemindersStore((s) => s.reminders);
 
-  const pad = { entries, tombstones, declinedSuggestions };
+  const pad = { entries, tombstones, declinedSuggestions, putOffSuggestions };
   const suggestions = suggestionsFor(pad, cadence, periodKey, today, reminders);
   return suggestions.map((suggestion) => (
     <SuggestionRow
@@ -47,7 +48,7 @@ export function SuggestionRows({ cadence, periodKey }: { cadence: Cadence; perio
 
 /**
  * A goal the pad offers, pencilled rather than written: its title and where
- * it comes from, faded, with no checks, then Add (+) and Decline (×).
+ * it comes from, faded, with no checks, then Add (+), Later and Decline (×).
  */
 function SuggestionRow({
   suggestion,
@@ -61,6 +62,7 @@ function SuggestionRow({
   const theme = useTheme();
   const acceptSuggestion = useGoalsStore((s) => s.acceptSuggestion);
   const declineSuggestion = useGoalsStore((s) => s.declineSuggestion);
+  const putOffSuggestion = useGoalsStore((s) => s.putOffSuggestion);
   const scale = useTextScale();
 
   return (
@@ -74,7 +76,7 @@ function SuggestionRow({
       </View>
       <View style={styles.actions}>
         <SuggestionAction
-          glyph="+"
+          label="+"
           themeColor="text"
           accessibilityLabel="Add this goal"
           onPress={() => {
@@ -83,7 +85,14 @@ function SuggestionRow({
           }}
         />
         <SuggestionAction
-          glyph="×"
+          label="Later"
+          type="small"
+          themeColor="textSecondary"
+          accessibilityLabel="Suggest this goal later"
+          onPress={() => putOffSuggestion(suggestionSourceId(suggestion), periodKey)}
+        />
+        <SuggestionAction
+          label="×"
           themeColor="textSecondary"
           accessibilityLabel="Decline this suggestion"
           onPress={() => declineSuggestion(suggestionSourceId(suggestion))}
@@ -94,12 +103,14 @@ function SuggestionRow({
 }
 
 function SuggestionAction({
-  glyph,
+  label,
+  type = 'subtitle',
   themeColor,
   accessibilityLabel,
   onPress,
 }: {
-  glyph: string;
+  label: string;
+  type?: ThemedTextProps['type'];
   themeColor: ThemeColor;
   accessibilityLabel: string;
   onPress: () => void;
@@ -116,19 +127,19 @@ function SuggestionAction({
       onPress={onPress}
       style={({ pressed }) => [
         styles.action,
-        { width: side, height: side },
+        { minWidth: side, minHeight: side },
         hovered && { backgroundColor: theme.backgroundElement },
         pressed && styles.pressed,
       ]}>
-      <ThemedText type="subtitle" themeColor={themeColor}>
-        {glyph}
+      <ThemedText type={type} themeColor={themeColor}>
+        {label}
       </ThemedText>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  // + and × sit at the right of the title, or together under it once it needs the whole line.
+  // The actions sit at the right of the title, or together under it once it needs the whole line.
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',

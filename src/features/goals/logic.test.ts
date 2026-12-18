@@ -4,6 +4,7 @@ import { EPOCH, LEGACY } from '@/lib/merge';
 import {
   acceptSuggestion,
   addGoal,
+  canSaveForLater,
   carriedEntryId,
   clampChecks,
   cycleCheck,
@@ -24,9 +25,11 @@ import {
   moveEntry,
   msUntilSettled,
   periodKeyFor,
+  putOffSuggestion,
   removeGoal,
   retireStars,
   REWARD_GRACE_MS,
+  saveForLater,
   sectionStatus,
   sectionTitle,
   SETTLE_MS,
@@ -1762,6 +1765,166 @@ describe('suggestions', () => {
     });
   });
 
+  describe('putOffSuggestion', () => {
+    const TOMORROW = '2026-08-22';
+    const NEXT_MONDAY = '2026-08-24';
+
+    it('hides the suggestion for the period and offers it again on every later one', () => {
+      const start = goals({
+        entries: [left({ id: 'a' }), entry({ id: 'today', title: 'Written today' })],
+      });
+      const state = putOffSuggestion(start, 'a', TODAY);
+
+      expect(state.entries).toBe(start.entries);
+      expect(sourcesFor(state)).toEqual([]);
+      expect(suggestionsFor(state, 'daily', TOMORROW, TOMORROW)).toContainEqual(
+        carryover({ sourceEntryId: 'a' }),
+      );
+      expect(sourcesFor(state, NEXT_MONDAY)).toContain('a');
+    });
+
+    it('can be put off again, and never moves back to an earlier period', () => {
+      const once = putOffSuggestion(goals({ entries: [left({ id: 'a' })] }), 'a', TODAY);
+      const twice = putOffSuggestion(once, 'a', TOMORROW);
+      expect(sourcesFor(twice, TOMORROW)).toEqual([]);
+      expect(sourcesFor(twice, '2026-08-23')).toEqual(['a']);
+      expect(putOffSuggestion(twice, 'a', TODAY)).toBe(twice);
+    });
+
+    it('reads the line where it is written, so one finished or crossed off since is not offered', () => {
+      const start = goals({ entries: [left({ id: 'a' }), entry({ id: 'today', title: 'Other' })] });
+      const state = putOffSuggestion(start, 'a', TODAY);
+      expect(sourcesFor(cycleCheck(state, 'a', 0, NOW), TOMORROW)).toEqual(['today']);
+      expect(sourcesFor(removeGoal(state, 'a', TODAY, NOW), TOMORROW)).toEqual(['today']);
+    });
+
+    it('is done with once it is accepted, even when the new line is crossed off', () => {
+      const start = goals({ entries: [left({ id: 'a' }), entry({ id: 'today', title: 'Other' })] });
+      const state = putOffSuggestion(start, 'a', TODAY);
+      const again = carryover({ sourceEntryId: 'a' });
+      const accepted = acceptSuggestion(state, again, TOMORROW, LATER);
+      expect(byId(accepted, 'a>2026-08-22')).toMatchObject({ carriedFrom: 'a' });
+      expect(sourcesFor(accepted, TOMORROW)).toEqual(['today']);
+
+      const crossedOff = removeGoal(accepted, 'a>2026-08-22', TOMORROW, LATER);
+      expect(sourcesFor(crossedOff, '2026-08-23')).toEqual(['today']);
+    });
+
+    it('stays gone once declined', () => {
+      const state = putOffSuggestion(goals({ entries: [left({ id: 'a' })] }), 'a', TODAY);
+      expect(sourcesFor(declineSuggestion(state, 'a'), TOMORROW)).toEqual([]);
+    });
+
+    it('offers the latest page first, then what was put off from earlier ones', () => {
+      const start = goals({
+        entries: [
+          left({ id: 'old', title: 'Old', periodKey: '2026-08-18' }),
+          left({ id: 'b', title: 'B', sortOrder: 2 }),
+          left({ id: 'a', title: 'A', sortOrder: 1 }),
+        ],
+      });
+      expect(sourcesFor(putOffSuggestion(start, 'old', '2026-08-19'))).toEqual(['a', 'b', 'old']);
+    });
+
+    it('puts a weekly suggestion off to the next week', () => {
+      const state = putOffSuggestion(
+        goals({ entries: [left({ id: 'w', cadence: 'weekly', periodKey: '2026-W33' })] }),
+        'w',
+        '2026-W34',
+      );
+      expect(suggestionsFor(state, 'weekly', '2026-W34', TODAY)).toEqual([]);
+      expect(
+        suggestionsFor(state, 'weekly', '2026-W35', NEXT_MONDAY).map(suggestionSourceId),
+      ).toEqual(['w']);
+    });
+  });
+
+  describe('saveForLater', () => {
+    const TOMORROW = '2026-08-22';
+
+    it("takes a one-off line off today's page and offers it again tomorrow", () => {
+      const start = goals({
+        entries: [entry({ id: 'a' }), entry({ id: 'b', title: 'Stays', checks: ['done'] })],
+      });
+      const state = saveForLater(start, 'a', {}, TODAY, NOW);
+
+      expect(titlesOn(state, TODAY)).toEqual(['Stays']);
+      expect(isSectionComplete(state.entries, TODAY)).toBe(true);
+      expect(sourcesFor(state)).toEqual([]);
+      expect(suggestionsFor(state, 'daily', TOMORROW, TOMORROW)).toEqual([
+        carryover({ sourceEntryId: 'a', sourcePeriodKey: TODAY }),
+      ]);
+    });
+
+    it('keeps the edits made to the line and waits however many pages it takes', () => {
+      const saved = saveForLater(
+        goals({ entries: [entry({ id: 'a' })] }),
+        'a',
+        { title: 'Renamed', targetCount: 2, checkLabels: ['AM', 'PM'] },
+        TODAY,
+        NOW,
+      );
+      const since = {
+        ...saved,
+        entries: [...saved.entries, entry({ id: 'x', periodKey: TOMORROW })],
+      };
+      const [first, second] = suggestionsFor(since, 'daily', '2026-08-25', '2026-08-25');
+      expect(suggestionSourceId(first)).toBe('x');
+      expect(second).toEqual(
+        carryover({
+          sourceEntryId: 'a',
+          sourcePeriodKey: TODAY,
+          title: 'Renamed',
+          targetCount: 2,
+          checkLabels: ['AM', 'PM'],
+        }),
+      );
+    });
+
+    it('can be accepted, saved again and accepted again as one chain', () => {
+      const start = goals({ entries: [left({ id: 'a' })] });
+      const [suggestion] = suggestionsFor(start, 'daily', TODAY, TODAY);
+      const accepted = acceptSuggestion(start, suggestion, TODAY, NOW);
+      const saved = saveForLater(accepted, 'a>2026-08-21', {}, TODAY, LATER);
+      expect(sourcesFor(saved)).toEqual([]);
+
+      const [again, ...rest] = suggestionsFor(saved, 'daily', TOMORROW, TOMORROW);
+      expect(rest).toEqual([]);
+      expect(suggestionSourceId(again)).toBe('a>2026-08-21');
+      const acceptedAgain = acceptSuggestion(saved, again, TOMORROW, LATER);
+      expect(titlesOn(acceptedAgain, TOMORROW)).toEqual(['One-off']);
+      expect(sourcesFor(acceptedAgain, '2026-08-23')).toEqual(['a>2026-08-22']);
+    });
+
+    it('is only for a line on the current period that does not repeat', () => {
+      const state = goals({
+        templates: [template()],
+        entries: [
+          left({ id: 'past' }),
+          entry({ id: 't1:2026-08-21', templateId: 't1' }),
+          entry({ id: 'today' }),
+        ],
+      });
+      const canSave = (id: string) => {
+        const line = byId(state, id);
+        return line !== undefined && canSaveForLater(state, line, TODAY);
+      };
+      expect(canSave('today')).toBe(true);
+      expect(canSave('past')).toBe(false);
+      expect(canSave('t1:2026-08-21')).toBe(false);
+      expect(saveForLater(state, 'past', {}, TODAY, NOW)).toBe(state);
+      expect(saveForLater(state, 't1:2026-08-21', {}, TODAY, NOW)).toBe(state);
+    });
+
+    it('leaves the streak to the lines still on the page', () => {
+      const yesterdays = [left({ id: 'kept', checks: ['done'] }), left({ id: 'saved' })];
+      const state = goals({ entries: yesterdays });
+      expect(goalStreak(state.entries, 'daily', TODAY, false)).toBe(0);
+      const saved = saveForLater(state, 'saved', {}, YESTERDAY, NOW);
+      expect(goalStreak(saved.entries, 'daily', TODAY, false)).toBe(1);
+    });
+  });
+
   describe('due reminders as a source', () => {
     function reminder(overrides: Partial<Reminder> = {}): Reminder {
       return { id: 'r1', title: 'Buy stamps', completed: false, dueDay: TODAY, ...overrides };
@@ -1791,6 +1954,34 @@ describe('suggestions', () => {
         reminder({ id: 'r5', title: 'Long overdue', dueDay: '2025-12-31' }),
       ];
       expect(offered(goals(), list).map(suggestionSourceId)).toEqual(['r5', 'r3', 'r1']);
+    });
+
+    it('puts a reminder off for the day, and still offers it the next while it is due', () => {
+      const state = putOffSuggestion(goals(), 'r1', TODAY);
+      expect(offered(state, [reminder()])).toEqual([]);
+      expect(offered(state, [reminder()], '2026-08-22')).toEqual([fromReminders()]);
+      expect(offered(state, [reminder({ completed: true })], '2026-08-22')).toEqual([]);
+    });
+
+    it('does not offer a reminder in place of the carryover of the same title just put off', () => {
+      const start = goals({ entries: [left({ id: 'a', title: 'Buy stamps' })] });
+      expect(offered(putOffSuggestion(start, 'a', TODAY), [reminder()])).toEqual([]);
+    });
+
+    it('offers a linked line saved for later once, as the saved line', () => {
+      const [suggestion] = offered(goals(), [reminder()]);
+      const accepted = acceptSuggestion(goals(), suggestion, TODAY, NOW);
+      const saved = saveForLater(
+        accepted,
+        'r1>2026-08-21',
+        { title: 'Post letters' },
+        TODAY,
+        LATER,
+      );
+      expect(offered(saved, [reminder()])).toEqual([]);
+      expect(offered(saved, [reminder()], '2026-08-22').map(suggestionSourceId)).toEqual([
+        'r1>2026-08-21',
+      ]);
     });
 
     it("offers the unfinished due reminders on today's daily section, after the carryovers", () => {
@@ -2230,6 +2421,30 @@ describe('mergeGoals', () => {
     expect(merged).toEqual(mergeGoals(onIpad, onPhone));
     expect(mergeGoals(merged, onPhone)).toEqual(merged);
     expect('declinedSuggestions' in mergeGoals(phone, ipad)).toBe(false);
+  });
+
+  it('keeps the latest period a suggestion was put off on, whichever device did it', () => {
+    const [phone, ipad] = twoDevices();
+    const onPhone = putOffSuggestion(putOffSuggestion(phone, 'a', TODAY), 'b', TODAY);
+    const onIpad = putOffSuggestion(ipad, 'a', '2026-08-22');
+
+    const merged = mergeGoals(onPhone, onIpad);
+    expect(merged.putOffSuggestions).toEqual({ a: '2026-08-22', b: TODAY });
+    expect(merged).toEqual(mergeGoals(onIpad, onPhone));
+    expect(mergeGoals(merged, onPhone)).toEqual(merged);
+    expect('putOffSuggestions' in mergeGoals(phone, ipad)).toBe(false);
+  });
+
+  it('carries a line saved for later to the other device, off its page there too', () => {
+    const [phone, ipad] = twoDevices().map((device) => ({
+      ...device,
+      entries: [...device.entries, entry({ id: 'a', title: 'Saved' })],
+    }));
+    const merged = mergeGoals(ipad, saveForLater(phone, 'a', {}, TODAY, NOW));
+    expect(titlesOn(merged, TODAY)).not.toContain('Saved');
+    expect(
+      suggestionsFor(merged, 'daily', '2026-08-22', '2026-08-22').map(suggestionSourceId),
+    ).toContain('a');
   });
 
   it('carries a line accepted on one device to the other, where it is no longer offered', () => {
