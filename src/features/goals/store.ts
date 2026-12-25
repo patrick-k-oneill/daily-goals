@@ -77,6 +77,7 @@ export const useGoalsStore = create<GoalsState>()(
     }),
     persistOptions<GoalsState>('goals', {
       version: 5,
+      isSaved: logic.isGoals,
       migrate: (persisted, version) => {
         // v1 persisted a `seeded` flag alongside the data; the seed is now the initial state.
         const { seeded: _seeded, ...legacy } = persisted as LegacyGoals & { seeded?: boolean };

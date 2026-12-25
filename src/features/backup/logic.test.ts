@@ -1,7 +1,14 @@
 import type { StarredGoals } from '@/features/goals/types';
 import { EPOCH, LEGACY } from '@/lib/merge';
 
-import { describePad, padFileName, parsePad, SCHEMA_VERSION, serializePad } from './logic';
+import {
+  describePad,
+  padFileName,
+  parsePad,
+  savedCopyFileName,
+  SCHEMA_VERSION,
+  serializePad,
+} from './logic';
 import type { LegacyPadData, PadData } from './types';
 
 const NOW = '2026-08-27T07:30:00.000Z';
@@ -427,6 +434,14 @@ describe('parsePad', () => {
       /damaged: its gratitude entries/,
     );
     expect(reasonOf(fileWith({ gratitude: [] }))).toMatch(/damaged: its gratitude entries/);
+  });
+});
+
+describe('savedCopyFileName', () => {
+  it('names the copy after the saved part and the day it was saved', () => {
+    expect(savedCopyFileName('daily-goals/goals', '2026-08-27')).toBe(
+      'daily-goals-goals-2026-08-27.json',
+    );
   });
 });
 

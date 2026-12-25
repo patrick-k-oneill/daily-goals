@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { UnreadablePad } from '@/features/backup/components/unreadable-pad';
 import { useRemindersRefresh, useRemindersStore } from '@/features/goals/reminders-store';
 import { useGoalsStore, useMaterializeToday } from '@/features/goals/store';
 import { useGratitudeStore } from '@/features/gratitude/store';
@@ -18,23 +19,19 @@ import { useTextSizeStore, useZoomMenu } from '@/features/text-size/store';
 import { useTodayWidget } from '@/features/widget/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { useHydrated } from '@/lib/persisted-store';
+import { useHydration } from '@/lib/persisted-store';
 
 SplashScreen.preventAutoHideAsync();
 
-const persistedStores = [
-  useGoalsStore,
-  useGratitudeStore,
-  useRemindersStore,
-  useTextSizeStore,
-  useMorningReminderStore,
-];
+const padStores = [useGoalsStore, useGratitudeStore];
+const deviceStores = [useRemindersStore, useTextSizeStore, useMorningReminderStore];
 
 export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
   const palette = useTheme();
   const [fontsLoaded, fontError] = useFonts({ Caveat_700Bold });
-  const storesHydrated = useHydrated(persistedStores);
+  const hydration = useHydration(padStores, deviceStores);
+  const storesHydrated = hydration === 'hydrated';
   useMaterializeToday();
   useRemindersRefresh();
   useSyncEngine(storesHydrated);
@@ -42,7 +39,7 @@ export default function RootLayout() {
   useTodayWidget(storesHydrated);
   useMorningReminderSchedule(storesHydrated);
   useZoomMenu();
-  const ready = (fontsLoaded || Boolean(fontError)) && storesHydrated;
+  const ready = (fontsLoaded || Boolean(fontError)) && hydration !== 'hydrating';
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -52,6 +49,7 @@ export default function RootLayout() {
   // re-resolve a font family on re-render) and every store has rehydrated, so
   // no page renders empty and then pops.
   if (!ready) return null;
+  if (hydration === 'unreadable') return <UnreadablePad stores={padStores} />;
 
   const base = dark ? DarkTheme : DefaultTheme;
   const navTheme = {

@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { isUnreadable } from '@/lib/persisted-store';
+
 import { useGratitudeStore } from './store';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -31,6 +33,15 @@ describe('useGratitudeStore', () => {
     await useGratitudeStore.persist.rehydrate();
     expect(useGratitudeStore.getState().entries['2026-08-21']).toEqual(morning);
     expect(useGratitudeStore.getState().tombstones).toEqual({});
+  });
+
+  it('holds a saved journal in the wrong shape unread', async () => {
+    await AsyncStorage.setItem(
+      'daily-goals/gratitude',
+      JSON.stringify({ state: { entries: null, tombstones: {} }, version: 2 }),
+    );
+    await useGratitudeStore.persist.rehydrate();
+    expect(isUnreadable(useGratitudeStore)).toBe(true);
   });
 
   it("merges another device's copy", () => {
