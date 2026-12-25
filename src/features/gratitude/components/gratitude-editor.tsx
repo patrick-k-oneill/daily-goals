@@ -45,7 +45,9 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
             {`★ ${streak}-day streak`}
           </ThemedText>
         )}
-        <ThemedText type="hand">I am Grateful for:</ThemedText>
+        <ThemedText type="hand" role="heading" aria-level={2}>
+          I am Grateful for:
+        </ThemedText>
       </View>
 
       <ThemedText type="small" themeColor="textSecondary">

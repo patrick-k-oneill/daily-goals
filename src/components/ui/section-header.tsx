@@ -31,7 +31,12 @@ export function SectionHeader({
       )}
       <View style={[styles.titleRow, { paddingHorizontal: titleInset }]}>
         <View style={styles.titleBox}>
-          <ThemedText type="hand" style={styles.title} aria-live="polite">
+          <ThemedText
+            type="hand"
+            role="heading"
+            aria-level={2}
+            style={styles.title}
+            aria-live="polite">
             {title}
           </ThemedText>
           {titleFlourish}
