@@ -87,6 +87,7 @@ const lintable = changed.filter((file) => LINTABLE_FILE.test(file));
 const results = [];
 
 results.push(report('tsc', run(bin('tsc'), ['--noEmit'])));
+results.push(report('tsc loop', run(bin('tsc'), ['--noEmit', '-p', 'scripts/loop'])));
 
 results.push(
   lintable.length === 0

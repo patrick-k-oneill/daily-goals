@@ -20,4 +20,8 @@ module.exports = defineConfig([
       'react-hooks/exhaustive-deps': 'error',
     },
   },
+  {
+    files: ['scripts/loop/**'],
+    rules: { 'no-console': 'off' },
+  },
 ]);
