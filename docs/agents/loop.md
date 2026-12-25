@@ -76,6 +76,12 @@ The limits, models and paths are in `scripts/loop/config.json`.
 
 ## Running it
 
+It needs the Node version in `.nvmrc`, so run `nvm use` first. Try one ticket while you watch, then start it:
+
+```bash
+npm run loop -- once --account you@example.com
+```
+
 ```bash
 npm run loop -- start --account you@example.com
 ```
