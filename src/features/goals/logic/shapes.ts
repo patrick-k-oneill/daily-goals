@@ -63,6 +63,10 @@ export function isGoalTemplate(value: unknown): value is GoalTemplate {
     isOptionalTimestamp(value.countAt) &&
     isOptionalTimestamp(value.retiredAt) &&
     isOptionalDayKey(value.retiredOn) &&
+    isOptionalTimestamp(value.pausedAt) &&
+    isOptionalString(value.pausedIn) &&
+    isOptionalTimestamp(value.unpausedAt) &&
+    isOptionalString(value.unpausedIn) &&
     isTimestamp(value.updatedAt)
   );
 }
@@ -75,6 +79,7 @@ export function isGoalEntry(value: unknown): value is GoalEntry {
     isOptionalString(value.carriedFrom) &&
     isOptionalString(value.reminderId) &&
     isOptionalBoolean(value.isSavedForLater) &&
+    isOptionalBoolean(value.isPaused) &&
     isTimestamp(value.updatedAt)
   );
 }

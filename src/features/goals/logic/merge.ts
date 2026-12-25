@@ -4,7 +4,7 @@ import { EPOCH, mergeKeyed, type KeyOf, type Stamp } from '@/lib/merge';
 import type { GoalEntry, GoalTemplate, Goals } from '../types';
 import { fitCheckLabels } from './checks';
 import { isCountedLater, isEarlier, recounted, type Counted } from './counts';
-import { periodKeyFor } from './period';
+import { isPaused, periodKeyFor } from './period';
 
 const byId: KeyOf<GoalTemplate | GoalEntry> = { key: (x) => x.id, stamp: (x) => x.updatedAt };
 
@@ -16,11 +16,17 @@ const byId: KeyOf<GoalTemplate | GoalEntry> = { key: (x) => x.id, stamp: (x) => 
  * and its title and loses only the old count. A template retired on either
  * copy stays retired from its first retirement, the moment and the day it fell
  * on, whichever write is later (ADR 0008). A line a stale device wrote for a
- * template after it was retired is dropped. A suggestion declined on either
- * device stays declined, and one put off on both waits out the later period.
+ * template after it was retired is dropped. A pause and an unpause each merge
+ * by their own stamps, the later of the two deciding, and an untouched line a
+ * stale device wrote for a period the goal was paused through is dropped. A
+ * suggestion declined on either device stays declined, and one put off on
+ * both waits out the later period.
  */
 export function mergeGoals(local: Goals, remote: Goals): Goals {
-  const retired = firstRetirements([...local.templates, ...remote.templates]);
+  const allTemplates = [...local.templates, ...remote.templates];
+  const retired = firstRetirements(allTemplates);
+  const pauses = latestMarks(allTemplates, pauseOf);
+  const unpauses = latestMarks(allTemplates, unpauseOf);
   const templateCopies = [byIdOf(local.templates), byIdOf(remote.templates)];
   const templates = mergeKeyed(
     { items: local.templates, tombstones: {} },
@@ -29,10 +35,12 @@ export function mergeGoals(local: Goals, remote: Goals): Goals {
   ).items.map((merged) => {
     const counted = latestCounted(merged, templateCopies);
     const t = counted ? recountedTemplate(merged, counted.targetCount, counted.countAt) : merged;
+    const paused = withPauses(t, pauses.get(t.id), unpauses.get(t.id));
     const first = retired.get(t.id);
-    if (first?.at === t.retiredAt && first?.on === t.retiredOn) return t;
-    return { ...t, retiredAt: first?.at, retiredOn: first?.on };
+    if (first?.at === paused.retiredAt && first?.on === paused.retiredOn) return paused;
+    return { ...paused, retiredAt: first?.at, retiredOn: first?.on };
   });
+  const pausedThrough = new Map(templates.map((t) => [t.id, pausedPeriods(t)]));
   const entryCopies = [byIdOf(local.entries), byIdOf(remote.entries)];
   const entries = mergeKeyed(
     { items: local.entries, tombstones: local.tombstones },
@@ -46,7 +54,7 @@ export function mergeGoals(local: Goals, remote: Goals): Goals {
   return {
     templates,
     entries: entries.items
-      .filter((e) => !isGhost(e, retired))
+      .filter((e) => !isGhost(e, retired) && !isPausedGhost(e, pausedThrough))
       .map((merged) => {
         const counted = latestCounted(merged, entryCopies);
         return counted ? recounted(merged, counted.checks.length, counted.countAt) : merged;
@@ -85,6 +93,95 @@ function isGhost(entry: GoalEntry, retired: Map<string, Retirement>): boolean {
   const retirement = retired.get(entry.templateId);
   if (retirement === undefined) return false;
   return periodKeyFor(entry.cadence, retirement.on) < entry.periodKey;
+}
+
+interface Mark {
+  at: Stamp;
+  period: string;
+}
+
+function pauseOf(template: GoalTemplate): Mark | undefined {
+  return markOf(template, template.pausedAt, template.pausedIn);
+}
+
+function unpauseOf(template: GoalTemplate): Mark | undefined {
+  return markOf(template, template.unpausedAt, template.unpausedIn);
+}
+
+function markOf(
+  template: GoalTemplate,
+  at: Stamp | undefined,
+  periodKey: string | undefined,
+): Mark | undefined {
+  if (at === undefined) return undefined;
+  return { at, period: periodKey ?? periodKeyFor(template.cadence, dayKeyOf(new Date(at))) };
+}
+
+function latestMarks(
+  templates: GoalTemplate[],
+  markOfTemplate: (template: GoalTemplate) => Mark | undefined,
+): Map<string, Mark> {
+  const latest = new Map<string, Mark>();
+  for (const template of templates) {
+    const made = markOfTemplate(template);
+    const known = latest.get(template.id);
+    if (
+      made &&
+      (!known ||
+        isEarlier(known.at, made.at) ||
+        (known.at === made.at && known.period < made.period))
+    ) {
+      latest.set(template.id, made);
+    }
+  }
+  return latest;
+}
+
+function withPauses(
+  template: GoalTemplate,
+  pause: Mark | undefined,
+  unpause: Mark | undefined,
+): GoalTemplate {
+  const { pausedAt, pausedIn, unpausedAt, unpausedIn, ...rest } = template;
+  if (
+    pausedAt === pause?.at &&
+    pausedIn === pause?.period &&
+    unpausedAt === unpause?.at &&
+    unpausedIn === unpause?.period
+  ) {
+    return template;
+  }
+  return {
+    ...rest,
+    ...(pause ? { pausedAt: pause.at, pausedIn: pause.period } : {}),
+    ...(unpause ? { unpausedAt: unpause.at, unpausedIn: unpause.period } : {}),
+  };
+}
+
+interface PausedPeriods {
+  after: string;
+  before?: string;
+}
+
+function pausedPeriods(template: GoalTemplate): PausedPeriods | undefined {
+  const pause = pauseOf(template);
+  if (!pause) return undefined;
+  if (isPaused(template)) return { after: pause.period };
+  const unpause = unpauseOf(template);
+  return unpause && { after: pause.period, before: unpause.period };
+}
+
+function isPausedGhost(
+  entry: GoalEntry,
+  pausedThrough: Map<string, PausedPeriods | undefined>,
+): boolean {
+  if (!entry.templateId || entry.updatedAt !== EPOCH) return false;
+  const paused = pausedThrough.get(entry.templateId);
+  if (paused === undefined) return false;
+  return (
+    entry.periodKey > paused.after &&
+    (paused.before === undefined || entry.periodKey < paused.before)
+  );
 }
 
 /** How each template was first retired, on any of the copies given. */
