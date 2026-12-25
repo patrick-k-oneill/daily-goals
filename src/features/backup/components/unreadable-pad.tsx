@@ -33,6 +33,7 @@ export function UnreadablePad({ stores }: UnreadablePadProps) {
     setNotice(null);
     try {
       for (const store of unreadable) {
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         const text = await readSavedText(store);
         if (text !== null) await exportPadFile(savedCopyFileName(savedKeyOf(store), today), text);
       }

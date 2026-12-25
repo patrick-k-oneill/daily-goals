@@ -66,3 +66,15 @@ describe.each(schemes)('%s primary', (_, scheme) => {
     );
   });
 });
+
+describe.each(schemes)('%s secondary text', (_, scheme) => {
+  it('reads at ≥4.5:1 on the page (WCAG AA text)', () => {
+    expect(contrastRatio(scheme.textSecondary, scheme.background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('stays quieter than the ink', () => {
+    expect(contrastRatio(scheme.textSecondary, scheme.background)).toBeLessThan(
+      contrastRatio(scheme.text, scheme.background),
+    );
+  });
+});

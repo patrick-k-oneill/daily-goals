@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
@@ -16,21 +22,31 @@ import { useRemindersStore } from '../reminders-store';
 import { useGoalsStore } from '../store';
 import type { Cadence, Suggestion } from '../types';
 
+import {
+  SUGGESTION_ACTION_SIZE,
+  SUGGESTION_GAP,
+  suggestionRowLayout,
+  type SuggestionRowLayout,
+} from './suggestion-row-layout';
+
 /** Ink at this opacity reads as pencil beside a written line, and stays legible on both papers. */
 const SUGGESTION_OPACITY = 0.65;
-
-/** The room a suggestion's title needs beside its actions at 100%; with less, they move under it. */
-const MIN_TITLE_WIDTH = 120;
-
-/** The least width and height of an action at 100%: a full tap target. It grows with the text. */
-const ACTION_SIZE = 44;
 
 /**
  * A section's suggestions, one row each, between its last line and the next
  * blank one. Renders nothing on a past page.
  */
-export function SuggestionRows({ cadence, periodKey }: { cadence: Cadence; periodKey: string }) {
+export function SuggestionRows({
+  cadence,
+  periodKey,
+  rowWidth,
+}: {
+  cadence: Cadence;
+  periodKey: string;
+  rowWidth: number;
+}) {
   const today = useToday();
+  const layout = suggestionRowLayout(rowWidth, useTextScale());
   const entries = useGoalsStore((s) => s.entries);
   const tombstones = useGoalsStore((s) => s.tombstones);
   const declinedSuggestions = useGoalsStore((s) => s.declinedSuggestions);
@@ -45,6 +61,7 @@ export function SuggestionRows({ cadence, periodKey }: { cadence: Cadence; perio
       suggestion={suggestion}
       periodKey={periodKey}
       note={suggestionNote(suggestion, today)}
+      layout={layout}
     />
   ));
 }
@@ -57,10 +74,12 @@ function SuggestionRow({
   suggestion,
   periodKey,
   note,
+  layout,
 }: {
   suggestion: Suggestion;
   periodKey: string;
   note: string;
+  layout: SuggestionRowLayout;
 }) {
   const theme = useTheme();
   const acceptSuggestion = useGoalsStore((s) => s.acceptSuggestion);
@@ -69,7 +88,6 @@ function SuggestionRow({
   const isDeclined = useDeclinesStore((s) => sourceId in s.held);
   const holdDecline = useDeclinesStore((s) => s.holdDecline);
   const undoDecline = useDeclinesStore((s) => s.undoDecline);
-  const scale = useTextScale();
   const [rowHeight, setRowHeight] = useState<number>();
 
   if (isDeclined) {
@@ -81,19 +99,25 @@ function SuggestionRow({
           { borderBottomColor: theme.rule, minHeight: rowHeight },
         ]}>
         <View style={styles.declinedLine}>
-          <ThemedText
-            type="small"
-            themeColor="textSecondary"
+          <View
+            accessible
             accessibilityLabel={`Declined suggestion: ${suggestion.title}`}
-            accessibilityLiveRegion="polite">
-            Declined ·
-          </ThemedText>
+            accessibilityLiveRegion="polite"
+            style={styles.declinedNote}>
+            <ThemedText type="small" themeColor="textSecondary">
+              Declined
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              ·
+            </ThemedText>
+          </View>
           <SuggestionAction
             label="Undo"
             type="small"
-            themeColor="textSecondary"
+            themeColor="text"
             accessibilityLabel={`Undo declining ${suggestion.title}`}
             onPress={() => undoDecline(sourceId)}
+            style={styles.undo}
           />
         </View>
       </View>
@@ -101,17 +125,20 @@ function SuggestionRow({
   }
 
   const measure = (e: LayoutChangeEvent) => setRowHeight(e.nativeEvent.layout.height);
+  const inline = layout === 'inline';
 
   return (
-    <View style={[styles.row, { borderBottomColor: theme.rule }]} onLayout={measure}>
+    <View
+      style={[styles.row, inline && styles.inline, { borderBottomColor: theme.rule }]}
+      onLayout={measure}>
       <View
         accessible
         accessibilityLabel={`Suggested goal: ${suggestion.title}, ${note}`}
-        style={[styles.pencilled, { flexBasis: MIN_TITLE_WIDTH * scale }]}>
+        style={[styles.pencilled, inline && styles.inlineTitle]}>
         <ThemedText>{suggestion.title}</ThemedText>
         <ThemedText type="small">{note}</ThemedText>
       </View>
-      <View style={styles.actions}>
+      <View style={[styles.actions, !inline && styles.actionsBelow]}>
         <SuggestionAction
           label="+"
           themeColor="text"
@@ -148,15 +175,17 @@ function SuggestionAction({
   themeColor,
   accessibilityLabel,
   onPress,
+  style,
 }: {
   label: string;
   type?: ThemedTextProps['type'];
   themeColor: ThemeColor;
   accessibilityLabel: string;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
-  const side = ACTION_SIZE * useTextScale();
+  const side = SUGGESTION_ACTION_SIZE * useTextScale();
 
   return (
     <Tappable
@@ -165,6 +194,7 @@ function SuggestionAction({
       style={({ hovered }) => [
         styles.action,
         { minWidth: side, minHeight: side },
+        style,
         hovered && { backgroundColor: theme.backgroundElement },
       ]}>
       <ThemedText type={type} themeColor={themeColor}>
@@ -175,33 +205,43 @@ function SuggestionAction({
 }
 
 const styles = StyleSheet.create({
-  // The actions sit at the right of the title, or together under it once it needs the whole line.
   row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: Spacing.two,
+    gap: SUGGESTION_GAP,
     paddingVertical: Spacing.two,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  inline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   pencilled: {
-    flexGrow: 1,
-    flexShrink: 1,
     opacity: SUGGESTION_OPACITY,
   },
+  inlineTitle: {
+    flex: 1,
+  },
   declined: {
-    justifyContent: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   declinedLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
-    opacity: SUGGESTION_OPACITY,
+  },
+  declinedNote: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  undo: {
+    alignItems: 'flex-start',
+    paddingHorizontal: Spacing.two,
   },
   actions: {
     flexDirection: 'row',
-    gap: Spacing.two,
+    gap: SUGGESTION_GAP,
+  },
+  actionsBelow: {
+    alignSelf: 'flex-end',
   },
   action: {
     alignItems: 'center',
