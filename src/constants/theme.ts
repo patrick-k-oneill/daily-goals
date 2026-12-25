@@ -7,14 +7,14 @@
 export const Colors = {
   light: {
     text: '#26221B',
-    textSecondary: '#7A7260',
+    textSecondary: '#716A59',
     background: '#FAF5E4',
     backgroundElement: '#F3ECD3',
     backgroundSelected: '#EAE1C0',
     rule: '#B9D8E2',
     margin: '#D95D53',
     // Marginalia (stars, asides, the not-today date); never a control.
-    accent: '#D95D53',
+    accent: '#C3362B',
     // Controls. The yellow fill carries ink at 4.5:1; primaryEdge, not the fill,
     // holds 3:1 against the page as the pill and selected-chip outline (theme.test.ts).
     primary: '#FFD23F',
