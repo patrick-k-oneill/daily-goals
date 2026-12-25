@@ -62,7 +62,7 @@ Its one comment is the live status: what is running, what needs you, what is don
 It ends for good when:
 
 - seven days have passed
-- the week's usage reaches 95% and does not reset before the run ends
+- the week's usage reaches 90% and does not reset before the run ends
 - three attempts in a row fail, or the `loop` branch fails its own checks three times
 - you stop it, or Claude is signed out
 

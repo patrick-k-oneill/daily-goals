@@ -10,6 +10,7 @@ export type RunOptions = {
   input?: string;
   minutes?: number;
   onLine?: (line: string) => void;
+  isOver?: () => boolean;
 };
 
 export type RunResult = { code: number | null; output: string; stdout: string; isTimeout: boolean };
@@ -37,7 +38,7 @@ export function killAll(): void {
 }
 
 export function run(command: string, args: string[], options: RunOptions = {}): Promise<RunResult> {
-  const { cwd, env, input, minutes = 10, onLine } = options;
+  const { cwd, env, input, minutes = 10, onLine, isOver } = options;
   return new Promise((resolve) => {
     const child = spawn(command, args, { cwd, env, detached: true });
     children.add(child);
@@ -45,10 +46,16 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
     let output = '';
     let pending = '';
     let isTimeout = false;
-    const timer = setTimeout(() => {
-      isTimeout = true;
+    let isEnding = false;
+    const end = () => {
+      if (isEnding) return;
+      isEnding = true;
       killGroup(child, 'SIGTERM');
       setTimeout(() => killGroup(child, 'SIGKILL'), 5000).unref();
+    };
+    const timer = setTimeout(() => {
+      isTimeout = true;
+      end();
     }, minutes * 60_000);
     child.stdout.setEncoding('utf8').on('data', (text: string) => {
       if (!onLine) {
@@ -59,6 +66,7 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
       const lines = (pending + text).split('\n');
       pending = lines.pop() ?? '';
       lines.forEach(onLine);
+      if (isOver?.()) end();
     });
     child.stderr.setEncoding('utf8').on('data', (text: string) => {
       output += text;

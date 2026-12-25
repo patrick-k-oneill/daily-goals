@@ -148,6 +148,11 @@ if (scenario === 'limit' && count === 1) {
   usage(100, 'rejected', 'five_hour', 1);
   error("You've hit your session limit · resets 3:45pm");
 }
+if (scenario === 'overrun' && count === 1) {
+  write('src/half-done.ts');
+  usage(93, 'allowed_warning', 'five_hour', 1);
+  await new Promise(() => setInterval(() => {}, 1000));
+}
 if (scenario === 'weekly') {
   usage(97, 'allowed_warning', 'seven_day', 40 * 86400);
 }

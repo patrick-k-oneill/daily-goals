@@ -229,6 +229,7 @@ export function createDriver(options: DriverOptions) {
         isReadOnly: role !== 'build',
         sessionId,
         usage: state.usage,
+        isSpent: (usage) => decideUsage(usage, config, Date.now(), Infinity).action !== 'go',
         logFile,
         guard,
       });

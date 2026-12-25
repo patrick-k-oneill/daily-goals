@@ -389,6 +389,7 @@ async function limits(): Promise<void> {
     'limits',
     [
       ['Hits the session limit', 'limit'],
+      ['Crosses the stopping point mid-build', 'overrun'],
       ['Spends the week', 'weekly'],
       ['Never reached', 'clean'],
     ],
@@ -397,6 +398,10 @@ async function limits(): Promise<void> {
   const { code, output } = await scene.launch().ended;
   const files = scene.files('loop');
   check('a session limit is waited out and the work carries on', files.includes('src/limit.ts'));
+  check(
+    'a worker that crosses the stopping point is cut off and finishes after the reset',
+    files.includes('src/overrun.ts') && files.includes('src/half-done.ts'),
+  );
   check(
     'the weekly limit stops the run',
     code === 0 && /weekly usage limit is 97% spent/.test(scene.state().stopReason ?? ''),

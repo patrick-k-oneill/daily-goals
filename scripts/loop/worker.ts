@@ -18,6 +18,7 @@ export type WorkerCall = {
   isReadOnly: boolean;
   sessionId: string | null;
   usage: Usage;
+  isSpent: (usage: Usage) => boolean;
   logFile: string;
   guard: Guard;
 };
@@ -130,6 +131,7 @@ export async function runWorker(call: WorkerCall): Promise<WorkerResult> {
     input: call.prompt,
     minutes: call.minutes,
     onLine,
+    isOver: () => final === null && call.isSpent(usage),
   });
   const ended = final as Record<string, unknown> | null;
   const message = String(ended?.result ?? result.output.slice(-800));
@@ -137,7 +139,7 @@ export async function runWorker(call: WorkerCall): Promise<WorkerResult> {
   const output = ended?.structured_output ?? null;
   const kind = (): WorkerResult['kind'] => {
     if (!isError) return output === null ? 'empty' : 'ok';
-    if (LIMIT.test(message)) return 'limit';
+    if (LIMIT.test(message) || (ended === null && call.isSpent(usage))) return 'limit';
     if (result.isTimeout) return 'timeout';
     return ACCOUNT.test(message) ? 'auth' : 'error';
   };
