@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { addDays, todayKey } from '@/lib/dates';
 import { EPOCH, LEGACY } from '@/lib/merge';
+import { isUnreadable } from '@/lib/persisted-store';
 
 import { entriesForPeriod, seedGoals } from './logic';
 import { useGoalsStore } from './store';
@@ -127,6 +128,17 @@ describe('useGoalsStore', () => {
     expect(entries[0].updatedAt).toBe(LEGACY);
     expect(entries[1].updatedAt).toBe(EPOCH);
     expect(tombstones).toEqual({});
+  });
+
+  it('holds a saved pad in the wrong shape unread, writing nothing over it', async () => {
+    const saved = JSON.stringify({
+      state: { templates: null, entries: [], tombstones: {} },
+      version: 5,
+    });
+    await AsyncStorage.setItem('daily-goals/goals', saved);
+    await useGoalsStore.persist.rehydrate();
+    expect(isUnreadable(useGoalsStore)).toBe(true);
+    expect(await AsyncStorage.getItem('daily-goals/goals')).toBe(saved);
   });
 
   it("lands an imported pad with today's page written, never a past one", () => {
