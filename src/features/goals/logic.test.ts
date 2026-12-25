@@ -44,7 +44,7 @@ import {
   startedTemplateId,
   startRepeating,
   stopRepeating,
-  streakLabel,
+  sectionStreakLabel,
   suggestionNote,
   suggestionSourceId,
   suggestionsFor,
@@ -1006,13 +1006,13 @@ describe('goalStreak', () => {
   });
 });
 
-describe('streakLabel', () => {
+describe('sectionStreakLabel', () => {
   it('names the streak in its cadence, from two up, and only for days and weeks', () => {
-    expect(streakLabel('daily', 5)).toBe('5-day streak');
-    expect(streakLabel('weekly', 2)).toBe('2-week streak');
-    expect(streakLabel('daily', 1)).toBeUndefined();
-    expect(streakLabel('weekly', 0)).toBeUndefined();
-    expect(streakLabel('annual', 4)).toBeUndefined();
+    expect(sectionStreakLabel('daily', 5)).toBe('5-day streak');
+    expect(sectionStreakLabel('weekly', 2)).toBe('2-week streak');
+    expect(sectionStreakLabel('daily', 1)).toBeUndefined();
+    expect(sectionStreakLabel('weekly', 0)).toBeUndefined();
+    expect(sectionStreakLabel('annual', 4)).toBeUndefined();
   });
 });
 

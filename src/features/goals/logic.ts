@@ -1,3 +1,4 @@
+import { streakLabel, type StreakUnit } from '@/components/ui/streak';
 import {
   addDays,
   dayKeyOf,
@@ -302,7 +303,7 @@ export function sectionTitle(cadence: Cadence, status: SectionStatus): string {
   return status === 'achieved' ? `${name} Achieved!` : name;
 }
 
-const STREAK_UNITS: Partial<Record<Cadence, string>> = { daily: 'day', weekly: 'week' };
+const STREAK_UNITS: Partial<Record<Cadence, StreakUnit>> = { daily: 'day', weekly: 'week' };
 
 /**
  * A cadence's streak as of the page showing `day` (ADR 0014): its kept periods
@@ -334,10 +335,10 @@ export function goalStreak(
   return streak;
 }
 
-/** What a section's streak reads: "5-day streak". Nothing below two, or for a cadence that keeps no streak. */
-export function streakLabel(cadence: Cadence, streak: number): string | undefined {
+/** What a section's streak reads: "5-day streak". Nothing for a cadence that keeps no streak. */
+export function sectionStreakLabel(cadence: Cadence, streak: number): string | undefined {
   const unit = STREAK_UNITS[cadence];
-  return unit && streak > 1 ? `${streak}-${unit} streak` : undefined;
+  return unit && streakLabel(streak, unit);
 }
 
 export const YESTERDAY_LINE_UNTIL_HOUR = 12;

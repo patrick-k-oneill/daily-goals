@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ListTextInput } from '@/components/ui/list-text-input';
+import { streakLabel } from '@/components/ui/streak';
+import { StreakLine } from '@/components/ui/streak-line';
 import { Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
@@ -29,7 +31,7 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
   const saveEntry = useGratitudeStore((s) => s.saveEntry);
 
   const text = entries[reflectionDate]?.text ?? '';
-  const streak = currentStreak(entries, reflectionDate);
+  const streak = streakLabel(currentStreak(entries, reflectionDate), 'day');
   // Only the current morning gets the example prompt; a catch-up editor must
   // never show placeholder text that could read as a written entry.
   const placeholder =
@@ -40,11 +42,7 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
       <View>
-        {streak > 1 && (
-          <ThemedText type="smallBold" themeColor="accent">
-            {`★ ${streak}-day streak`}
-          </ThemedText>
-        )}
+        {streak && <StreakLine label={streak} />}
         <ThemedText type="hand" role="heading" aria-level={2}>
           I am Grateful for:
         </ThemedText>
