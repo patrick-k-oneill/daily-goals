@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { PrimaryButton, TextButton } from '@/components/ui/form';
+import { Tappable } from '@/components/ui/tappable';
 import { Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
 import {
   addMonths,
@@ -47,7 +47,6 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
           label="‹"
           type="handSmall"
           accessibilityLabel="Previous month"
-          hitSlop={10}
           onPress={() => setMonth(addMonths(month, -1))}
         />
         <ThemedText type="handSmall">{formatMonth(month)}</ThemedText>
@@ -58,7 +57,6 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
             label="›"
             type="handSmall"
             accessibilityLabel="Next month"
-            hitSlop={10}
             onPress={() => setMonth(addMonths(month, 1))}
           />
         )}
@@ -108,7 +106,6 @@ const GO_TO_TODAY = 'Go to Today';
 const GO_TO_TODAY_LABEL = 'Go to today’s page';
 
 function GoToToday({ onPress }: { onPress: () => void }) {
-  const { hovered, hoverProps } = useHover();
   const isYellowReadableOnPage = useColorScheme() === 'dark';
 
   if (!isYellowReadableOnPage) {
@@ -124,17 +121,15 @@ function GoToToday({ onPress }: { onPress: () => void }) {
   }
 
   return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="button"
+    <Tappable
       accessibilityLabel={GO_TO_TODAY_LABEL}
       hitSlop={8}
       onPress={onPress}
-      style={({ pressed }) => [styles.goToToday, (pressed || hovered) && styles.goToTodayActive]}>
+      style={({ hovered }) => [styles.goToToday, hovered && styles.goToTodayHovered]}>
       <ThemedText type="smallBold" themeColor="primary">
         {GO_TO_TODAY}
       </ThemedText>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -152,33 +147,33 @@ function DayCell({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   const scale = useTextScale();
   const markSize = DAY_MARK_SIZE * scale;
 
   return (
-    <Pressable
-      {...hoverProps}
+    <Tappable
       disabled={!isPickable}
-      accessibilityRole="button"
       accessibilityLabel={`${formatDayLong(day)}${isToday ? ', today' : ''}`}
-      accessibilityState={{ selected: isSelected, disabled: !isPickable }}
+      aria-selected={isSelected}
+      aria-disabled={!isPickable}
       onPress={onPress}
       style={[styles.dayCell, { minHeight: DAY_CELL_HEIGHT * scale }]}>
-      <View
-        style={[
-          styles.dayMark,
-          { width: markSize, height: markSize, borderRadius: markSize / 2 },
-          hovered && { backgroundColor: theme.backgroundElement },
-          isSelected && { backgroundColor: theme.backgroundSelected },
-        ]}>
-        <ThemedText
-          type={isToday ? 'smallBold' : 'small'}
-          themeColor={isToday ? 'primaryEdge' : isPickable ? 'text' : 'border'}>
-          {parseDayKey(day).getDate()}
-        </ThemedText>
-      </View>
-    </Pressable>
+      {({ hovered }) => (
+        <View
+          style={[
+            styles.dayMark,
+            { width: markSize, height: markSize, borderRadius: markSize / 2 },
+            hovered && { backgroundColor: theme.backgroundElement },
+            isSelected && { backgroundColor: theme.backgroundSelected },
+          ]}>
+          <ThemedText
+            type={isToday ? 'smallBold' : 'small'}
+            themeColor={isToday ? 'primaryEdge' : isPickable ? 'text' : 'border'}>
+            {parseDayKey(day).getDate()}
+          </ThemedText>
+        </View>
+      )}
+    </Tappable>
   );
 }
 
@@ -216,7 +211,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
   },
-  goToTodayActive: {
+  goToTodayHovered: {
     opacity: 0.6,
   },
   goToTodayPill: {

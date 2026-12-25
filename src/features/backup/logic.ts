@@ -12,7 +12,7 @@ import { isNumber, isRecord, isTimestamp, parseJson } from '@/lib/guards';
 import type { LegacyPadData, PadData, PadFile } from './types';
 
 /** Bump when the file shape changes; an older app refuses a newer file. */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 /** The last schema whose entries carry a star; 2 and 3 differ only by a template's optional weekdays. */
 const LAST_STARRED_SCHEMA_VERSION = 3;
 /** The last schema whose check counts carry no stamp of their own. */
@@ -23,7 +23,8 @@ const LAST_UNCOUNTED_SCHEMA_VERSION = 6;
  * the goals' optional `declinedSuggestions`; 6 adds an entry's optional
  * `reminderId`; 7 adds the count's stamp and a retirement's day; 8 adds an
  * entry's optional `isSavedForLater` and the goals' optional
- * `putOffSuggestions`.
+ * `putOffSuggestions`; 9 adds a template's optional pause and unpause and an
+ * entry's optional `isPaused`.
  */
 const READABLE_SCHEMA_VERSIONS = [
   1,
@@ -33,6 +34,7 @@ const READABLE_SCHEMA_VERSIONS = [
   5,
   LAST_UNCOUNTED_SCHEMA_VERSION,
   7,
+  8,
   SCHEMA_VERSION,
 ];
 
@@ -80,6 +82,10 @@ export function parsePad(text: string): ParsedPad {
 /** `daily-goals-2026-08-27.json` */
 export function padFileName(day: DayKey): string {
   return `daily-goals-${day}.json`;
+}
+
+export function savedCopyFileName(storageKey: string, day: DayKey): string {
+  return `${storageKey.replaceAll('/', '-')}-${day}.json`;
 }
 
 /** "2 templates, 42 entries and 12 gratitude entries" — what an import brings. */

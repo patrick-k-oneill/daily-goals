@@ -6,6 +6,7 @@ import {
   entriesForPeriod,
   materializeToday,
   mergeGoals,
+  pauseGoal,
   seedGoals,
   stopRepeating,
   updateGoal,
@@ -188,6 +189,15 @@ describe('joinPad', () => {
 
     const { copies } = separateCopies({ ...files, 'events.json@1': eventsFile() });
     expect(copies.map((copy) => joinPad(copy))).toEqual([{ pad: emptyPad(), unreadable: [] }]);
+  });
+
+  it('reads a goals index written before it held pauses', () => {
+    const { templates, tombstones } = samplePad().goals;
+    const { pad, unreadable } = joinPad({
+      'goals/index.json': JSON.stringify({ schemaVersion: 5, templates, tombstones }),
+    });
+    expect(unreadable).toEqual([]);
+    expect(pad.goals.templates.map((t) => t.pausedAt)).toEqual([undefined, undefined]);
   });
 
   it('reads a goals index written before it held put-off suggestions', () => {
@@ -426,6 +436,28 @@ describe('two devices through the cloud', () => {
     expect(phoneAgain.pad.goals.entries.find((e) => e.id === lineId)?.title).toBe('Dailies');
     expect(ipadAgain.pad).toEqual(phoneAgain.pad);
     expect(ipadAgain.cloud).toEqual(phoneAgain.cloud);
+  });
+
+  it('keep a goal paused on one device paused on the other, its stale next line dropped', () => {
+    const TOMORROW = '2026-08-22';
+    const fresh = (): PadData => ({ ...emptyPad(), goals: materializeToday(seedGoals(), TODAY) });
+    const lineId = `seed:daily:1:${TODAY}`;
+    const phone: PadData = { ...fresh(), goals: pauseGoal(fresh().goals, lineId, {}, TODAY, NOW) };
+    const ipad: PadData = { ...emptyPad(), goals: materializeToday(fresh().goals, TOMORROW) };
+
+    const phoneFirst = reconcile(phone, {});
+    const ipadNext = reconcile(ipad, phoneFirst.cloud);
+    const phoneAgain = reconcile(phoneFirst.pad, ipadNext.cloud);
+
+    const tomorrow = entriesForPeriod(ipadNext.pad.goals.entries, TOMORROW).map((e) => e.id);
+    expect(tomorrow).toEqual(['seed:daily:2:2026-08-22']);
+    expect(entriesForPeriod(ipadNext.pad.goals.entries, TODAY).map((e) => e.id)).toEqual([
+      'seed:daily:2:2026-08-21',
+    ]);
+    const template = ipadNext.pad.goals.templates.find((t) => t.id === 'seed:daily:1');
+    expect(template).toMatchObject({ pausedAt: NOW, pausedIn: TODAY });
+    expect(phoneAgain.pad).toEqual(ipadNext.pad);
+    expect(phoneAgain.cloud).toEqual(ipadNext.cloud);
   });
 
   it('keep a lowered check count when a device that has not heard taps its line first', () => {

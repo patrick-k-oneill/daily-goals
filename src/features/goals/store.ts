@@ -19,8 +19,11 @@ interface GoalsState extends Goals {
   updateGoal: (entryId: string, patch: logic.GoalEditPatch) => void;
   removeGoal: (entryId: string) => void;
   saveForLater: (entryId: string, patch: logic.GoalEditPatch) => void;
+  pauseGoal: (entryId: string, patch: logic.GoalEditPatch) => void;
+  retireGoal: (templateId: string) => void;
   acceptSuggestion: (suggestion: Suggestion, periodKey: string) => void;
   declineSuggestion: (sourceId: string) => void;
+  declineSuggestions: (sourceIds: string[]) => void;
   putOffSuggestion: (sourceId: string, periodKey: string) => void;
   moveEntry: (entryId: string, toIndex: number) => void;
   /** Replace every template and entry with an imported pad's; it lands with today written. */
@@ -58,9 +61,14 @@ export const useGoalsStore = create<GoalsState>()(
         set((goals) => logic.removeGoal(goals, entryId, todayKey(), nowStamp())),
       saveForLater: (entryId, patch) =>
         set((goals) => logic.saveForLater(goals, entryId, patch, todayKey(), nowStamp())),
+      pauseGoal: (entryId, patch) =>
+        set((goals) => logic.pauseGoal(goals, entryId, patch, todayKey(), nowStamp())),
+      retireGoal: (templateId) =>
+        set((goals) => logic.retireGoal(goals, templateId, todayKey(), nowStamp())),
       acceptSuggestion: (suggestion, periodKey) =>
         set((goals) => logic.acceptSuggestion(goals, suggestion, periodKey, nowStamp())),
       declineSuggestion: (sourceId) => set((goals) => logic.declineSuggestion(goals, sourceId)),
+      declineSuggestions: (sourceIds) => set((goals) => logic.writeDeclines(goals, sourceIds)),
       putOffSuggestion: (sourceId, periodKey) =>
         set((goals) => logic.putOffSuggestion(goals, sourceId, periodKey)),
       moveEntry: (entryId, toIndex) =>
@@ -76,8 +84,10 @@ export const useGoalsStore = create<GoalsState>()(
         set((goals) => logic.materializeToday(logic.mergeGoals(goals, remote), todayKey())),
     }),
     persistOptions<GoalsState>('goals', {
-      version: 5,
+      version: 6,
+      isSaved: logic.isGoals,
       migrate: (persisted, version) => {
+        if (version >= 5) return persisted as GoalsState;
         // v1 persisted a `seeded` flag alongside the data; the seed is now the initial state.
         const { seeded: _seeded, ...legacy } = persisted as LegacyGoals & { seeded?: boolean };
         // v2 had no stamps, tombstones or shared ids (ADR 0005).

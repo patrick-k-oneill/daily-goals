@@ -21,7 +21,7 @@ const TodayGoals = (props: Partial<TodaySnapshot>, environment: WidgetEnvironmen
   const isDark = environment.colorScheme === 'dark';
   const unpublished = isDark
     ? { paper: '#171410', ink: '#EDE5D0', faded: '#9E9581', accent: '#E07B72' }
-    : { paper: '#FAF5E4', ink: '#26221B', faded: '#7A7260', accent: '#D95D53' };
+    : { paper: '#FAF5E4', ink: '#26221B', faded: '#716A59', accent: '#C3362B' };
   const colors = props.colors?.[isDark ? 'dark' : 'light'] ?? unpublished;
   const lines = props.lines ?? [];
   const more = props.more ?? 0;
