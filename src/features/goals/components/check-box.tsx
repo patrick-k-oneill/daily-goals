@@ -54,8 +54,10 @@ export function CheckBox({
       <Pressable
         {...hoverProps}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: state === 'done' }}
-        accessibilityLabel={accessibilityLabel}
+        aria-checked={state === 'done'}
+        accessibilityLabel={
+          state === 'missed' ? `${accessibilityLabel}, missed` : accessibilityLabel
+        }
         hitSlop={6}
         onPress={() => {
           selectionTap();

@@ -52,7 +52,7 @@ export function ToggleSwitch({ value, onValueChange, accessibilityLabel }: Toggl
       {...hoverProps}
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ checked: value }}
+      aria-checked={value}
       hitSlop={8}
       onPress={() => {
         selectionTap();

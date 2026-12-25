@@ -73,7 +73,7 @@ function WeekdayToggle({
     <Pressable
       {...hoverProps}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      aria-checked={checked}
       accessibilityLabel={name}
       onPress={onPress}
       style={({ pressed }) => [
