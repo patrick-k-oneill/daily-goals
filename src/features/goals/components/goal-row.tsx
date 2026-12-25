@@ -177,7 +177,15 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
           {isSavable && (
             <TextButton label="Save For Later" onPress={() => saveForLater(entry.id, draft)} />
           )}
-          {isPausable && <TextButton label="Pause" onPress={() => pauseGoal(entry.id, draft)} />}
+          {isPausable && (
+            <TextButton
+              label="Pause"
+              onPress={() => {
+                pauseGoal(entry.id, draft);
+                onDone();
+              }}
+            />
+          )}
         </View>
       )}
     />

@@ -17,7 +17,8 @@ const byId: KeyOf<GoalTemplate | GoalEntry> = { key: (x) => x.id, stamp: (x) => 
  * copy stays retired from its first retirement, the moment and the day it fell
  * on, whichever write is later (ADR 0008). A line a stale device wrote for a
  * template after it was retired is dropped. A pause and an unpause each merge
- * by their own stamps, the later of the two deciding, and an untouched line a
+ * by their own stamps, the later of the two deciding; the line the goal was
+ * paused on stays off its page whatever was tapped on it, and an untouched line a
  * stale device wrote for a period the goal was paused through is dropped. A
  * suggestion declined on either device stays declined, and one put off on
  * both waits out the later period.
@@ -41,6 +42,7 @@ export function mergeGoals(local: Goals, remote: Goals): Goals {
     return { ...paused, retiredAt: first?.at, retiredOn: first?.on };
   });
   const pausedThrough = new Map(templates.map((t) => [t.id, pausedPeriods(t)]));
+  const pausedOn = new Map(templates.filter(isPaused).map((t) => [t.id, pauseOf(t)?.period]));
   const entryCopies = [byIdOf(local.entries), byIdOf(remote.entries)];
   const entries = mergeKeyed(
     { items: local.entries, tombstones: local.tombstones },
@@ -57,7 +59,9 @@ export function mergeGoals(local: Goals, remote: Goals): Goals {
       .filter((e) => !isGhost(e, retired) && !isPausedGhost(e, pausedThrough))
       .map((merged) => {
         const counted = latestCounted(merged, entryCopies);
-        return counted ? recounted(merged, counted.checks.length, counted.countAt) : merged;
+        const e = counted ? recounted(merged, counted.checks.length, counted.countAt) : merged;
+        const isPausedLine = e.templateId && pausedOn.get(e.templateId) === e.periodKey;
+        return isPausedLine && !e.isPaused ? { ...e, isPaused: true } : e;
       }),
     tombstones: entries.tombstones,
     ...(declinedSuggestions.length > 0 ? { declinedSuggestions } : {}),

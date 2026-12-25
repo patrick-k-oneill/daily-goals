@@ -29,9 +29,10 @@ type SuggestionSource = Pick<
  * in their stored order, and those put off or saved for later on any earlier
  * one, then the paused goals that repeat on this period, then, on the daily
  * section, the unfinished reminders due today or earlier. Only the period
- * containing `today` gets suggestions. Nothing is
- * offered while its title is written on this period or while it is put off,
- * and a goal that both sources hold is offered once, as a carryover.
+ * containing `today` gets suggestions. Nothing is offered while it is put
+ * off. A carryover or a reminder is not offered while its title is written on
+ * this period, and a goal that both hold is offered once, as a carryover; a
+ * paused goal always is, its suggestion being the only way back to it.
  */
 export function suggestionsFor(
   goals: SuggestionSource,
@@ -48,10 +49,9 @@ export function suggestionsFor(
   }
 
   const suggestions: Suggestion[] = carryoverSuggestions(goals, cadence, periodKey, taken);
-  for (const carryover of suggestions) taken.add(titleKey(carryover.title));
-  suggestions.push(...pausedSuggestions(goals, cadence, periodKey, taken));
+  suggestions.push(...pausedSuggestions(goals, cadence, periodKey));
   if (cadence === 'daily') {
-    for (const paused of suggestions) taken.add(titleKey(paused.title));
+    for (const offered of suggestions) taken.add(titleKey(offered.title));
     suggestions.push(...reminderSuggestions(goals, reminders, periodKey, taken));
   }
   return suggestions.filter((s) => !isPutOff(goals, suggestionSourceId(s), periodKey));
@@ -107,17 +107,9 @@ function pausedSuggestions(
   goals: SuggestionSource,
   cadence: Cadence,
   periodKey: string,
-  taken: ReadonlySet<string>,
 ): PausedSuggestion[] {
   return goals.templates
-    .filter(
-      (t) =>
-        t.cadence === cadence &&
-        !t.retiredAt &&
-        isPaused(t) &&
-        repeatsOn(t, periodKey) &&
-        !taken.has(titleKey(t.title)),
-    )
+    .filter((t) => t.cadence === cadence && !t.retiredAt && isPaused(t) && repeatsOn(t, periodKey))
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((t) => ({
       kind: 'paused',

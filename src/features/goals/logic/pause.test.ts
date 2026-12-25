@@ -122,6 +122,16 @@ describe('pausing a goal', () => {
       expect(sources.map(suggestionSourceId)).toEqual(['left', 't1', 'r1']);
     });
 
+    it('is offered while another goal with its title is on the page', () => {
+      const twin = template({ id: 't2', targetCount: 2 });
+      const start = pad();
+      const state = paused(
+        materializeToday({ ...start, templates: [...start.templates, twin] }, TODAY),
+      );
+      expect(titlesOn(state, TODAY)).toEqual(['Daily Prod']);
+      expect(suggestionsFor(state, 'daily', TODAY, TODAY)).toEqual([pausedSuggestion()]);
+    });
+
     it('is hidden by Later until the next period', () => {
       const state = putOffSuggestion(paused(), 't1', TODAY);
       expect(suggestionsFor(state, 'daily', TODAY, TODAY)).toEqual([]);
@@ -235,6 +245,18 @@ describe('pausing a goal', () => {
       expect(isPaused(mergeGoals(unpaused, paused()).templates[0])).toBe(false);
       expect(isPaused(mergeGoals(unpaused, pausedAgain).templates[0])).toBe(true);
       expect(titlesOn(mergeGoals(paused(), unpaused), TODAY)).toEqual(['Daily Prod']);
+    });
+
+    it('keeps its line off the page when a copy that had not heard taps it later', () => {
+      const tapped = cycleCheck(pad(), lineId, 0, LATER);
+      const merged = mergeGoals(paused(), tapped);
+      expect(titlesOn(merged, TODAY)).toEqual([]);
+      expect(byId(merged, lineId)).toMatchObject({ isPaused: true, checks: ['done', 'empty'] });
+      expect(mergeGoals(tapped, paused())).toEqual(merged);
+      expect(mergeGoals(merged, tapped)).toEqual(merged);
+
+      const unpaused = unpauseGoal(merged, 't1', TODAY, '2026-08-21T11:00:00.000Z');
+      expect(titlesOn(mergeGoals(unpaused, tapped), TODAY)).toEqual(['Daily Prod']);
     });
 
     it('drops the untouched lines a copy that had not heard wrote while it was paused', () => {
