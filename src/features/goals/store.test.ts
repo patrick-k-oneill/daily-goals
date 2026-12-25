@@ -32,7 +32,7 @@ async function rehydrateFrom(state: unknown, version: number) {
   await useGoalsStore.persist.rehydrate();
 }
 
-// The transitions are covered in logic.test.ts; this checks the React binding.
+// The transitions are covered in the logic/ tests; this checks the React binding.
 describe('useGoalsStore', () => {
   beforeEach(() => useGoalsStore.setState(seedGoals()));
 
