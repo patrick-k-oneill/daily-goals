@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { ThemedText } from '@/components/themed-text';
 import { TextButton } from '@/components/ui/form';
 import { useReorderHandle } from '@/components/ui/reorderable';
+import { Tappable } from '@/components/ui/tappable';
 import { Spacing } from '@/constants/theme';
-import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 import { confirmAction } from '@/lib/confirm';
@@ -91,21 +91,23 @@ function TitleButton({
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   const handle = useReorderHandle();
 
   return (
     // pan-y leaves a touch on the title free to scroll the page on web.
     <GestureDetector gesture={handle.gesture} touchAction="pan-y">
-      <Pressable
-        {...hoverProps}
+      <Tappable
         {...handle.pressableProps}
-        style={[styles.title, hovered && { backgroundColor: theme.backgroundElement }, style]}
-        accessibilityRole="button"
+        style={({ hovered }) => [
+          styles.title,
+          hovered && { backgroundColor: theme.backgroundElement },
+          handle.isLifted && styles.lifted,
+          style,
+        ]}
         accessibilityLabel={`Edit ${entry.title}`}
         onPress={handle.unlessLifted(onEdit)}>
         <ThemedText>{entry.title}</ThemedText>
-      </Pressable>
+      </Tappable>
     </GestureDetector>
   );
 }
@@ -197,6 +199,9 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.one,
     paddingHorizontal: Spacing.one,
     marginHorizontal: -Spacing.one,
+  },
+  lifted: {
+    opacity: 1,
   },
   titlePress: {
     flex: 1,

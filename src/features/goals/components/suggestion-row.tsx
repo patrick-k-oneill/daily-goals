@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
+import { Tappable } from '@/components/ui/tappable';
 import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
-import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
@@ -156,25 +156,21 @@ function SuggestionAction({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   const side = ACTION_SIZE * useTextScale();
 
   return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="button"
+    <Tappable
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={({ hovered }) => [
         styles.action,
         { minWidth: side, minHeight: side },
         hovered && { backgroundColor: theme.backgroundElement },
-        pressed && styles.pressed,
       ]}>
       <ThemedText type={type} themeColor={themeColor}>
         {label}
       </ThemedText>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -211,8 +207,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Spacing.two,
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

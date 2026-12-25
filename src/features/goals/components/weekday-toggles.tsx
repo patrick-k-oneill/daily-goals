@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Tappable } from '@/components/ui/tappable';
 import { Layout, Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
-import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
 import { selectionTap } from '@/lib/haptics';
 
@@ -63,38 +63,34 @@ function WeekdayToggle({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   const scale = useTextScale();
   // The circle grows with its letter so the glyph never spills past the border.
   const diameter = TOGGLE_SIZE * scale;
   const toggleSize = { width: diameter, height: diameter, borderRadius: diameter / 2 };
 
   return (
-    <Pressable
-      {...hoverProps}
+    <Tappable
       accessibilityRole="checkbox"
       aria-checked={checked}
       accessibilityLabel={name}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.cell,
-        { width: CELL_WIDTH * scale },
-        pressed && styles.pressed,
-      ]}>
-      <View
-        style={[
-          styles.toggle,
-          toggleSize,
-          checked
-            ? { backgroundColor: theme.primary, borderColor: theme.primaryEdge }
-            : { borderColor: hovered ? theme.textSecondary : theme.border },
-          !checked && hovered && { backgroundColor: theme.backgroundElement },
-        ]}>
-        <ThemedText type="smallBold" themeColor={checked ? 'onPrimary' : 'textSecondary'}>
-          {letter}
-        </ThemedText>
-      </View>
-    </Pressable>
+      style={[styles.cell, { width: CELL_WIDTH * scale }]}>
+      {({ hovered }) => (
+        <View
+          style={[
+            styles.toggle,
+            toggleSize,
+            checked
+              ? { backgroundColor: theme.primary, borderColor: theme.primaryEdge }
+              : { borderColor: hovered ? theme.textSecondary : theme.border },
+            !checked && hovered && { backgroundColor: theme.backgroundElement },
+          ]}>
+          <ThemedText type="smallBold" themeColor={checked ? 'onPrimary' : 'textSecondary'}>
+            {letter}
+          </ThemedText>
+        </View>
+      )}
+    </Tappable>
   );
 }
 
@@ -116,8 +112,5 @@ const styles = StyleSheet.create({
     borderWidth: Layout.primaryEdgeWidth,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

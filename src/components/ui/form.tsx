@@ -1,7 +1,6 @@
 import { useRef, type ReactNode, type Ref } from 'react';
 import {
   Platform,
-  Pressable,
   StyleSheet,
   TextInput,
   View,
@@ -13,10 +12,10 @@ import {
 
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import type { TapTargetGrowth } from '@/components/ui/tap-target';
+import { Tappable } from '@/components/ui/tappable';
 import { Layout, Spacing, type ThemeColor } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
-import { useHover } from '@/hooks/use-hover';
 import { useKeyboardReveal } from '@/hooks/use-keyboard-reveal';
 import { useTapTarget } from '@/hooks/use-tap-target';
 import { useNativeText } from '@/hooks/use-native-text';
@@ -120,17 +119,14 @@ export function PrimaryButton({
   accessibilityLabel,
 }: PrimaryButtonProps) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="button"
+    <Tappable
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: isDisabled }}
       disabled={isDisabled}
       hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={({ hovered, pressed }) => [
         styles.primaryButton,
         {
           backgroundColor:
@@ -142,7 +138,7 @@ export function PrimaryButton({
       <ThemedText type="smallBold" themeColor="onPrimary">
         {label}
       </ThemedText>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -186,24 +182,20 @@ export function TextButton({
   targetGrowth,
   style,
 }: TextButtonProps) {
-  const { hovered, hoverProps } = useHover();
   const { inset, onContentLayout } = useTapTarget(targetGrowth);
   const isQuiet = themeColor === 'textSecondary';
   return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={[style, inset]}>
-      <ThemedText
-        type={type}
-        onLayout={onContentLayout}
-        themeColor={hovered && isQuiet ? 'text' : themeColor}
-        style={hovered && !isQuiet && styles.underlined}>
-        {label}
-      </ThemedText>
-    </Pressable>
+    <Tappable accessibilityLabel={accessibilityLabel} onPress={onPress} style={[style, inset]}>
+      {({ hovered }) => (
+        <ThemedText
+          type={type}
+          onLayout={onContentLayout}
+          themeColor={hovered && isQuiet ? 'text' : themeColor}
+          style={hovered && !isQuiet && styles.underlined}>
+          {label}
+        </ThemedText>
+      )}
+    </Tappable>
   );
 }
 
@@ -215,16 +207,12 @@ interface AddLineProps {
 
 /** The next blank line on the page — "+ Add …" — that opens a form when tapped. */
 export function AddLine({ label, accessibilityLabel, onPress }: AddLineProps) {
-  const { hovered, hoverProps } = useHover();
   return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={styles.addLine}>
-      <ThemedText themeColor={hovered ? 'text' : 'textSecondary'}>{label}</ThemedText>
-    </Pressable>
+    <Tappable accessibilityLabel={accessibilityLabel} onPress={onPress} style={styles.addLine}>
+      {({ hovered }) => (
+        <ThemedText themeColor={hovered ? 'text' : 'textSecondary'}>{label}</ThemedText>
+      )}
+    </Tappable>
   );
 }
 
