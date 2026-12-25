@@ -8,6 +8,7 @@ import {
   monthGrid,
   monthStart,
   parseDayKey,
+  shownDay,
   weekdayOf,
   weekKeyOf,
   yearKeyOf,
@@ -84,5 +85,21 @@ describe('formatting', () => {
 
   it('extracts the year key', () => {
     expect(yearKeyOf('2026-08-21')).toBe('2026');
+  });
+});
+
+describe('the shown page', () => {
+  it('shows today when no page is turned', () => {
+    expect(shownDay(null, '2026-08-21')).toBe('2026-08-21');
+  });
+
+  it('keeps a turned page on the day it was turned', () => {
+    expect(shownDay({ day: '2026-08-20', on: '2026-08-21' }, '2026-08-21')).toBe('2026-08-20');
+  });
+
+  it('shows today once the day has turned', () => {
+    const turned = { day: '2026-08-20', on: '2026-08-21' };
+    expect(shownDay(turned, '2026-08-22')).toBe('2026-08-22');
+    expect(shownDay(turned, '2026-09-30')).toBe('2026-09-30');
   });
 });
