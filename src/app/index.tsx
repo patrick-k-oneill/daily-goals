@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Screen } from '@/components/ui/screen';
 import { GoalList } from '@/features/goals/components/goal-list';
 import { GoalSectionHeader } from '@/features/goals/components/goal-section-header';
+import { useHeldDeclinesWrittenOnLeave } from '@/features/goals/declines-store';
 import { GratitudeEditor } from '@/features/gratitude/components/gratitude-editor';
 import { reflectionDateFor } from '@/features/gratitude/logic';
 import { useMorningReminderTap } from '@/features/morning-reminder/store';
@@ -32,6 +33,7 @@ export default function TodayScreen() {
   };
   useMorningReminderTap(showToday);
   useTodayWidgetTap(showToday);
+  useHeldDeclinesWrittenOnLeave(day);
 
   return (
     <Screen
