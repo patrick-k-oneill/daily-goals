@@ -25,7 +25,7 @@ _Avoid_: frequency, type
 ### Goals
 
 **Template**:
-A recurring goal. It is not itself on any page; it materializes into an entry on each new period's section. A daily template may name the weekdays it repeats on (Monday first); it is written only on those days, and one that names none is written every day. Weekly and annual templates have no weekday schedule. A retired template writes no more lines: removing the line that stands for the goal retires it, and so does stopping it. Retirement is permanent (ADR 0008). The line on the current period stands for its goal, or its latest line on a day the goal skips: editing that line writes the template, and editing any other line, a past page's, changes that line alone (ADR 0012).
+A recurring goal. It is not itself on any page; it materializes into an entry on each new period's section. A daily template may name the weekdays it repeats on (Monday first); it is written only on those days, and one that names none is written every day. Weekly and annual templates have no weekday schedule. A retired template writes no more lines: removing the line that stands for the goal retires it, and so does stopping it. Retirement is permanent (ADR 0008). A paused template writes no lines until it is unpaused. The line on the current period stands for its goal, or its latest line on a day the goal skips: editing that line writes the template, and editing any other line, a past page's, changes that line alone (ADR 0012).
 _Avoid_: habit, default, recurring goal (as a noun)
 
 **Entry**:
@@ -34,14 +34,18 @@ _Avoid_: goal instance, task, item, starred or key goal (the margin star is reti
 
 **Stop repeating**:
 Retiring a template from one of its lines without crossing that line off, by turning Repeats off in the line's edit form. The line stays where it was written, with its checks and its `templateId`; lines already written on other periods stay too, and no later period gets one. A stopped template never starts again; turning Repeats back on starts a new one.
-_Avoid_: pause, disable, archive
+_Avoid_: disable, archive
 
 **Start repeating**:
 Making a template from an entry that has none, or whose template was stopped, by turning Repeats on in the line's edit form. The template takes the entry's title, check count, labels and place, and the entry becomes its line on that period. Every device gives the template the same id (the entry and how many templates were started from it), so starting it on two devices makes one template (ADR 0008).
 _Avoid_: resume, revive, restart
 
+**Pause**:
+Setting a recurring goal aside with Pause in the edit form of the line that stands for it, with whatever was edited. The line on the current period is kept but is on no page, and no period writes one while the goal is paused. It is not retired (ADR 0016): it is offered as a suggestion on its section every period it repeats on, marked "paused". Add unpauses it and writes this period's line, the kept one as it was left or a fresh one with the template's title, checks, labels and place; Later puts it off to the next period; × retires it for good, once confirmed. Past pages keep their lines, and a paused period neither breaks nor extends a streak.
+_Avoid_: snooze, suspend, hold
+
 **Suggestion**:
-A goal the pad offers to write on the current period's section: a faded row at the foot of the section with Add, Later and Decline. It is on no page until it is accepted, and a past page shows none. Every section offers carryovers; the Daily section offers due reminders after them. A decline can be undone for eight seconds, until the page turns, Settings opens or the app leaves the front; only then is it written to the pad.
+A goal the pad offers to write on the current period's section: a faded row at the foot of the section with Add, Later and Decline. It is on no page until it is accepted, and a past page shows none. Every section offers carryovers, then its paused goals; the Daily section offers due reminders after them. A decline can be undone for eight seconds, until the page turns, Settings opens or the app leaves the front; only then is it written to the pad.
 _Avoid_: recommendation, prompt, reminder
 
 **Carry over**:
@@ -158,7 +162,7 @@ The record a removed item leaves behind: its key and when it was removed, kept b
 _Avoid_: soft delete, deleted flag
 
 **Merge**:
-Reconciling two copies of the pad item by item, the later stamp winning and tombstones removing what was crossed off (ADR 0005). A merge never overwrites and never drops data that isn't tombstoned. A check count merges by its own stamp, so a later write that never touched the count keeps its marks and loses only an old count. A template retired on either copy stays retired, from its first retirement and the day it was made on (ADR 0008). Declined suggestions merge as a union: declined on one device is declined on all. A suggestion put off on two devices keeps the later period.
+Reconciling two copies of the pad item by item, the later stamp winning and tombstones removing what was crossed off (ADR 0005). A merge never overwrites and never drops data that isn't tombstoned. A check count merges by its own stamp, so a later write that never touched the count keeps its marks and loses only an old count. A template retired on either copy stays retired, from its first retirement and the day it was made on (ADR 0008). A pause and an unpause each merge by their own stamp, the later deciding, and an untouched line a stale device wrote while the goal was paused is dropped (ADR 0016). Declined suggestions merge as a union: declined on one device is declined on all. A suggestion put off on two devices keeps the later period.
 _Avoid_: sync (for the rule itself), overwrite, replace
 
 **Cloud pad**:

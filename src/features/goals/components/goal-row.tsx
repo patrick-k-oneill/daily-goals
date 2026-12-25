@@ -11,7 +11,14 @@ import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 import { confirmAction } from '@/lib/confirm';
 
-import { canSaveForLater, EVERY_WEEKDAY, hasCheckLabels, isRecurring, managesGoal } from '../logic';
+import {
+  canPause,
+  canSaveForLater,
+  EVERY_WEEKDAY,
+  hasCheckLabels,
+  isRecurring,
+  managesGoal,
+} from '../logic';
 import { useGoalsStore } from '../store';
 import type { GoalEntry } from '../types';
 
@@ -117,6 +124,7 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
   const updateGoal = useGoalsStore((s) => s.updateGoal);
   const removeGoal = useGoalsStore((s) => s.removeGoal);
   const saveForLater = useGoalsStore((s) => s.saveForLater);
+  const pauseGoal = useGoalsStore((s) => s.pauseGoal);
   const templates = useGoalsStore((s) => s.templates);
   const entries = useGoalsStore((s) => s.entries);
   const goals = { templates, entries };
@@ -127,6 +135,7 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
   const [repeatsChoice, setRepeatsChoice] = useState<boolean>();
   const repeats = repeatsChoice ?? recurring;
   const isSavable = canSaveForLater(goals, entry, today) && !repeats;
+  const isPausable = canPause(goals, entry, today) && repeats;
 
   const remove = () => {
     confirmAction(
@@ -168,6 +177,7 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
           {isSavable && (
             <TextButton label="Save For Later" onPress={() => saveForLater(entry.id, draft)} />
           )}
+          {isPausable && <TextButton label="Pause" onPress={() => pauseGoal(entry.id, draft)} />}
         </View>
       )}
     />

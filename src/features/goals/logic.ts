@@ -49,6 +49,7 @@ import {
   type Reminder,
   type StarredGoalEntry,
   type CarryoverSuggestion,
+  type PausedSuggestion,
   type ReminderSuggestion,
   type StarredGoals,
   type Suggestion,
@@ -78,7 +79,7 @@ export function entriesForPeriod(entries: GoalEntry[], periodKey: string): GoalE
 }
 
 function isOnPage(entry: GoalEntry): boolean {
-  return !entry.isSavedForLater;
+  return !entry.isSavedForLater && !entry.isPaused;
 }
 
 /** The id every device gives a template's line on a period, so two copies of it are one line. */
@@ -161,25 +162,13 @@ export function ensurePeriod(
   const live = new Map<string, GoalTemplate>();
   const additions: GoalEntry[] = [];
   for (const t of goals.templates) {
-    if (t.retiredAt || t.cadence !== cadence) continue;
+    if (t.retiredAt || isPaused(t) || t.cadence !== cadence) continue;
     live.set(t.id, t);
     if (instantiated.has(t.id)) continue;
     if (isWrittenFromSource(t, periodKey, written)) continue;
     if (!repeatsOn(t, periodKey)) continue;
-    const id = materializedEntryId(t.id, periodKey);
-    if (id in goals.tombstones) continue;
-    additions.push({
-      id,
-      templateId: t.id,
-      cadence,
-      periodKey,
-      title: t.title,
-      checks: emptyChecks(t.targetCount),
-      countAt: t.countAt,
-      checkLabels: t.checkLabels,
-      sortOrder: t.sortOrder,
-      updatedAt: EPOCH,
-    });
+    if (materializedEntryId(t.id, periodKey) in goals.tombstones) continue;
+    additions.push(materializedEntry(t, periodKey, EPOCH));
   }
 
   let isRecounted = false;
@@ -191,6 +180,21 @@ export function ensurePeriod(
   });
   if (additions.length === 0 && !isRecounted) return goals;
   return { ...goals, entries: [...(isRecounted ? entries : goals.entries), ...additions] };
+}
+
+function materializedEntry(template: GoalTemplate, periodKey: string, updatedAt: Stamp): GoalEntry {
+  return {
+    id: materializedEntryId(template.id, periodKey),
+    templateId: template.id,
+    cadence: template.cadence,
+    periodKey,
+    title: template.title,
+    checks: emptyChecks(template.targetCount),
+    countAt: template.countAt,
+    checkLabels: template.checkLabels,
+    sortOrder: template.sortOrder,
+    updatedAt,
+  };
 }
 
 /**
@@ -479,7 +483,8 @@ export function managesGoal(
   today: DayKey,
 ): boolean {
   if (isOnCurrentPeriod(entry, today)) return true;
-  if (!isRecurring(goals, entry)) return false;
+  const template = liveTemplateOf(goals, entry);
+  if (!template || isPaused(template)) return false;
   return goals.entries.every(
     (e) =>
       e.templateId !== entry.templateId ||
@@ -739,17 +744,97 @@ export function saveForLater(
   }));
 }
 
+export function isPaused(template: Pick<GoalTemplate, 'pausedAt' | 'unpausedAt'>): boolean {
+  const { pausedAt, unpausedAt } = template;
+  return pausedAt !== undefined && (unpausedAt === undefined || isEarlier(unpausedAt, pausedAt));
+}
+
+export function canPause(
+  goals: Pick<Goals, 'templates' | 'entries'>,
+  entry: GoalEntry,
+  today: DayKey,
+): boolean {
+  const template = liveTemplateOf(goals, entry);
+  return template !== undefined && !isPaused(template) && managesGoal(goals, entry, today);
+}
+
+export function pauseGoal(
+  goals: Goals,
+  entryId: string,
+  patch: Omit<GoalEditPatch, 'repeats'>,
+  today: DayKey,
+  now: Stamp,
+): Goals {
+  const entry = goals.entries.find((e) => e.id === entryId);
+  if (!entry?.templateId || !canPause(goals, entry, today)) return goals;
+
+  const { templateId } = entry;
+  const edited = updateGoal(goals, entryId, { ...patch, repeats: undefined }, today, now);
+  return {
+    ...edited,
+    templates: edited.templates.map((t) =>
+      t.id === templateId
+        ? { ...t, pausedAt: now, pausedIn: periodKeyFor(t.cadence, today), updatedAt: now }
+        : t,
+    ),
+    entries: edited.entries.map((e) =>
+      e.templateId === templateId && isOnCurrentPeriod(e, today) && isOnPage(e)
+        ? { ...e, isPaused: true, updatedAt: now }
+        : e,
+    ),
+  };
+}
+
+export function unpauseGoal(
+  goals: Goals,
+  templateId: string,
+  periodKey: string,
+  now: Stamp,
+): Goals {
+  const template = goals.templates.find((t) => t.id === templateId);
+  if (!template || template.retiredAt || !isPaused(template)) return goals;
+
+  const unpaused: Goals = {
+    ...goals,
+    templates: goals.templates.map((t) =>
+      t.id === templateId ? { ...t, unpausedAt: now, unpausedIn: periodKey, updatedAt: now } : t,
+    ),
+  };
+  const line = goals.entries.find((e) => e.templateId === templateId && e.periodKey === periodKey);
+  if (line) {
+    if (!line.isPaused) return unpaused;
+    return mapEntry(unpaused, line.id, ({ isPaused: _paused, ...e }) => ({ ...e, updatedAt: now }));
+  }
+  if (!repeatsOn(template, periodKey)) return unpaused;
+  return {
+    ...unpaused,
+    entries: [...goals.entries, materializedEntry(template, periodKey, now)],
+  };
+}
+
+export function retireGoal(goals: Goals, templateId: string, today: DayKey, now: Stamp): Goals {
+  const template = goals.templates.find((t) => t.id === templateId);
+  if (!template || template.retiredAt) return goals;
+  return {
+    ...goals,
+    templates: goals.templates.map((t) =>
+      t.id === templateId ? retiredTemplate(t, today, now) : t,
+    ),
+  };
+}
+
 type SuggestionSource = Pick<
   Goals,
-  'entries' | 'tombstones' | 'declinedSuggestions' | 'putOffSuggestions'
+  'templates' | 'entries' | 'tombstones' | 'declinedSuggestions' | 'putOffSuggestions'
 >;
 
 /**
  * What the pad offers to write on a period's section, carryovers first: the
  * unfinished one-off lines of the most recent earlier period with any lines,
  * in their stored order, and those put off or saved for later on any earlier
- * one, then, on the daily section, the unfinished reminders due today or
- * earlier. Only the period containing `today` gets suggestions. Nothing is
+ * one, then the paused goals that repeat on this period, then, on the daily
+ * section, the unfinished reminders due today or earlier. Only the period
+ * containing `today` gets suggestions. Nothing is
  * offered while its title is written on this period or while it is put off,
  * and a goal that both sources hold is offered once, as a carryover.
  */
@@ -764,12 +849,14 @@ export function suggestionsFor(
 
   const taken = new Set<string>();
   for (const e of goals.entries) {
-    if (e.periodKey === periodKey) taken.add(titleKey(e.title));
+    if (e.periodKey === periodKey && !e.isPaused) taken.add(titleKey(e.title));
   }
 
   const suggestions: Suggestion[] = carryoverSuggestions(goals, cadence, periodKey, taken);
+  for (const carryover of suggestions) taken.add(titleKey(carryover.title));
+  suggestions.push(...pausedSuggestions(goals, cadence, periodKey, taken));
   if (cadence === 'daily') {
-    for (const carryover of suggestions) taken.add(titleKey(carryover.title));
+    for (const paused of suggestions) taken.add(titleKey(paused.title));
     suggestions.push(...reminderSuggestions(goals, reminders, periodKey, taken));
   }
   return suggestions.filter((s) => !isPutOff(goals, suggestionSourceId(s), periodKey));
@@ -803,7 +890,7 @@ function carryoverSuggestions(
       (e) =>
         e.cadence === cadence &&
         e.periodKey < periodKey &&
-        (isOnPage(e) ? isLeftUnfinished(e) : true) &&
+        (isOnPage(e) ? isLeftUnfinished(e) : Boolean(e.isSavedForLater)) &&
         !declined.has(e.id) &&
         !isCarriedOver(goals, e.id, e.periodKey, periodKey) &&
         !taken.has(titleKey(e.title)),
@@ -818,6 +905,32 @@ function carryoverSuggestions(
       targetCount: e.checks.length,
       checkLabels: e.checkLabels,
       ...(e.reminderId ? { reminderId: e.reminderId } : {}),
+    }));
+}
+
+function pausedSuggestions(
+  goals: SuggestionSource,
+  cadence: Cadence,
+  periodKey: string,
+  taken: ReadonlySet<string>,
+): PausedSuggestion[] {
+  return goals.templates
+    .filter(
+      (t) =>
+        t.cadence === cadence &&
+        !t.retiredAt &&
+        isPaused(t) &&
+        repeatsOn(t, periodKey) &&
+        !taken.has(titleKey(t.title)),
+    )
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((t) => ({
+      kind: 'paused',
+      templateId: t.id,
+      cadence,
+      title: t.title,
+      targetCount: t.targetCount,
+      checkLabels: t.checkLabels,
     }));
 }
 
@@ -856,9 +969,16 @@ function reminderSuggestions(
     }));
 }
 
-/** What a suggestion comes from, by id: the entry it carries over, or the reminder. */
+/** What a suggestion comes from, by id: the entry it carries over, the template, or the reminder. */
 export function suggestionSourceId(suggestion: Suggestion): string {
-  return suggestion.kind === 'carryover' ? suggestion.sourceEntryId : suggestion.sourceReminderId;
+  switch (suggestion.kind) {
+    case 'carryover':
+      return suggestion.sourceEntryId;
+    case 'paused':
+      return suggestion.templateId;
+    case 'reminder':
+      return suggestion.sourceReminderId;
+  }
 }
 
 /**
@@ -867,6 +987,7 @@ export function suggestionSourceId(suggestion: Suggestion): string {
  */
 export function suggestionNote(suggestion: Suggestion, today: DayKey): string {
   if (suggestion.kind === 'reminder') return 'from Reminders';
+  if (suggestion.kind === 'paused') return 'paused';
 
   const { cadence, sourcePeriodKey } = suggestion;
   switch (cadence) {
@@ -887,7 +1008,8 @@ export function suggestionNote(suggestion: Suggestion, today: DayKey): string {
 
 /**
  * Accept a suggestion: a fresh one-off line at the bottom of the period's
- * section with the source's title, check count and labels, its checks empty.
+ * section with the source's title, check count and labels, its checks empty;
+ * a paused goal's is unpaused instead.
  * A carryover's line is marked as carrying its source over and keeps the
  * source's reminder; a reminder's line is linked to it. The source is
  * untouched. A suggestion already accepted writes nothing.
@@ -898,6 +1020,8 @@ export function acceptSuggestion(
   periodKey: string,
   now: Stamp,
 ): Goals {
+  if (suggestion.kind === 'paused')
+    return unpauseGoal(goals, suggestion.templateId, periodKey, now);
   const { cadence, title, targetCount, checkLabels } = suggestion;
   const isAccepted =
     suggestion.kind === 'carryover'
@@ -1020,11 +1144,17 @@ const EPOCH_DAY: DayKey = EPOCH.slice(0, 10);
  * and its title and loses only the old count. A template retired on either
  * copy stays retired from its first retirement, the moment and the day it fell
  * on, whichever write is later (ADR 0008). A line a stale device wrote for a
- * template after it was retired is dropped. A suggestion declined on either
- * device stays declined, and one put off on both waits out the later period.
+ * template after it was retired is dropped. A pause and an unpause each merge
+ * by their own stamps, the later of the two deciding, and an untouched line a
+ * stale device wrote for a period the goal was paused through is dropped. A
+ * suggestion declined on either device stays declined, and one put off on
+ * both waits out the later period.
  */
 export function mergeGoals(local: Goals, remote: Goals): Goals {
-  const retired = firstRetirements([...local.templates, ...remote.templates]);
+  const allTemplates = [...local.templates, ...remote.templates];
+  const retired = firstRetirements(allTemplates);
+  const pauses = latestMarks(allTemplates, pauseOf);
+  const unpauses = latestMarks(allTemplates, unpauseOf);
   const templateCopies = [byIdOf(local.templates), byIdOf(remote.templates)];
   const templates = mergeKeyed(
     { items: local.templates, tombstones: {} },
@@ -1033,10 +1163,12 @@ export function mergeGoals(local: Goals, remote: Goals): Goals {
   ).items.map((merged) => {
     const counted = latestCounted(merged, templateCopies);
     const t = counted ? recountedTemplate(merged, counted.targetCount, counted.countAt) : merged;
+    const paused = withPauses(t, pauses.get(t.id), unpauses.get(t.id));
     const first = retired.get(t.id);
-    if (first?.at === t.retiredAt && first?.on === t.retiredOn) return t;
-    return { ...t, retiredAt: first?.at, retiredOn: first?.on };
+    if (first?.at === paused.retiredAt && first?.on === paused.retiredOn) return paused;
+    return { ...paused, retiredAt: first?.at, retiredOn: first?.on };
   });
+  const pausedThrough = new Map(templates.map((t) => [t.id, pausedPeriods(t)]));
   const entryCopies = [byIdOf(local.entries), byIdOf(remote.entries)];
   const entries = mergeKeyed(
     { items: local.entries, tombstones: local.tombstones },
@@ -1050,7 +1182,7 @@ export function mergeGoals(local: Goals, remote: Goals): Goals {
   return {
     templates,
     entries: entries.items
-      .filter((e) => !isGhost(e, retired))
+      .filter((e) => !isGhost(e, retired) && !isPausedGhost(e, pausedThrough))
       .map((merged) => {
         const counted = latestCounted(merged, entryCopies);
         return counted ? recounted(merged, counted.checks.length, counted.countAt) : merged;
@@ -1163,6 +1295,95 @@ function isGhost(entry: GoalEntry, retired: Map<string, Retirement>): boolean {
   const retirement = retired.get(entry.templateId);
   if (retirement === undefined) return false;
   return periodKeyFor(entry.cadence, retirement.on) < entry.periodKey;
+}
+
+interface Mark {
+  at: Stamp;
+  period: string;
+}
+
+function pauseOf(template: GoalTemplate): Mark | undefined {
+  return markOf(template, template.pausedAt, template.pausedIn);
+}
+
+function unpauseOf(template: GoalTemplate): Mark | undefined {
+  return markOf(template, template.unpausedAt, template.unpausedIn);
+}
+
+function markOf(
+  template: GoalTemplate,
+  at: Stamp | undefined,
+  periodKey: string | undefined,
+): Mark | undefined {
+  if (at === undefined) return undefined;
+  return { at, period: periodKey ?? periodKeyFor(template.cadence, dayKeyOf(new Date(at))) };
+}
+
+function latestMarks(
+  templates: GoalTemplate[],
+  markOfTemplate: (template: GoalTemplate) => Mark | undefined,
+): Map<string, Mark> {
+  const latest = new Map<string, Mark>();
+  for (const template of templates) {
+    const made = markOfTemplate(template);
+    const known = latest.get(template.id);
+    if (
+      made &&
+      (!known ||
+        isEarlier(known.at, made.at) ||
+        (known.at === made.at && known.period < made.period))
+    ) {
+      latest.set(template.id, made);
+    }
+  }
+  return latest;
+}
+
+function withPauses(
+  template: GoalTemplate,
+  pause: Mark | undefined,
+  unpause: Mark | undefined,
+): GoalTemplate {
+  const { pausedAt, pausedIn, unpausedAt, unpausedIn, ...rest } = template;
+  if (
+    pausedAt === pause?.at &&
+    pausedIn === pause?.period &&
+    unpausedAt === unpause?.at &&
+    unpausedIn === unpause?.period
+  ) {
+    return template;
+  }
+  return {
+    ...rest,
+    ...(pause ? { pausedAt: pause.at, pausedIn: pause.period } : {}),
+    ...(unpause ? { unpausedAt: unpause.at, unpausedIn: unpause.period } : {}),
+  };
+}
+
+interface PausedPeriods {
+  after: string;
+  before?: string;
+}
+
+function pausedPeriods(template: GoalTemplate): PausedPeriods | undefined {
+  const pause = pauseOf(template);
+  if (!pause) return undefined;
+  if (isPaused(template)) return { after: pause.period };
+  const unpause = unpauseOf(template);
+  return unpause && { after: pause.period, before: unpause.period };
+}
+
+function isPausedGhost(
+  entry: GoalEntry,
+  pausedThrough: Map<string, PausedPeriods | undefined>,
+): boolean {
+  if (!entry.templateId || entry.updatedAt !== EPOCH) return false;
+  const paused = pausedThrough.get(entry.templateId);
+  if (paused === undefined) return false;
+  return (
+    entry.periodKey > paused.after &&
+    (paused.before === undefined || entry.periodKey < paused.before)
+  );
 }
 
 /** How each template was first retired, on any of the copies given. */
@@ -1464,6 +1685,10 @@ export function isGoalTemplate(value: unknown): value is GoalTemplate {
     isOptionalTimestamp(value.countAt) &&
     isOptionalTimestamp(value.retiredAt) &&
     isOptionalDayKey(value.retiredOn) &&
+    isOptionalTimestamp(value.pausedAt) &&
+    isOptionalString(value.pausedIn) &&
+    isOptionalTimestamp(value.unpausedAt) &&
+    isOptionalString(value.unpausedIn) &&
     isTimestamp(value.updatedAt)
   );
 }
@@ -1476,6 +1701,7 @@ export function isGoalEntry(value: unknown): value is GoalEntry {
     isOptionalString(value.carriedFrom) &&
     isOptionalString(value.reminderId) &&
     isOptionalBoolean(value.isSavedForLater) &&
+    isOptionalBoolean(value.isPaused) &&
     isTimestamp(value.updatedAt)
   );
 }
