@@ -68,6 +68,12 @@ export function addDays(key: DayKey, days: number): DayKey {
   return dayKeyOf(date);
 }
 
+export type TurnedPage = { day: DayKey; on: DayKey };
+
+export function shownDay(turned: TurnedPage | null, today: DayKey): DayKey {
+  return turned?.on === today ? turned.day : today;
+}
+
 /** ISO 8601 week: weeks start Monday; week 1 contains the year's first Thursday. */
 function isoWeekOf(key: DayKey): { year: number; week: number } {
   const date = parseDayKey(key);
