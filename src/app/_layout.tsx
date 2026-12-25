@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { UnreadablePad } from '@/features/backup/components/unreadable-pad';
 import { useRemindersRefresh, useRemindersStore } from '@/features/goals/reminders-store';
 import { useGoalsStore, useMaterializeToday } from '@/features/goals/store';
+import { useYesterdayStore } from '@/features/goals/yesterday-store';
 import { useGratitudeStore } from '@/features/gratitude/store';
 import {
   useMorningReminderSchedule,
@@ -24,7 +25,12 @@ import { useHydration } from '@/lib/persisted-store';
 SplashScreen.preventAutoHideAsync();
 
 const padStores = [useGoalsStore, useGratitudeStore];
-const deviceStores = [useRemindersStore, useTextSizeStore, useMorningReminderStore];
+const deviceStores = [
+  useRemindersStore,
+  useTextSizeStore,
+  useMorningReminderStore,
+  useYesterdayStore,
+];
 
 export default function RootLayout() {
   const dark = useColorScheme() === 'dark';

@@ -340,6 +340,46 @@ export function streakLabel(cadence: Cadence, streak: number): string | undefine
   return unit && streak > 1 ? `${streak}-${unit} streak` : undefined;
 }
 
+export const YESTERDAY_LINE_UNTIL_HOUR = 12;
+
+export interface PageMoment {
+  day: DayKey;
+  today: DayKey;
+  hour: number;
+}
+
+export function yesterdaysEmptyChecks(
+  entries: GoalEntry[],
+  { day, today, hour }: PageMoment,
+  answeredOn: DayKey | undefined,
+): number {
+  if (day !== today || hour >= YESTERDAY_LINE_UNTIL_HOUR || answeredOn === today) return 0;
+
+  const yesterday = addDays(today, -1);
+  const overPeriods = new Set<string>();
+  for (const cadence of CADENCES) {
+    const periodKey = periodKeyFor(cadence, yesterday);
+    if (STREAK_UNITS[cadence] && periodKey !== periodKeyFor(cadence, today)) {
+      overPeriods.add(periodKey);
+    }
+  }
+  return entries
+    .filter((e) => overPeriods.has(e.periodKey) && isOnPage(e))
+    .reduce((count, e) => count + e.checks.filter((c) => c === 'empty').length, 0);
+}
+
+export function yesterdayAnsweredOn(
+  answeredOn: DayKey | undefined,
+  day: DayKey,
+  today: DayKey,
+): DayKey | undefined {
+  return day === addDays(today, -1) ? today : answeredOn;
+}
+
+export function yesterdayLineLabel(emptyChecks: number): string {
+  return `${emptyChecks} ${emptyChecks === 1 ? 'check' : 'checks'} still empty yesterday`;
+}
+
 /**
  * What a check tap does to its section's settling, given the lines as the tap
  * left them: a tap that completes the section starts it settling from `now`,

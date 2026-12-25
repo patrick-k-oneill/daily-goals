@@ -5,7 +5,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Screen } from '@/components/ui/screen';
 import { GoalList } from '@/features/goals/components/goal-list';
 import { GoalSectionHeader } from '@/features/goals/components/goal-section-header';
+import { YesterdayLine } from '@/features/goals/components/yesterday-line';
 import { useHeldDeclinesWrittenOnLeave } from '@/features/goals/declines-store';
+import { useYesterdayAnswered } from '@/features/goals/yesterday-store';
 import { GratitudeEditor } from '@/features/gratitude/components/gratitude-editor';
 import { reflectionDateFor } from '@/features/gratitude/logic';
 import { useMorningReminderTap } from '@/features/morning-reminder/store';
@@ -34,6 +36,7 @@ export default function TodayScreen() {
   useMorningReminderTap(showToday);
   useTodayWidgetTap(showToday);
   useHeldDeclinesWrittenOnLeave(day);
+  useYesterdayAnswered(day, today);
 
   return (
     <Screen
@@ -45,6 +48,8 @@ export default function TodayScreen() {
           onOpenSettings={() => router.navigate('/settings')}
         />
       }>
+      <YesterdayLine day={day} today={today} onShowDay={showDay} />
+
       <GoalSectionHeader cadence="daily" day={day} />
       <GoalList cadence="daily" day={day} />
 
