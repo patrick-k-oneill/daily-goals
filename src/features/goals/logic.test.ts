@@ -8,12 +8,15 @@ import {
   carriedEntryId,
   clampChecks,
   cycleCheck,
+  DECLINE_UNDO_MS,
+  declinesDue,
   declineSuggestion,
   ensurePeriod,
   entriesForPeriod,
   EVERY_WEEKDAY,
   goalStreak,
   hasCheckLabels,
+  holdDecline,
   isRecurring,
   isSectionComplete,
   managesGoal,
@@ -23,6 +26,7 @@ import {
   MAX_CHECKS,
   mergeGoals,
   moveEntry,
+  msUntilNextDecline,
   msUntilSettled,
   periodKeyFor,
   putOffSuggestion,
@@ -44,8 +48,10 @@ import {
   suggestionNote,
   suggestionSourceId,
   suggestionsFor,
+  undoDecline,
   updateGoal,
   upgradeLegacyGoals,
+  writeDeclines,
 } from './logic';
 import type {
   CheckState,
@@ -1762,6 +1768,39 @@ describe('suggestions', () => {
       const declined = declineSuggestion(goals({ entries: [left({ id: 'a' }), entry()] }), 'a');
       expect(removeGoal(declined, 'e1', TODAY, NOW).declinedSuggestions).toEqual(['a']);
       expect(cycleCheck(declined, 'e1', 0, NOW).declinedSuggestions).toEqual(['a']);
+    });
+  });
+
+  describe('a decline held for undo', () => {
+    const at = (ms: number) => new Date(Date.parse(NOW) + ms).toISOString();
+
+    it('waits the undo time before it is due, and writes nothing until then', () => {
+      const held = holdDecline({}, 'a', NOW);
+      expect(declinesDue(held, at(DECLINE_UNDO_MS - 1))).toEqual([]);
+      expect(msUntilNextDecline(held, at(1000))).toBe(DECLINE_UNDO_MS - 1000);
+      expect(declinesDue(held, at(DECLINE_UNDO_MS))).toEqual(['a']);
+      expect(msUntilNextDecline(held, at(DECLINE_UNDO_MS + 5))).toBe(0);
+    });
+
+    it('keeps two held declines apart, each on its own time', () => {
+      const held = holdDecline(holdDecline({}, 'a', NOW), 'b', at(3000));
+      expect(declinesDue(held, at(DECLINE_UNDO_MS))).toEqual(['a']);
+      expect(msUntilNextDecline(undoDecline(held, 'a'), at(DECLINE_UNDO_MS))).toBe(3000);
+      expect(declinesDue(held, at(DECLINE_UNDO_MS + 3000))).toEqual(['a', 'b']);
+    });
+
+    it('is gone once undone, and nothing waits', () => {
+      const held = holdDecline({}, 'a', NOW);
+      expect(undoDecline(held, 'a')).toEqual({});
+      expect(msUntilNextDecline(undoDecline(held, 'a'), NOW)).toBeUndefined();
+      expect(undoDecline(held, 'b')).toBe(held);
+    });
+
+    it('writes several declines at once, as declining each would', () => {
+      const start = goals({ declinedSuggestions: ['b'] });
+      const state = writeDeclines(start, ['c', 'a', 'b']);
+      expect(state).toEqual(declineSuggestion(declineSuggestion(start, 'c'), 'a'));
+      expect(writeDeclines(start, [])).toBe(start);
     });
   });
 

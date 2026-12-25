@@ -126,6 +126,8 @@ export interface ReminderSuggestion extends SuggestedGoal {
   sourceReminderId: string;
 }
 
+export type HeldDeclines = Record<string, Stamp>;
+
 /** How a section reads: open, settling after the check tap that completed it, or achieved. */
 export type SectionStatus = 'open' | 'settling' | 'achieved';
 

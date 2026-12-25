@@ -21,6 +21,7 @@ interface GoalsState extends Goals {
   saveForLater: (entryId: string, patch: logic.GoalEditPatch) => void;
   acceptSuggestion: (suggestion: Suggestion, periodKey: string) => void;
   declineSuggestion: (sourceId: string) => void;
+  declineSuggestions: (sourceIds: string[]) => void;
   putOffSuggestion: (sourceId: string, periodKey: string) => void;
   moveEntry: (entryId: string, toIndex: number) => void;
   /** Replace every template and entry with an imported pad's; it lands with today written. */
@@ -61,6 +62,7 @@ export const useGoalsStore = create<GoalsState>()(
       acceptSuggestion: (suggestion, periodKey) =>
         set((goals) => logic.acceptSuggestion(goals, suggestion, periodKey, nowStamp())),
       declineSuggestion: (sourceId) => set((goals) => logic.declineSuggestion(goals, sourceId)),
+      declineSuggestions: (sourceIds) => set((goals) => logic.writeDeclines(goals, sourceIds)),
       putOffSuggestion: (sourceId, periodKey) =>
         set((goals) => logic.putOffSuggestion(goals, sourceId, periodKey)),
       moveEntry: (entryId, toIndex) =>

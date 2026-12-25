@@ -1,13 +1,16 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
+import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 import { selectionTap } from '@/lib/haptics';
 
+import { useDeclinesStore } from '../declines-store';
 import { suggestionNote, suggestionSourceId, suggestionsFor } from '../logic';
 import { useRemindersStore } from '../reminders-store';
 import { useGoalsStore } from '../store';
@@ -61,12 +64,46 @@ function SuggestionRow({
 }) {
   const theme = useTheme();
   const acceptSuggestion = useGoalsStore((s) => s.acceptSuggestion);
-  const declineSuggestion = useGoalsStore((s) => s.declineSuggestion);
   const putOffSuggestion = useGoalsStore((s) => s.putOffSuggestion);
+  const sourceId = suggestionSourceId(suggestion);
+  const isDeclined = useDeclinesStore((s) => sourceId in s.held);
+  const holdDecline = useDeclinesStore((s) => s.holdDecline);
+  const undoDecline = useDeclinesStore((s) => s.undoDecline);
   const scale = useTextScale();
+  const [rowHeight, setRowHeight] = useState<number>();
+
+  if (isDeclined) {
+    return (
+      <View
+        style={[
+          styles.row,
+          styles.declined,
+          { borderBottomColor: theme.rule, minHeight: rowHeight },
+        ]}>
+        <View style={styles.declinedLine}>
+          <ThemedText
+            type="small"
+            themeColor="textSecondary"
+            accessibilityLabel={`Declined suggestion: ${suggestion.title}`}
+            accessibilityLiveRegion="polite">
+            Declined ·
+          </ThemedText>
+          <SuggestionAction
+            label="Undo"
+            type="small"
+            themeColor="textSecondary"
+            accessibilityLabel={`Undo declining ${suggestion.title}`}
+            onPress={() => undoDecline(sourceId)}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  const measure = (e: LayoutChangeEvent) => setRowHeight(e.nativeEvent.layout.height);
 
   return (
-    <View style={[styles.row, { borderBottomColor: theme.rule }]}>
+    <View style={[styles.row, { borderBottomColor: theme.rule }]} onLayout={measure}>
       <View
         accessible
         accessibilityLabel={`Suggested goal: ${suggestion.title}, ${note}`}
@@ -89,13 +126,16 @@ function SuggestionRow({
           type="small"
           themeColor="textSecondary"
           accessibilityLabel="Suggest this goal later"
-          onPress={() => putOffSuggestion(suggestionSourceId(suggestion), periodKey)}
+          onPress={() => putOffSuggestion(sourceId, periodKey)}
         />
         <SuggestionAction
           label="×"
           themeColor="textSecondary"
           accessibilityLabel="Decline this suggestion"
-          onPress={() => declineSuggestion(suggestionSourceId(suggestion))}
+          onPress={() => {
+            holdDecline(sourceId);
+            announce(`Declined ${suggestion.title}. You can undo this.`);
+          }}
         />
       </View>
     </View>
@@ -152,6 +192,15 @@ const styles = StyleSheet.create({
   pencilled: {
     flexGrow: 1,
     flexShrink: 1,
+    opacity: SUGGESTION_OPACITY,
+  },
+  declined: {
+    justifyContent: 'flex-start',
+  },
+  declinedLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
     opacity: SUGGESTION_OPACITY,
   },
   actions: {

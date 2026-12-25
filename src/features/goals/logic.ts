@@ -38,6 +38,7 @@ import {
   type GoalEntry,
   type GoalTemplate,
   type Goals,
+  type HeldDeclines,
   type LegacyGoalEntry,
   type LegacyGoals,
   type LegacyGoalTemplate,
@@ -889,6 +890,37 @@ export function declineSuggestion(goals: Goals, sourceId: string): Goals {
   const declined = goals.declinedSuggestions ?? [];
   if (declined.includes(sourceId)) return goals;
   return { ...goals, declinedSuggestions: [...declined, sourceId].sort() };
+}
+
+export const DECLINE_UNDO_MS = 8000;
+
+export function holdDecline(held: HeldDeclines, sourceId: string, now: Stamp): HeldDeclines {
+  return { ...held, [sourceId]: now };
+}
+
+export function undoDecline(held: HeldDeclines, sourceId: string): HeldDeclines {
+  if (!(sourceId in held)) return held;
+  const { [sourceId]: _undone, ...rest } = held;
+  return rest;
+}
+
+export function declinesDue(held: HeldDeclines, now: Stamp): string[] {
+  return Object.keys(held)
+    .filter((sourceId) => msUntilDeclineDue(held[sourceId], now) === 0)
+    .sort();
+}
+
+export function msUntilNextDecline(held: HeldDeclines, now: Stamp): number | undefined {
+  const waits = Object.values(held).map((since) => msUntilDeclineDue(since, now));
+  return waits.length > 0 ? Math.min(...waits) : undefined;
+}
+
+function msUntilDeclineDue(since: Stamp, now: Stamp): number {
+  return Math.max(0, DECLINE_UNDO_MS - (Date.parse(now) - Date.parse(since)));
+}
+
+export function writeDeclines(goals: Goals, sourceIds: string[]): Goals {
+  return sourceIds.reduce(declineSuggestion, goals);
 }
 
 export function putOffSuggestion(goals: Goals, sourceId: string, periodKey: string): Goals {
