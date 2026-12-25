@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
@@ -81,19 +87,25 @@ function SuggestionRow({
           { borderBottomColor: theme.rule, minHeight: rowHeight },
         ]}>
         <View style={styles.declinedLine}>
-          <ThemedText
-            type="small"
-            themeColor="textSecondary"
+          <View
+            accessible
             accessibilityLabel={`Declined suggestion: ${suggestion.title}`}
-            accessibilityLiveRegion="polite">
-            Declined ·
-          </ThemedText>
+            accessibilityLiveRegion="polite"
+            style={styles.declinedNote}>
+            <ThemedText type="small" themeColor="textSecondary">
+              Declined
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              ·
+            </ThemedText>
+          </View>
           <SuggestionAction
             label="Undo"
             type="small"
-            themeColor="textSecondary"
+            themeColor="text"
             accessibilityLabel={`Undo declining ${suggestion.title}`}
             onPress={() => undoDecline(sourceId)}
+            style={styles.undo}
           />
         </View>
       </View>
@@ -148,12 +160,14 @@ function SuggestionAction({
   themeColor,
   accessibilityLabel,
   onPress,
+  style,
 }: {
   label: string;
   type?: ThemedTextProps['type'];
   themeColor: ThemeColor;
   accessibilityLabel: string;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
   const side = ACTION_SIZE * useTextScale();
@@ -165,6 +179,7 @@ function SuggestionAction({
       style={({ hovered }) => [
         styles.action,
         { minWidth: side, minHeight: side },
+        style,
         hovered && { backgroundColor: theme.backgroundElement },
       ]}>
       <ThemedText type={type} themeColor={themeColor}>
@@ -196,8 +211,14 @@ const styles = StyleSheet.create({
   declinedLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
-    opacity: SUGGESTION_OPACITY,
+  },
+  declinedNote: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  undo: {
+    alignItems: 'flex-start',
+    paddingHorizontal: Spacing.two,
   },
   actions: {
     flexDirection: 'row',

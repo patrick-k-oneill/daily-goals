@@ -7,7 +7,7 @@
 export const Colors = {
   light: {
     text: '#26221B',
-    textSecondary: '#7A7260',
+    textSecondary: '#716A59',
     background: '#FAF5E4',
     backgroundElement: '#F3ECD3',
     backgroundSelected: '#EAE1C0',
