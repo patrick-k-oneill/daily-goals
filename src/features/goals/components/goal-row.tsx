@@ -162,14 +162,9 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
             label={stopsGoal ? 'Remove & stop repeating' : 'Remove'}
             themeColor="missed"
             onPress={remove}
-            hitSlop={4}
           />
           {isSavable && (
-            <TextButton
-              label="Save For Later"
-              onPress={() => saveForLater(entry.id, draft)}
-              hitSlop={4}
-            />
+            <TextButton label="Save For Later" onPress={() => saveForLater(entry.id, draft)} />
           )}
         </View>
       )}
