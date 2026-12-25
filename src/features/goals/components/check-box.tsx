@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Tappable } from '@/components/ui/tappable';
 import { Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
-import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
 import { selectionTap } from '@/lib/haptics';
 
@@ -34,7 +34,6 @@ export function CheckBox({
   accessibilityLabel,
 }: CheckBoxProps) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   const scale = useTextScale();
   // The box grows with its mark so the glyph never spills past the border.
   const boxSize = { width: CHECK_BOX_SIZE * scale, height: CHECK_BOX_SIZE * scale };
@@ -51,8 +50,7 @@ export function CheckBox({
         </ThemedText>
       ) : null}
       {!label && reserveLabelLine ? <View style={{ height: LABEL_LINE_HEIGHT * scale }} /> : null}
-      <Pressable
-        {...hoverProps}
+      <Tappable
         accessibilityRole="checkbox"
         aria-checked={state === 'done'}
         accessibilityLabel={
@@ -63,12 +61,11 @@ export function CheckBox({
           selectionTap();
           onCycle();
         }}
-        style={({ pressed }) => [
+        style={({ hovered }) => [
           styles.box,
           boxSize,
           { borderColor: hovered ? theme.text : theme.textSecondary },
           hovered && { backgroundColor: theme.backgroundElement },
-          pressed && styles.pressed,
         ]}>
         {state === 'done' && <ThemedText style={mark}>✓</ThemedText>}
         {state === 'missed' && (
@@ -76,7 +73,7 @@ export function CheckBox({
             ✕
           </ThemedText>
         )}
-      </Pressable>
+      </Tappable>
     </View>
   );
 }
@@ -95,9 +92,6 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.6,
   },
   mark: {
     fontSize: 18,
