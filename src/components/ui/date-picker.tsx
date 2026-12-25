@@ -162,7 +162,8 @@ function DayCell({
       disabled={!isPickable}
       accessibilityRole="button"
       accessibilityLabel={`${formatDayLong(day)}${isToday ? ', today' : ''}`}
-      accessibilityState={{ selected: isSelected, disabled: !isPickable }}
+      aria-selected={isSelected}
+      aria-disabled={!isPickable}
       onPress={onPress}
       style={[styles.dayCell, { minHeight: DAY_CELL_HEIGHT * scale }]}>
       <View
