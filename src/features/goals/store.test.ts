@@ -4,7 +4,7 @@ import { addDays, todayKey } from '@/lib/dates';
 import { EPOCH, LEGACY } from '@/lib/merge';
 import { isUnreadable } from '@/lib/persisted-store';
 
-import { entriesForPeriod, seedGoals } from './logic';
+import { entriesForPeriod, seedGoals, suggestionsFor } from './logic';
 import { useGoalsStore } from './store';
 import type { GoalEntry, GoalTemplate, LegacyGoals, StarredGoalEntry } from './types';
 
@@ -202,6 +202,22 @@ describe('useGoalsStore', () => {
     const place = (templateId?: string) =>
       useGoalsStore.getState().templates.find((t) => t.id === templateId)?.sortOrder ?? NaN;
     expect(place(second.templateId)).toBeLessThan(place(first.templateId));
+  });
+
+  it('pauses a goal off the page, and its suggestion unpauses it or retires it', () => {
+    const today = todayKey();
+    useGoalsStore.getState().materializeToday(today);
+    const [line] = entriesForPeriod(useGoalsStore.getState().entries, today);
+    useGoalsStore.getState().pauseGoal(line.id, {});
+    expect(titlesOn(today)).toEqual(['Daily Prod']);
+
+    const [suggestion] = suggestionsFor(useGoalsStore.getState(), 'daily', today, today);
+    useGoalsStore.getState().acceptSuggestion(suggestion, today);
+    expect(titlesOn(today)).toEqual(['Recurring Dailies', 'Daily Prod']);
+
+    useGoalsStore.getState().pauseGoal(line.id, {});
+    useGoalsStore.getState().retireGoal(line.templateId!);
+    expect(suggestionsFor(useGoalsStore.getState(), 'daily', today, today)).toEqual([]);
   });
 
   it("merges another device's copy and lands with today's page written", () => {

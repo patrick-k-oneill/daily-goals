@@ -31,9 +31,11 @@ import type { CloudFiles, CloudPad, SyncPhase } from './types';
  * and merges a count with the whole row, so it must not read these files
  * either. Layout 5 keeps put-off suggestions in the goals index and lines saved
  * for later among the entries: an app on layout 4 would drop the first and
- * draw the second on their pages.
+ * draw the second on their pages. Layout 6 keeps a goal's pause on its
+ * template and the line it was paused from among the entries: an app on
+ * layout 5 would write the index back without the pause and draw the line.
  */
-export const CLOUD_SCHEMA_VERSION = 5;
+export const CLOUD_SCHEMA_VERSION = 6;
 /** The last layout whose goal lines carry a star. */
 const LAST_STARRED_CLOUD_SCHEMA_VERSION = 1;
 /** The last layout whose check counts carry no stamp of their own. */

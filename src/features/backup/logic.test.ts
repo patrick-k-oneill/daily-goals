@@ -182,7 +182,7 @@ describe('serializePad', () => {
   });
 
   it('is readable as a text file', () => {
-    expect(serializePad(samplePad(), NOW)).toContain('\n  "schemaVersion": 8,\n');
+    expect(serializePad(samplePad(), NOW)).toContain('\n  "schemaVersion": 9,\n');
   });
 });
 
@@ -238,6 +238,37 @@ describe('parsePad', () => {
     });
     pad.goals.putOffSuggestions = { e3: '2026-08-27' };
     expect(parsePad(serializePad(pad, NOW))).toEqual({ ok: true, exportedAt: NOW, pad });
+  });
+
+  it('round-trips a paused goal and the line it was paused from', () => {
+    const pad = samplePad();
+    pad.goals.templates[0] = {
+      ...pad.goals.templates[0],
+      pausedAt: NOW,
+      pausedIn: '2026-08-27',
+      unpausedAt: STAMP,
+      unpausedIn: '2026-08-26',
+    };
+    pad.goals.entries.push({
+      id: 't1:2026-08-27',
+      templateId: 't1',
+      cadence: 'daily',
+      periodKey: '2026-08-27',
+      title: 'Daily Prod',
+      checks: ['done', 'empty', 'empty', 'empty', 'empty', 'empty', 'empty', 'empty'],
+      sortOrder: 2,
+      isPaused: true,
+      updatedAt: NOW,
+    });
+    expect(parsePad(serializePad(pad, NOW))).toEqual({ ok: true, exportedAt: NOW, pad });
+  });
+
+  it('reads a schema 8 file, which holds no pauses, as it was written', () => {
+    expect(parsePad(fileWith({ schemaVersion: 8 }))).toEqual({
+      ok: true,
+      exportedAt: NOW,
+      pad: samplePad(),
+    });
   });
 
   it('round-trips a line linked to a reminder', () => {
