@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -8,7 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { useHover } from '@/hooks/use-hover';
+import { HoverDetector } from '@/components/ui/hover-detector';
 
 export interface TapState {
   hovered: boolean;
@@ -22,20 +22,24 @@ type TappableProps = Omit<PressableProps, 'children' | 'style' | 'onHoverIn' | '
 };
 
 export function Tappable({ style, children, ...props }: TappableProps) {
-  const { hovered, hoverProps } = useHover();
+  const [hovered, setHovered] = useState(false);
   return (
-    <Pressable
-      accessibilityRole="button"
-      {...props}
-      {...hoverProps}
-      style={({ pressed }) => [
-        pressed && styles.pressed,
-        typeof style === 'function' ? style({ hovered, pressed }) : style,
-      ]}>
-      {({ pressed }) =>
-        typeof children === 'function' ? children({ hovered, pressed }) : children
-      }
-    </Pressable>
+    <HoverDetector onHoverChange={setHovered}>
+      {(hoverProps) => (
+        <Pressable
+          accessibilityRole="button"
+          {...props}
+          {...hoverProps}
+          style={({ pressed }) => [
+            pressed && styles.pressed,
+            typeof style === 'function' ? style({ hovered, pressed }) : style,
+          ]}>
+          {({ pressed }) =>
+            typeof children === 'function' ? children({ hovered, pressed }) : children
+          }
+        </Pressable>
+      )}
+    </HoverDetector>
   );
 }
 
