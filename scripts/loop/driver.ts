@@ -111,6 +111,7 @@ export function createDriver(options: DriverOptions) {
   const rules = (name: string) =>
     readFileSync(join(places.scripts, 'prompts', `${name}.md`), 'utf8');
   let controlNumber = 0;
+  let waiting: number | null = null;
 
   const folders = makeToolFolders(places.home);
 
@@ -166,12 +167,12 @@ export function createDriver(options: DriverOptions) {
     };
   }
 
-  async function publishStatus(ready: number): Promise<void> {
+  async function publishStatus(): Promise<void> {
     if (controlNumber === 0) return;
     if (state.statusIssue !== controlNumber) {
       Object.assign(state, { statusIssue: controlNumber, statusCommentId: null });
     }
-    const body = statusReport(state, ready, Date.now());
+    const body = statusReport(state, waiting, Date.now());
     try {
       if (state.statusCommentId !== null) {
         const id = state.statusCommentId;
@@ -199,7 +200,7 @@ export function createDriver(options: DriverOptions) {
       if (decision.action === 'go') return;
       if (decision.action === 'stop') throw new StopLoop(decision.reason);
       enter(`Waiting for the usage limit to reset at ${new Date(decision.until).toISOString()}`);
-      await publishStatus(0);
+      await publishStatus();
       await sleepUntil(decision.until + WAIT_MINUTE);
     }
   }
@@ -577,7 +578,6 @@ export function createDriver(options: DriverOptions) {
       body: '',
       split: null,
     };
-    enter(`Building #${issue.number} ${issue.title}`);
     const tree = await freshTree(issue, branch);
     const shots = join(places.shots, `issue-${issue.number}`);
     const prompt = buildPrompt(rules('build'), issue, control, state.lastFailure[issue.number]);
@@ -839,10 +839,11 @@ export function createDriver(options: DriverOptions) {
         throw new StopLoop('The queue is empty and the scouts found nothing more worth doing.');
       }
       if (state.phase !== OUT_OF_WORK) enter(OUT_OF_WORK);
-      await publishStatus(0);
+      await publishStatus();
       return 'idle';
     }
     enter(`Scouting: ${lens}`);
+    await publishStatus();
     const limit = Math.min(config.maxTicketsPerScout, config.maxTicketsPerRun - state.filed.length);
     const known = await github.recentTitles();
     const titles = known.map((item) => item.title);
@@ -905,9 +906,11 @@ export function createDriver(options: DriverOptions) {
     await rank(ready, control);
     state.focusKey = focusKey;
     save();
-    await publishStatus(ready.length);
     const next = pickNext(ready, control.order, state.order, state.held);
+    waiting = next ? ready.length - 1 : ready.length;
     if (!next) return scout(control);
+    enter(`Building #${next.number} ${next.title}`);
+    await publishStatus();
     await onTicket(next, () => build(next, control));
     return 'worked';
   }

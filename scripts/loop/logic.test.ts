@@ -15,6 +15,7 @@ import {
   queue,
   readUsage,
   resumePoint,
+  statusReport,
   ticketLabels,
   trustedIssue,
 } from './logic.ts';
@@ -317,5 +318,13 @@ describe('publishing', () => {
     const split = { slices: [{ title: 'a', body: '' }], made: [] };
     expect(resumePoint({ ...current, stage: 'splitting', split })).toBe('split');
     expect(resumePoint({ ...current, stage: 'published', prNumber: 3 })).toBe('finish');
+  });
+});
+
+describe('the status comment', () => {
+  it('says how many tickets are waiting, and nothing when the queue is unread', () => {
+    const state = newState(NOW, 7);
+    expect(statusReport(state, 3, NOW)).toContain(' · 3 waiting in the queue · ');
+    expect(statusReport(state, null, NOW)).not.toContain('waiting in the queue');
   });
 });

@@ -300,7 +300,7 @@ function windowLine(name: string, window: UsageWindow | null): string {
   return `- ${name}: ${window.percent}% used, resets ${new Date(window.resetsAt).toISOString().slice(0, 16)}Z`;
 }
 
-export function statusReport(state: State, ready: number, now: number): string {
+export function statusReport(state: State, waiting: number | null, now: number): string {
   const merged = state.finished.filter((item) => !item.isDevice);
   const device = state.finished.filter((item) => item.isDevice);
   const parked = Object.entries(state.parked);
@@ -309,7 +309,7 @@ export function statusReport(state: State, ready: number, now: number): string {
     LOOP_MARK,
     state.stopReason ? `**Stopped.** ${state.stopReason}` : `**Running:** ${state.phase}`,
     '',
-    `Updated ${new Date(now).toISOString().slice(0, 16)}Z · started ${state.startedAt.slice(0, 10)}, ends by ${state.until.slice(0, 10)} · ${ready} in the queue · ${state.calls} worker calls`,
+    `Updated ${new Date(now).toISOString().slice(0, 16)}Z · started ${state.startedAt.slice(0, 10)}, ends by ${state.until.slice(0, 10)}${waiting === null ? '' : ` · ${waiting} waiting in the queue`} · ${state.calls} worker calls`,
     '',
     ...(state.notice ? [`> ${state.notice}`, ''] : []),
     '### Needs you',

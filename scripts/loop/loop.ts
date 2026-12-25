@@ -208,7 +208,7 @@ async function work(isOnce: boolean): Promise<void> {
         if (error instanceof StopLoop) throw error;
         if (error instanceof Paused) {
           driver.enter('Paused by the loop-paused label');
-          await driver.publishStatus(0);
+          await driver.publishStatus();
           await sleep(5 * WAIT_MINUTE);
           continue;
         }
@@ -234,7 +234,7 @@ async function work(isOnce: boolean): Promise<void> {
     driver.log(`Stopped: ${error.message}`);
     rmSync(PLIST, { force: true });
   } finally {
-    await driver.publishStatus(0);
+    await driver.publishStatus();
     driver.save();
     rmSync(LOCK, { force: true });
   }
