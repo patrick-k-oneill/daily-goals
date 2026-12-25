@@ -1,0 +1,76 @@
+{
+  "repo": "patrick-k-oneill/daily-goals",
+  "owner": "patrick-k-oneill",
+  "integrationBranch": "loop",
+  "runDays": 7,
+  "stopAtWeeklyPercent": 90,
+  "pauseAtSessionPercent": 90,
+  "maxAttempts": 2,
+  "maxGateRepairs": 3,
+  "maxReviewRounds": 2,
+  "maxFailuresInARow": 3,
+  "maxScoutsPerLens": 2,
+  "maxTicketsPerScout": 4,
+  "maxTicketsPerRun": 40,
+  "ciJobs": ["checks", "web-build"],
+  "ciWaitMinutes": 30,
+  "workers": {
+    "build": { "model": "opus", "effort": "high", "minutes": 60 },
+    "review": { "model": "opus", "effort": "medium", "minutes": 25 },
+    "scout": { "model": "opus", "effort": "high", "minutes": 30 },
+    "order": { "model": "sonnet", "effort": "low", "minutes": 5 }
+  },
+  "lenses": [
+    "bugs",
+    "architecture",
+    "components",
+    "accessibility",
+    "performance",
+    "tests",
+    "product"
+  ],
+  "install": "npm ci --prefer-offline --no-audit --no-fund",
+  "gate": [
+    { "name": "check", "command": "npm run check" },
+    { "name": "lint", "command": "npm run lint" },
+    { "name": "format", "command": "npm run format:check" },
+    { "name": "web build", "command": "npx expo export --platform web --output-dir dist" }
+  ],
+  "smoke": true,
+  "isIdleWhenDone": true,
+  "allowedDomains": ["registry.npmjs.org", "docs.expo.dev", "reactnative.dev"],
+  "forbiddenPaths": [
+    "scripts/loop/",
+    ".github/",
+    ".claude/",
+    ".eas/",
+    ".greptile/",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "docs/agents/"
+  ],
+  "devicePaths": [
+    "modules/",
+    "app.json",
+    "eas.json",
+    "package.json",
+    "package-lock.json",
+    "fingerprint.config.js",
+    "src/features/sync/",
+    "src/features/widget/",
+    "src/lib/haptics.ts"
+  ],
+  "deviceImports": [
+    "modules",
+    "expo-background-task",
+    "expo-calendar",
+    "expo-document-picker",
+    "expo-file-system",
+    "expo-haptics",
+    "expo-notifications",
+    "expo-secure-store",
+    "expo-sharing",
+    "expo-task-manager",
+    "expo-widgets"
+  ]
+}

@@ -56,10 +56,12 @@
     "lint": "expo lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts/loop",
     "test": "jest",
     "test:watch": "jest --watch",
     "doctor": "npx react-doctor@latest --verbose",
+    "loop": "node scripts/loop/loop.ts",
+    "loop:rehearse": "node scripts/loop/rehearsal/rehearse.ts",
     "check": "node scripts/check.mjs",
     "check:all": "npm run typecheck && npm run lint && npm run test && npm run format:check"
   },
