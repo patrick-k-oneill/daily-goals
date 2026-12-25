@@ -47,7 +47,6 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
           label="‹"
           type="handSmall"
           accessibilityLabel="Previous month"
-          hitSlop={10}
           onPress={() => setMonth(addMonths(month, -1))}
         />
         <ThemedText type="handSmall">{formatMonth(month)}</ThemedText>
@@ -58,7 +57,6 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
             label="›"
             type="handSmall"
             accessibilityLabel="Next month"
-            hitSlop={10}
             onPress={() => setMonth(addMonths(month, 1))}
           />
         )}

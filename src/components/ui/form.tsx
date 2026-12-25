@@ -12,11 +12,13 @@ import {
 } from 'react-native';
 
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
+import type { TapTargetGrowth } from '@/components/ui/tap-target';
 import { Layout, Spacing, type ThemeColor } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 import { useHover } from '@/hooks/use-hover';
 import { useKeyboardReveal } from '@/hooks/use-keyboard-reveal';
+import { useTapTarget } from '@/hooks/use-tap-target';
 import { useNativeText } from '@/hooks/use-native-text';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -156,7 +158,7 @@ export function FormActions({ submitLabel, canSubmit, onSubmit, onCancel }: Form
   return (
     <View style={styles.actions}>
       <PrimaryButton label={submitLabel} isDisabled={!canSubmit} onPress={onSubmit} />
-      <TextButton label="Cancel" onPress={onCancel} hitSlop={8} />
+      <TextButton label="Cancel" onPress={onCancel} />
     </View>
   );
 }
@@ -167,7 +169,7 @@ interface TextButtonProps {
   themeColor?: ThemeColor;
   type?: ThemedTextProps['type'];
   accessibilityLabel?: string;
-  hitSlop?: number;
+  targetGrowth?: TapTargetGrowth;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -181,21 +183,22 @@ export function TextButton({
   themeColor = 'textSecondary',
   type = 'small',
   accessibilityLabel,
-  hitSlop,
+  targetGrowth,
   style,
 }: TextButtonProps) {
   const { hovered, hoverProps } = useHover();
+  const { inset, onContentLayout } = useTapTarget(targetGrowth);
   const isQuiet = themeColor === 'textSecondary';
   return (
     <Pressable
       {...hoverProps}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      hitSlop={hitSlop}
       onPress={onPress}
-      style={style}>
+      style={[style, inset]}>
       <ThemedText
         type={type}
+        onLayout={onContentLayout}
         themeColor={hovered && isQuiet ? 'text' : themeColor}
         style={hovered && !isQuiet && styles.underlined}>
         {label}

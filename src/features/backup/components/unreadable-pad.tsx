@@ -69,7 +69,7 @@ export function UnreadablePad({ stores }: UnreadablePadProps) {
       </ThemedText>
       <View style={styles.actions}>
         <PrimaryButton label="Save a copy" onPress={saveCopy} />
-        <TextButton label="Start a new pad" onPress={confirmStartOver} hitSlop={8} />
+        <TextButton label="Start a new pad" onPress={confirmStartOver} />
       </View>
       {notice && <SettingsNotice {...notice} />}
     </Screen>
