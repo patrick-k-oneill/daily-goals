@@ -72,10 +72,17 @@ if (on('POST', /^issues$/)) {
   data.issues.push(issue);
   reply(issue);
 }
+if ((match = on('GET', /^issues\/(\d+)$/))) reply(issueOf(match[1]));
 if ((match = on('PATCH', /^issues\/(\d+)$/))) {
   const issue = issueOf(match[1]);
   if (body.body !== undefined) issue.body = body.body;
   if (body.state) issue.state = body.state.toUpperCase();
+  if (body.state && chaos.lateYes) {
+    const list = data.issues.find((item) => item.labels.includes('loop-ideas'));
+    const [before, after] = list.body.split(` ${chaos.lateYes}\n`);
+    list.body = `${before} ${chaos.lateYes}\n${after.replace('[ ] Yes', '[x] Yes')}`;
+    chaos.lateYes = null;
+  }
   reply(issue);
 }
 if ((match = on('POST', /^issues\/(\d+)\/comments$/))) {

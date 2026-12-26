@@ -18,6 +18,7 @@ import {
   parseControl,
   pickNext,
   queue,
+  queuedNote,
   readIdeas,
   readUsage,
   resumePoint,
@@ -401,7 +402,14 @@ describe('the yes or no list', () => {
 
 describe('replies to the screenshots', () => {
   it('tells praise from a request', () => {
-    for (const praise of ['👍', 'Looks good!', 'All good', 'These look great', 'ok, thanks']) {
+    for (const praise of [
+      '👍',
+      'Looks good!',
+      'All good',
+      'These look great',
+      'ok, thanks',
+      '#150 looks good',
+    ]) {
       expect(isApproval(praise)).toBe(true);
     }
     for (const request of [
@@ -420,9 +428,11 @@ describe('replies to the screenshots', () => {
       comments: [
         comment(`${LOOP_MARK}\n### #1 A change`, '1'),
         comment('Too big', '2'),
-        comment('Too red', '3'),
+        comment(queuedNote(12, { at: '2' }), '3'),
+        comment('Looks good', '4'),
+        comment('Too red', '5'),
       ],
     });
-    expect(screenReplies(desk, ['2'])).toEqual([{ at: '3', text: 'Too red' }]);
+    expect(screenReplies(desk)).toEqual([{ at: '5', text: 'Too red' }]);
   });
 });

@@ -21,7 +21,6 @@ import {
   classifyChange,
   ideaEntry,
   ideasBody,
-  isApproval,
   isTestable,
   decideUsage,
   newTickets,
@@ -29,6 +28,7 @@ import {
   parseControl,
   pickNext,
   queue,
+  queuedNote,
   readIdeas,
   resumePoint,
   screenReplies,
@@ -579,6 +579,9 @@ export function createDriver(options: DriverOptions) {
       if (!(error instanceof TicketFailed)) throw error;
       log(`#${issue.number} could not be tested: ${error.message}`);
     }
+    if (trial.results.length === 0) {
+      trial.results = (earlier?.results ?? []).filter((result) => result.verdict === 'fail');
+    }
     const count = (verdict: string) =>
       trial.results.filter((result) => result.verdict === verdict).length;
     log(
@@ -708,11 +711,15 @@ export function createDriver(options: DriverOptions) {
     };
   }
 
-  async function showScreens(issue: Issue, pull: number, looks: Look[]): Promise<void> {
-    if (looks.length === 0) return;
+  async function showScreens(): Promise<void> {
+    if (state.pendingScreens.length === 0) return;
     try {
       const desk = await deskOf(LABEL.screens, 'Screens to review', SCREENS_INTRO);
-      await github.comment(desk.number, screensComment(issue, pull, looks));
+      for (const shown of [...state.pendingScreens]) {
+        await github.comment(desk.number, screensComment(shown, shown.pr, shown.looks));
+        state.pendingScreens.shift();
+        save();
+      }
     } catch (error) {
       if (!(error instanceof InfraError)) throw error;
       log(`The screens could not be shown: ${error.message.slice(0, 200)}`);
@@ -910,11 +917,14 @@ export function createDriver(options: DriverOptions) {
       at: new Date().toISOString(),
       isDevice,
     });
+    if (looks.length > 0) {
+      state.pendingScreens.push({ number: issue.number, title: issue.title, pr: number, looks });
+    }
     state.current = null;
     state.failuresInARow = 0;
     save();
     log(`Finished #${issue.number} with PR #${number}`);
-    await showScreens(issue, number, looks);
+    await showScreens();
     if (isDevice) return;
     const shots = join(places.shots, `issue-${issue.number}`);
     if (existsSync(shots)) {
@@ -1035,16 +1045,18 @@ export function createDriver(options: DriverOptions) {
     const answer = await askOrSkip('scout', prompt, SCOUT_SCHEMA);
     const found = (answer?.output as { tickets: Ticket[] } | undefined)?.tickets ?? [];
     const tickets = newTickets(found, titles, limit);
-    const ideas: Idea[] = [];
     for (const ticket of tickets) {
       const body = `${ticket.body}\n\nFound by the loop's ${lens} scout.`;
       const labels = ticketLabels(ticket);
       const created = await github.createIssue(ticket.title, body, labels);
-      if (!labels.includes(LABEL.queue)) ideas.push({ ...ticket, number: created.number });
+      if (!labels.includes(LABEL.queue)) {
+        const { title, pitch } = ticket;
+        state.pendingIdeas.push({ number: created.number, title, pitch });
+      }
       state.filed.push({ number: created.number, title: ticket.title, lens });
       save();
     }
-    await offerIdeas(ideas);
+    await offerIdeas();
     const runs = (state.scouts[lens]?.runs ?? 0) + 1;
     state.scouts[lens] = { runs, isDry: tickets.length === 0 };
     save();
@@ -1052,13 +1064,17 @@ export function createDriver(options: DriverOptions) {
     return 'worked';
   }
 
-  async function offerIdeas(ideas: Idea[]): Promise<void> {
-    if (ideas.length === 0) return;
+  async function offerIdeas(): Promise<void> {
+    if (state.pendingIdeas.length === 0) return;
     const desk = await deskOf(LABEL.ideas, 'Ideas: yes or no', ideasBody([]));
-    const kept = readIdeas(desk.body).map((entry) => entry.text);
+    const listed = readIdeas(await github.issueBody(desk.number));
+    const isListed = (idea: Idea) => listed.some((entry) => entry.number === idea.number);
+    const added = state.pendingIdeas.filter((idea) => !isListed(idea)).map(ideaEntry);
     await github.editIssue(desk.number, {
-      body: ideasBody([...kept, ...ideas.map((idea) => ideaEntry(idea))]),
+      body: ideasBody([...listed.map((entry) => entry.text), ...added]),
     });
+    state.pendingIdeas = [];
+    save();
   }
 
   async function takeIdeaAnswers(issues: Issue[]): Promise<boolean> {
@@ -1076,25 +1092,27 @@ export function createDriver(options: DriverOptions) {
         await github.editIssue(number, { state: 'closed', state_reason: 'not_planned' });
       }
     }
-    const left = entries.filter((entry) => waiting.has(entry.number));
-    if (left.length === entries.length) return false;
-    await github.editIssue(desk.number, { body: ideasBody(left.map((entry) => entry.text)) });
+    const settled = new Set(
+      entries.map((entry) => entry.number).filter((number) => !waiting.has(number)),
+    );
+    if (settled.size === 0) return false;
+    const left = readIdeas(await github.issueBody(desk.number))
+      .filter((entry) => !settled.has(entry.number))
+      .map((entry) => entry.text);
+    await github.editIssue(desk.number, { body: ideasBody(left) });
     return true;
   }
 
   async function takeScreenReplies(issues: Issue[]): Promise<boolean> {
     const desk = issues.find((issue) => issue.labels.includes(LABEL.screens));
     if (!desk) return false;
-    const replies = screenReplies(desk, state.handledReplies);
+    const replies = screenReplies(desk);
     for (const reply of replies) {
-      if (!isApproval(reply.text)) {
-        const { title, body } = replyTicket(desk, reply);
-        const labels = ['ready-for-agent', LABEL.queue];
-        const { number } = await github.createIssue(title, body, labels);
-        await github.comment(desk.number, marked(`Queued as #${number}.`));
-      }
-      state.handledReplies.push(reply.at);
-      save();
+      const { title, body } = replyTicket(desk, reply);
+      const made = issues.find((issue) => issue.title === title && issue.body === body);
+      const labels = ['ready-for-agent', LABEL.queue];
+      const { number } = made ?? (await github.createIssue(title, body, labels));
+      await github.comment(desk.number, queuedNote(number, reply));
     }
     return replies.length > 0;
   }
@@ -1122,6 +1140,8 @@ export function createDriver(options: DriverOptions) {
     }
     await takeBackAnswered(issues);
     await noteLandedDevicePulls();
+    await showScreens();
+    await offerIdeas();
     const hasIdeaAnswers = await takeIdeaAnswers(issues);
     const hasReplies = await takeScreenReplies(issues);
     if (hasIdeaAnswers || hasReplies) return 'worked';

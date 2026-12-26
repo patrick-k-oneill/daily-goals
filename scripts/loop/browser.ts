@@ -33,9 +33,21 @@ export type Browser = Awaited<ReturnType<typeof connectPage>> & {
   shoot: (scale?: number) => Promise<Buffer>;
 };
 
+function pathOf(url: string): string | null {
+  try {
+    return decodeURIComponent(url.split('?')[0]!);
+  } catch {
+    return null;
+  }
+}
+
 function serve(dist: string, base: string): Promise<Server> {
   const server = createServer((request, response) => {
-    const path = decodeURIComponent((request.url ?? '/').split('?')[0]!);
+    const path = pathOf(request.url ?? '/');
+    if (path === null) {
+      response.writeHead(400).end();
+      return;
+    }
     const inside = normalize(path.startsWith(base) ? path.slice(base.length) : path);
     const file = [inside, `${inside}.html`, join(inside, 'index.html')]
       .map((name) => join(dist, name))
@@ -70,9 +82,17 @@ async function connectPage(port: number, problems: string[]) {
   let nextId = 0;
   type Reply = { result?: Record<string, unknown>; error?: { message: string } };
   const waiting = new Map<number, (reply: Reply) => void>();
+  const dialogs = { shouldAccept: true, seen: [] as string[] };
   socket.onmessage = (event) => {
     const message = JSON.parse(String(event.data));
     if (message.id) waiting.get(message.id)?.(message);
+    if (message.method === 'Page.javascriptDialogOpening') {
+      const accept = dialogs.shouldAccept;
+      const answer = accept ? 'accepted' : 'dismissed';
+      dialogs.seen.push(`${answer} the dialog ${JSON.stringify(message.params.message)}`);
+      dialogs.shouldAccept = true;
+      send('Page.handleJavaScriptDialog', { accept }).catch(() => {});
+    }
     if (message.method === 'Runtime.exceptionThrown') {
       const details = message.params.exceptionDetails;
       problems.push(`Page error: ${details.exception?.description ?? details.text}`.slice(0, 600));
@@ -109,7 +129,7 @@ async function connectPage(port: number, problems: string[]) {
     }
     return (result as { value: T }).value;
   };
-  return { send, evaluate, close: () => socket.close() };
+  return { send, evaluate, dialogs, close: () => socket.close() };
 }
 
 export async function withBrowser(

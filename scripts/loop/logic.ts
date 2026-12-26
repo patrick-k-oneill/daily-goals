@@ -55,7 +55,8 @@ export function newState(now: number, runDays: number): State {
     costUsd: 0,
     statusCommentId: null,
     statusIssue: null,
-    handledReplies: [],
+    pendingIdeas: [],
+    pendingScreens: [],
     stopReason: null,
   };
 }
@@ -349,9 +350,15 @@ const FILLER = new Set(
   ),
 );
 
-export function screenReplies(issue: Issue, handled: string[]): { at: string; text: string }[] {
+export function queuedNote(number: number, reply: { at: string }): string {
+  return `${LOOP_MARK}\n<!-- reply ${reply.at} -->\n\nQueued as #${number}.`;
+}
+
+export function screenReplies(issue: Issue): { at: string; text: string }[] {
+  const notes = issue.comments.filter((comment) => comment.body.includes(LOOP_MARK));
   return issue.comments
-    .filter((comment) => !comment.body.includes(LOOP_MARK) && !handled.includes(comment.at))
+    .filter((comment) => !notes.includes(comment) && !isApproval(comment.body))
+    .filter(({ at }) => !notes.some((note) => note.body.includes(`<!-- reply ${at} -->`)))
     .map((comment) => ({ at: comment.at, text: comment.body.trim() }));
 }
 
@@ -359,7 +366,7 @@ export function isApproval(reply: string): boolean {
   const words =
     reply
       .toLowerCase()
-      .replace(/['’]/g, '')
+      .replace(/(\bpr )?#\d+|['’]/g, '')
       .match(/[\p{L}\d]+/gu) ?? [];
   if (words.length === 0) return /[👍👌✅❤💯🎉]/u.test(reply);
   return (

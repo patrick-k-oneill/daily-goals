@@ -113,12 +113,11 @@ async function press(page: Browser, from: { x: number; y: number }, holdMs: numb
   await mouse('mouseReleased', to, 0);
 }
 
-function clockScript(at: string): string {
+function clockScript(shift: number): string {
   return `(() => {
     const Real = window.__RealDate ?? Date;
     window.__RealDate = Real;
-    const shift = new Real(${JSON.stringify(at)}).getTime() - Real.now();
-    const now = () => Real.now() + shift;
+    const now = () => Real.now() + ${shift};
     window.Date = new Proxy(Real, {
       construct: (target, args) => (args.length > 0 ? new target(...args) : new target(now())),
       apply: () => new Real(now()).toString(),
@@ -162,7 +161,9 @@ function createActor(page: Browser, onShot: (action: Action) => Promise<void>) {
     },
     reload: open,
     async clock(action) {
-      const source = clockScript(action.text ?? '');
+      const shift = new Date(action.text ?? '').getTime() - Date.now();
+      if (Number.isNaN(shift)) throw new Error(`"${action.text}" is not a time`);
+      const source = clockScript(shift);
       if (clockId) await forget(clockId);
       clockId = await onNextPage(source);
       await page.evaluate(source);
@@ -206,6 +207,9 @@ function createActor(page: Browser, onShot: (action: Action) => Promise<void>) {
     },
     async leave() {
       await page.evaluate(LEAVE);
+    },
+    async dialog(action) {
+      page.dialogs.shouldAccept = action.text !== 'dismiss';
     },
     async wait(action) {
       await sleep(Math.min(10_000, Number(action.text ?? 1000)));
@@ -252,6 +256,9 @@ export async function walk(
         try {
           const answer = await act(action);
           if (answer) answers.push(`${at + 1}. ${action.do} returned ${answer}`);
+          for (const seen of page.dialogs.seen.splice(0)) {
+            answers.push(`${at + 1}. ${action.do} ${seen}`);
+          }
         } catch (error) {
           failure = `Action ${at + 1} (${action.do}) could not run: ${(error as Error).message}`;
           break;

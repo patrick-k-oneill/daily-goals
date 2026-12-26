@@ -66,6 +66,7 @@ export type Action = {
     | 'type'
     | 'key'
     | 'leave'
+    | 'dialog'
     | 'wait'
     | 'js'
     | 'shoot';
@@ -141,7 +142,8 @@ export type State = {
   costUsd: number;
   statusCommentId: number | null;
   statusIssue: number | null;
-  handledReplies: string[];
+  pendingIdeas: Idea[];
+  pendingScreens: { number: number; title: string; pr: number; looks: Look[] }[];
   stopReason: string | null;
 };
 

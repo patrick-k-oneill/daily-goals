@@ -22,6 +22,7 @@ Run the diff command once, and read the changed files and the components they ar
 - `clock`: `text` is the local time to pretend it is, like `2026-12-28T08:00`. It holds across reloads and keeps ticking. Follow it with `leave` or `reload`, as the app reads the day on its return to the front.
 - `seed`: `text` is a JSON object of localStorage keys and values that replaces everything saved, then the app opens. Read `src/lib/persisted-store.ts` and the stores for the keys and the shape, `version` included. It is the way to a page with history.
 - `leave`: the app goes to the background and comes back. `reload`. `wait`: `text` in milliseconds.
+- `dialog`: a confirm dialog is accepted by itself and quoted in the report. Put this before the tap, with `text` `dismiss`, to answer the next one with Cancel.
 - `js`: `text` is one expression, and its value comes back to you. For what the page outline does not show: a size, a color, what was saved.
 - `shoot`: takes a screenshot, `text` is its caption.
 

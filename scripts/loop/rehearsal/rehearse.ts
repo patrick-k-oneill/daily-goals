@@ -41,6 +41,7 @@ type Chaos = {
   lateLabel?: string;
   pushOver?: string;
   slowPolls?: number;
+  lateYes?: string;
 };
 type Hub = { next: number; labels: string[]; issues: Item[]; pulls: Pull[]; chaos?: Chaos };
 
@@ -389,6 +390,7 @@ async function wholeWeek(): Promise<void> {
   check('ideas are offered in one list', ideas.body.includes('A brand new idea, in short.'));
   tick('A brand new idea', 'Yes');
   tick('Something nobody wants', 'No');
+  end.chaos = { ...end.chaos, lateYes: 'Wanted a moment later' };
 
   const at = new Date(Date.now() + 1000).toISOString();
   issue('Pick a color').comments.push({ id: 91, author: 'owner', body: 'Go with blue', at });
@@ -413,6 +415,10 @@ async function wholeWeek(): Promise<void> {
   );
   check('main is merged into the loop branch when it moves', later.includes('from-main.txt'));
   check('an idea ticked yes is built', has('A brand new idea', 'loop-done'));
+  check(
+    'a tick made while the list is being updated is kept',
+    has('Wanted a moment later', 'loop-done'),
+  );
   check(
     'an idea ticked no is closed, and the list is empty again',
     issue('Something nobody wants').state === 'CLOSED' &&

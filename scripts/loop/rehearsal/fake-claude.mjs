@@ -104,6 +104,7 @@ if (role === 'tickets') {
       ticket('Clean ticket goes straight through', 'bug'),
       ticket('A brand new idea', 'idea'),
       ticket('Something nobody wants', 'idea'),
+      ticket('Wanted a moment later', 'idea'),
     ],
   });
 }

@@ -219,7 +219,11 @@ export function pullBody(
 export const SCREENS_INTRO =
   'What the loop changed on screen, one comment per ticket. The loop has already tested that these work, so this is only about how they look.\n\nReply here with anything that looks wrong and the loop fixes it. Name the ticket number unless you mean the newest one.';
 
-export function screensComment(issue: Issue, pull: number, looks: Look[]): string {
+export function screensComment(
+  issue: Pick<Issue, 'number' | 'title'>,
+  pull: number,
+  looks: Look[],
+): string {
   return marked(`### #${issue.number} ${issue.title}\n\nPR #${pull}\n\n${looksTable(looks)}`);
 }
 

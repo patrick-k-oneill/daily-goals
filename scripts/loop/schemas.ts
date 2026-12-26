@@ -40,6 +40,7 @@ const action = object(
         'type',
         'key',
         'leave',
+        'dialog',
         'wait',
         'js',
         'shoot',
