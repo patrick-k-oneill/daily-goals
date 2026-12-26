@@ -18,7 +18,7 @@ const LABEL_INPUT_WIDTH = 56;
 
 const STEPPER_SLOT_WIDTH = 28;
 
-interface GoalDraft {
+export interface GoalDraft {
   title: string;
   targetCount: number;
   /** One per check by position; the core trims, caps and fits them on save. */

@@ -1,21 +1,19 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { TextButton } from '@/components/ui/form';
 import { Tappable } from '@/components/ui/tappable';
 import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
-import { confirmAction } from '@/lib/confirm';
 import { formatDayWithWeekday, type DayKey } from '@/lib/dates';
 
 import { EVERY_WEEKDAY, waitingGoalLabel, waitingGoals, type WaitingGoal } from '../logic';
 import { useGoalsStore } from '../store';
 import type { Cadence, GoalTemplate } from '../types';
 
-import { GoalForm } from './goal-form';
+import { GoalEditor } from './goal-editor';
 
 /**
  * A quiet line for each repeating daily goal that has no line yet because it
@@ -65,16 +63,8 @@ function WaitingGoalEditor({ template, onDone }: { template: GoalTemplate; onDon
   const updateWaitingGoal = useGoalsStore((s) => s.updateWaitingGoal);
   const removeWaitingGoal = useGoalsStore((s) => s.removeWaitingGoal);
 
-  const remove = () => {
-    confirmAction(
-      'Remove goal',
-      `Remove “${template.title}” and stop it repeating in future periods?`,
-      () => removeWaitingGoal(template.id),
-    );
-  };
-
   return (
-    <GoalForm
+    <GoalEditor
       initial={{
         title: template.title,
         targetCount: template.targetCount,
@@ -82,9 +72,6 @@ function WaitingGoalEditor({ template, onDone }: { template: GoalTemplate; onDon
         weekdays: template.weekdays ?? [...EVERY_WEEKDAY],
         repeats: true,
       }}
-      placeholder="Goal title…"
-      submitLabel="Save"
-      style={styles.editor}
       cadence={template.cadence}
       canRepeat
       onSubmit={(draft) => {
@@ -92,11 +79,11 @@ function WaitingGoalEditor({ template, onDone }: { template: GoalTemplate; onDon
         onDone();
       }}
       onCancel={onDone}
-      footer={() => (
-        <View style={styles.footer}>
-          <TextButton label="Remove & stop repeating" themeColor="missed" onPress={remove} />
-        </View>
-      )}
+      remove={{
+        label: 'Remove & stop repeating',
+        message: `Remove “${template.title}” and stop it repeating in future periods?`,
+        onConfirm: () => removeWaitingGoal(template.id),
+      }}
     />
   );
 }
@@ -108,13 +95,5 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.one,
     paddingHorizontal: Spacing.one,
     marginHorizontal: -Spacing.one,
-  },
-  editor: {
-    marginVertical: Spacing.one,
-  },
-  footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.three,
   },
 });
