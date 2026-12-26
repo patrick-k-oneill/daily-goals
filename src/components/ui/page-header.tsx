@@ -44,6 +44,7 @@ export function PageHeader({ day, today, onShowDay, onOpenSettings }: PageHeader
           ref={dateButton}
           textRef={date}
           isLabelLive
+          shrinks
           label={padDate}
           type="handSmall"
           accessibilityLabel={`${padDate} — choose a day`}
@@ -87,6 +88,7 @@ export function PageHeader({ day, today, onShowDay, onOpenSettings }: PageHeader
 
 const styles = StyleSheet.create({
   pageTurns: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
