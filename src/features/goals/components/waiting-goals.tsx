@@ -27,6 +27,7 @@ export function WaitingGoals({ cadence, day }: { cadence: Cadence; day: DayKey }
         type="small"
         themeColor="textSecondary"
         accessibilityLabel={label}
+        accessibilityLiveRegion="polite"
         style={styles.line}>
         {label}
       </ThemedText>
