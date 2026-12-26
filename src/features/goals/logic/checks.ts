@@ -1,4 +1,4 @@
-import { weekdayOf } from '@/lib/dates';
+import { WEEKDAYS, weekdayOf } from '@/lib/dates';
 
 import type { Cadence, CheckState, GoalTemplate } from '../types';
 
@@ -7,7 +7,7 @@ export const MAX_CHECKS = 10;
 /** A check label is a short word over its box, at most this many characters. */
 export const MAX_CHECK_LABEL_LENGTH = 6;
 /** The ISO weekdays a daily template can name, Monday first. */
-export const EVERY_WEEKDAY: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
+export const EVERY_WEEKDAY: readonly number[] = WEEKDAYS.map((weekday) => weekday.day);
 
 /** Whether any box on a line carries a label. */
 export function hasCheckLabels(checkLabels: string[] | undefined): boolean {

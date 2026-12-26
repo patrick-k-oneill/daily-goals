@@ -9,6 +9,7 @@ import {
   monthStart,
   parseDayKey,
   shownDay,
+  WEEKDAYS,
   weekdayOf,
   weekKeyOf,
   yearKeyOf,
@@ -43,6 +44,14 @@ describe('ISO weeks', () => {
     expect(weekdayOf('2026-08-17')).toBe(1);
     expect(weekdayOf('2026-08-21')).toBe(5);
     expect(weekdayOf('2026-08-23')).toBe(7);
+  });
+
+  it('lists the weekdays Monday first, each under the number weekdayOf gives it', () => {
+    const week = Array.from({ length: 7 }, (_, i) => addDays('2026-08-17', i));
+    expect(WEEKDAYS.map((weekday) => weekday.day)).toEqual(week.map(weekdayOf));
+    expect(WEEKDAYS.map((weekday) => weekday.name)).toEqual(
+      week.map((day) => parseDayKey(day).toLocaleDateString('en-US', { weekday: 'long' })),
+    );
   });
 });
 

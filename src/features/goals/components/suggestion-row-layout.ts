@@ -1,7 +1,8 @@
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Spacing } from '@/constants/theme';
 
 /** The least width and height of an action at 100%: a full tap target. It grows with the text. */
-export const SUGGESTION_ACTION_SIZE = 44;
+export const SUGGESTION_ACTION_SIZE = MIN_TAP_TARGET;
 
 export const SUGGESTION_GAP = Spacing.two;
 

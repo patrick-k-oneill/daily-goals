@@ -8,7 +8,16 @@ export type DayKey = string;
 
 const DAY_MS = 86_400_000;
 
-const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+/** Monday first; `day` is the ISO weekday `weekdayOf` returns. */
+export const WEEKDAYS = [
+  { day: 1, letter: 'M', short: 'Mon', name: 'Monday' },
+  { day: 2, letter: 'T', short: 'Tue', name: 'Tuesday' },
+  { day: 3, letter: 'W', short: 'Wed', name: 'Wednesday' },
+  { day: 4, letter: 'T', short: 'Thu', name: 'Thursday' },
+  { day: 5, letter: 'F', short: 'Fri', name: 'Friday' },
+  { day: 6, letter: 'S', short: 'Sat', name: 'Saturday' },
+  { day: 7, letter: 'S', short: 'Sun', name: 'Sunday' },
+] as const;
 
 const MONTH_LABELS = [
   'Jan',
@@ -148,17 +157,17 @@ export function formatMonth(key: DayKey): string {
 export function formatPadDate(key: DayKey): string {
   const date = parseDayKey(key);
   const yy = String(date.getFullYear()).slice(2);
-  return `${WEEKDAY_LABELS[weekdayIndex(key)]} ${date.getMonth() + 1}/${date.getDate()}/${yy}`;
+  return `${WEEKDAYS[weekdayIndex(key)].short} ${date.getMonth() + 1}/${date.getDate()}/${yy}`;
 }
 
 /** "Fri, Aug 21" */
 export function formatDayLong(key: DayKey): string {
   const date = parseDayKey(key);
-  return `${WEEKDAY_LABELS[weekdayIndex(key)]}, ${MONTH_LABELS[date.getMonth()]} ${date.getDate()}`;
+  return `${WEEKDAYS[weekdayIndex(key)].short}, ${MONTH_LABELS[date.getMonth()]} ${date.getDate()}`;
 }
 
 /** "Sun 8/23": a day named without its year. */
 export function formatDayWithWeekday(key: DayKey): string {
   const date = parseDayKey(key);
-  return `${WEEKDAY_LABELS[weekdayIndex(key)]} ${date.getMonth() + 1}/${date.getDate()}`;
+  return `${WEEKDAYS[weekdayIndex(key)].short} ${date.getMonth() + 1}/${date.getDate()}`;
 }

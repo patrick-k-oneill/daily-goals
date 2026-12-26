@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { PrimaryButton } from '@/components/ui/form';
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
 import { TextButton } from '@/components/ui/text-button';
 import { Layout, Spacing } from '@/constants/theme';
@@ -17,13 +18,12 @@ import {
   monthGrid,
   monthStart,
   parseDayKey,
+  WEEKDAYS,
   type DayKey,
 } from '@/lib/dates';
 
-const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
 /** A day cell's height at 100%: a full tap target. It grows with the text size. */
-const DAY_CELL_HEIGHT = 44;
+const DAY_CELL_HEIGHT = MIN_TAP_TARGET;
 const DAY_MARK_SIZE = 34;
 
 export const DATE_PICKER_WIDTH = 304;
@@ -69,15 +69,13 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
       </View>
 
       <View style={styles.weekRow}>
-        {WEEKDAY_INITIALS.map((initial, i) => (
+        {WEEKDAYS.map((weekday) => (
           <ThemedText
-            // Fixed weekday header — position is the identity.
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key
-            key={i}
+            key={weekday.day}
             type="weekdayLetter"
             themeColor="textSecondary"
             style={styles.weekdayLabel}>
-            {initial}
+            {weekday.letter}
           </ThemedText>
         ))}
       </View>
