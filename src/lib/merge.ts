@@ -97,7 +97,25 @@ function later<T>(a: T, b: T, by: KeyOf<T>): T {
   const stampA = by.stamp(a);
   const stampB = by.stamp(b);
   if (stampA !== stampB) return isAfter(stampA, stampB) ? a : b;
+  if (sameJson(a, b)) return b;
   return canonicalJson(a) > canonicalJson(b) ? a : b;
+}
+
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a)) {
+    return Array.isArray(b) && a.length === b.length && a.every((v, i) => sameJson(v, b[i]));
+  }
+  if (!isPlainObject(a) || !isPlainObject(b)) return false;
+  let definedInA = 0;
+  for (const key in a) {
+    if (a[key] === undefined) continue;
+    if (!sameJson(a[key], b[key])) return false;
+    definedInA++;
+  }
+  let definedInB = 0;
+  for (const key in b) if (b[key] !== undefined) definedInB++;
+  return definedInA === definedInB;
 }
 
 function isAfter(a: Stamp, b: Stamp): boolean {

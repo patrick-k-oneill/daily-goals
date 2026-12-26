@@ -48,6 +48,7 @@ interface Drag {
   from: number;
   over: number;
   height: number;
+  heights: number[];
   tops: number[];
 }
 
@@ -57,13 +58,6 @@ interface DragBounds {
   min: number;
   max: number;
   thresholds: number[];
-}
-
-interface ScrollSpan {
-  top: number;
-  bottom: number;
-  start: number;
-  limit: number;
 }
 
 export interface Reorderable {
@@ -90,7 +84,8 @@ export interface Reorderable {
   pointerY: SharedValue<number | null>;
   travel: SharedValue<number>;
   scrolled: SharedValue<number>;
-  scrollSpan: SharedValue<ScrollSpan | null>;
+  /** The page's scroll offset when the lift began. */
+  scrollStart: SharedValue<number | null>;
 }
 
 /**
@@ -128,7 +123,7 @@ export function useReorderable({
   const pointerY = useSharedValue<number | null>(null);
   const travel = useSharedValue(0);
   const scrolled = useSharedValue(0);
-  const scrollSpan = useSharedValue<ScrollSpan | null>(null);
+  const scrollStart = useSharedValue<number | null>(null);
 
   const keyOf = (id: string) => `${id}:${generations[id] ?? 0}`;
 
@@ -159,29 +154,22 @@ export function useReorderable({
     const range = bounds.get();
     if (!scroll || pointer === null || !range || timeSincePreviousFrame === null) return;
 
-    let span = scrollSpan.get();
-    if (!span) {
-      const viewport = measure(scroll.ref);
-      if (!viewport) return;
-      const start = scroll.offset.get();
-      span = {
-        top: viewport.pageY,
-        bottom: viewport.pageY + viewport.height - scroll.insetBottom,
-        start,
-        limit: Math.max(start, scroll.contentHeight.get() - viewport.height),
-      };
-      scrollSpan.set(span);
-    }
+    const viewport = measure(scroll.ref);
+    if (!viewport) return;
+    const start = scrollStart.get() ?? scroll.offset.get();
+    scrollStart.set(start);
 
-    const speed = edgeScrollSpeed(pointer, span.top, span.bottom);
+    const bottom = viewport.pageY + viewport.height - scroll.insetBottom;
+    const speed = edgeScrollSpeed(pointer, viewport.pageY, bottom);
     const top = range.origin + translateY.get();
     if (speed === 0 || (speed < 0 && top <= range.min) || (speed > 0 && top >= range.max)) return;
 
-    const from = span.start + scrolled.get();
-    const to = Math.min(span.limit, Math.max(0, from + (speed * timeSincePreviousFrame) / 1000));
+    const limit = Math.max(start, scroll.contentHeight.get() - viewport.height);
+    const from = start + scrolled.get();
+    const to = Math.min(limit, Math.max(0, from + (speed * timeSincePreviousFrame) / 1000));
     if (to === from) return;
     scrollTo(scroll.ref, 0, to, false);
-    scrolled.set(to - span.start);
+    scrolled.set(to - start);
     follow();
   }, false);
 
@@ -193,8 +181,9 @@ export function useReorderable({
       busy.set(false);
       return;
     }
+    const heights = rows.map((row) => row.height);
     const { tops, thresholds } = dragSlots(rows, from, gap);
-    const lifted = { token: keyOf(id), id, from, over: from, height: rows[from].height, tops };
+    const lifted = { token: keyOf(id), id, from, over: from, height: heights[from], heights, tops };
     live.current = lifted;
     liftedPress.current = true;
     setDrag(lifted);
@@ -202,6 +191,25 @@ export function useReorderable({
     bounds.set({ origin: tops[from], min: tops[0], max: tops[tops.length - 1], thresholds });
     edgeScroll.setActive(true);
     liftTap();
+  };
+
+  const restack = (lifted: Drag) => {
+    const isStillHeld = pointerY.get() !== null;
+    const isSameList = ids.length === lifted.heights.length && ids[lifted.from] === lifted.id;
+    if (!isStillHeld || !isSameList) return;
+    const heights = lifted.heights.map((height, i) => boxes.current.get(ids[i])?.height ?? height);
+    if (heights.every((height, i) => height === lifted.heights[i])) return;
+    const rows = heights.map((height) => ({ y: lifted.tops[0], height }));
+    const { tops, thresholds } = dragSlots(rows, lifted.from, gap);
+    live.current = { ...lifted, height: heights[lifted.from], heights, tops };
+    setDrag(live.current);
+    bounds.set({ origin: tops[lifted.from], min: tops[0], max: tops[tops.length - 1], thresholds });
+    follow();
+  };
+
+  const measureRow = (id: string, box: RowBox) => {
+    boxes.current.set(id, box);
+    if (live.current) restack(live.current);
   };
 
   const finish = () => {
@@ -245,7 +253,7 @@ export function useReorderable({
     gap,
     drag,
     keyOf,
-    measure: (id, box) => boxes.current.set(id, box),
+    measure: measureRow,
     begin,
     follow,
     drop,
@@ -271,7 +279,7 @@ export function useReorderable({
     pointerY,
     travel,
     scrolled,
-    scrollSpan,
+    scrollStart,
   };
 }
 
@@ -370,6 +378,7 @@ export interface ReorderHandle {
     onAccessibilityAction: (event: AccessibilityActionEvent) => void;
     onKeyDown: (event: KeyDown) => void;
   };
+  isLifted: boolean;
   /** Wraps the handle's `onPress` so the release that ends a lift is not also a tap. */
   unlessLifted: (onPress: () => void) => (event: GestureResponderEvent) => void;
 }
@@ -395,6 +404,7 @@ export function useReorderHandle(): ReorderHandle {
 
   return {
     gesture: row ? liftAndDrag(row, owns) : Gesture.Pan().enabled(false),
+    isLifted: !!row && row.reorder.drag?.token === row.token,
     pressableProps: {
       onPressIn: (event) => row?.reorder.pressIn(event),
       accessibilityActions,
@@ -417,7 +427,7 @@ export function useReorderHandle(): ReorderHandle {
 
 function liftAndDrag({ reorder, id, token }: Row, owns: SharedValue<boolean>): PanGesture {
   const { active, busy, translateY, lift, bounds, begin, follow, drop } = reorder;
-  const { pointerY, travel, scrolled, scrollSpan } = reorder;
+  const { pointerY, travel, scrolled, scrollStart } = reorder;
 
   return Gesture.Pan()
     .enabled(reorder.ids.length > 1)
@@ -428,7 +438,7 @@ function liftAndDrag({ reorder, id, token }: Row, owns: SharedValue<boolean>): P
       busy.set(true);
       owns.set(true);
       bounds.set(null);
-      scrollSpan.set(null);
+      scrollStart.set(null);
       scrolled.set(0);
       travel.set(0);
       pointerY.set(event.absoluteY);

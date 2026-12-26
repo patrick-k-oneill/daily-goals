@@ -1,7 +1,6 @@
 import { useRef, type ReactNode, type Ref } from 'react';
 import {
   Platform,
-  Pressable,
   StyleSheet,
   TextInput,
   View,
@@ -11,22 +10,25 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
-import { Layout, Spacing, type ThemeColor } from '@/constants/theme';
-import { scaleTextStyle } from '@/features/text-size/logic';
+import { ThemedText } from '@/components/themed-text';
+import { Tappable } from '@/components/ui/tappable';
+import { TextButton } from '@/components/ui/text-button';
+import { Layout, Spacing, type TextType } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
-import { useHover } from '@/hooks/use-hover';
 import { useKeyboardReveal } from '@/hooks/use-keyboard-reveal';
 import { useNativeText } from '@/hooks/use-native-text';
+import { useTextType } from '@/hooks/use-text-type';
 import { useTheme } from '@/hooks/use-theme';
 
 /** The bordered card a pad line turns into while it's being written or edited. */
 export function InlineForm({
   children,
   style,
+  onCancel,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  onCancel?: () => void;
 }) {
   const theme = useTheme();
   const form = useRef<View>(null);
@@ -35,6 +37,7 @@ export function InlineForm({
     <View
       ref={form}
       onLayout={revealAboveKeyboard}
+      onAccessibilityEscape={onCancel}
       style={[styles.form, { borderColor: theme.border }, style]}>
       {children}
     </View>
@@ -57,6 +60,7 @@ type FormInputProps = TextInputProps & {
   onEscape?: () => void;
   /** Reaches the underlying TextInput, e.g. to move focus between inputs. */
   ref?: Ref<TextInput>;
+  type?: TextType;
 };
 
 /** One ruled input line: ink text over a blue rule, grey placeholder. */
@@ -67,14 +71,17 @@ export function FormInput({
   value,
   onChangeText,
   multiline,
+  type = 'input',
   ...props
 }: FormInputProps) {
   const theme = useTheme();
   const scale = useTextScale();
+  const textType = useTextType(type);
   const { seed, report } = useNativeText(value, `${theme.text} ${scale}`);
   const isNativeHeld = Platform.OS === 'ios' && !multiline;
   const inputStyle = [
-    scaleTextStyle(styles.input, scale),
+    textType,
+    styles.input,
     { color: theme.text, borderBottomColor: theme.rule },
     style,
   ];
@@ -118,21 +125,16 @@ export function PrimaryButton({
   accessibilityLabel,
 }: PrimaryButtonProps) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="button"
+    <Tappable
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: isDisabled }}
-      disabled={isDisabled}
+      isDisabled={isDisabled}
       hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={({ hovered, pressed }) => [
         styles.primaryButton,
         {
-          backgroundColor:
-            !isDisabled && (pressed || hovered) ? theme.primaryPressed : theme.primary,
+          backgroundColor: pressed || hovered ? theme.primaryPressed : theme.primary,
           borderColor: theme.primaryEdge,
         },
         isDisabled && styles.disabled,
@@ -140,7 +142,7 @@ export function PrimaryButton({
       <ThemedText type="smallBold" themeColor="onPrimary">
         {label}
       </ThemedText>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -156,72 +158,8 @@ export function FormActions({ submitLabel, canSubmit, onSubmit, onCancel }: Form
   return (
     <View style={styles.actions}>
       <PrimaryButton label={submitLabel} isDisabled={!canSubmit} onPress={onSubmit} />
-      <TextButton label="Cancel" onPress={onCancel} hitSlop={8} />
+      <TextButton label="Cancel" onPress={onCancel} />
     </View>
-  );
-}
-
-interface TextButtonProps {
-  label: string;
-  onPress: () => void;
-  themeColor?: ThemeColor;
-  type?: ThemedTextProps['type'];
-  accessibilityLabel?: string;
-  hitSlop?: number;
-  style?: StyleProp<ViewStyle>;
-}
-
-/**
- * A control drawn as text alone. Under the pointer a grey one darkens, like
- * the add line; one whose color carries meaning keeps it and underlines.
- */
-export function TextButton({
-  label,
-  onPress,
-  themeColor = 'textSecondary',
-  type = 'small',
-  accessibilityLabel,
-  hitSlop,
-  style,
-}: TextButtonProps) {
-  const { hovered, hoverProps } = useHover();
-  const isQuiet = themeColor === 'textSecondary';
-  return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      hitSlop={hitSlop}
-      onPress={onPress}
-      style={style}>
-      <ThemedText
-        type={type}
-        themeColor={hovered && isQuiet ? 'text' : themeColor}
-        style={hovered && !isQuiet && styles.underlined}>
-        {label}
-      </ThemedText>
-    </Pressable>
-  );
-}
-
-interface AddLineProps {
-  label: string;
-  accessibilityLabel: string;
-  onPress: () => void;
-}
-
-/** The next blank line on the page — "+ Add …" — that opens a form when tapped. */
-export function AddLine({ label, accessibilityLabel, onPress }: AddLineProps) {
-  const { hovered, hoverProps } = useHover();
-  return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={styles.addLine}>
-      <ThemedText themeColor={hovered ? 'text' : 'textSecondary'}>{label}</ThemedText>
-    </Pressable>
   );
 }
 
@@ -236,8 +174,6 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   input: {
-    fontSize: 16,
-    lineHeight: 22,
     paddingVertical: Spacing.one,
     borderBottomWidth: 1,
   },
@@ -254,11 +190,5 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.4,
-  },
-  addLine: {
-    paddingVertical: Spacing.two,
-  },
-  underlined: {
-    textDecorationLine: 'underline',
   },
 });

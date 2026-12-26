@@ -1,26 +1,40 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type TextInput, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  View,
+  type AccessibilityActionEvent,
+  type StyleProp,
+  type TextInput,
+  type ViewStyle,
+} from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { FormActions, FormInput, InlineForm, TextButton } from '@/components/ui/form';
+import { FormActions, FormInput, InlineForm } from '@/components/ui/form';
+import { TextButton } from '@/components/ui/text-button';
+import { LabeledSwitch } from '@/components/ui/labeled-switch';
 import { Spacing } from '@/constants/theme';
-import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 
-import { clampChecks, hasCheckLabels, MAX_CHECK_LABEL_LENGTH } from '../logic';
+import {
+  clampChecks,
+  hasCheckLabels,
+  MAX_CHECK_LABEL_LENGTH,
+  MAX_CHECKS,
+  type GoalDraft,
+} from '../logic';
+import type { Cadence } from '../types';
 
 import { WeekdayToggles } from './weekday-toggles';
 
 /** Room for six characters of small type at 100%. */
 const LABEL_INPUT_WIDTH = 56;
 
-interface GoalDraft {
-  title: string;
-  targetCount: number;
-  /** One per check by position; the core trims, caps and fits them on save. */
-  checkLabels: string[];
-  /** The ISO weekdays a repeating daily goal is written on; the core ignores them elsewhere. */
-  weekdays: number[];
+const STEPPER_SLOT_WIDTH = 28;
+
+export interface GoalFormState {
+  draft: GoalDraft;
+  canSubmit: boolean;
 }
 
 interface GoalFormProps {
@@ -29,12 +43,11 @@ interface GoalFormProps {
   submitLabel: string;
   onSubmit: (draft: GoalDraft) => void;
   onCancel: () => void;
-  /** Sits beside the check stepper; when present, the actions drop to their own row. */
-  accessory?: ReactNode;
-  /** Shows the weekday row under the options: only a repeating daily goal has one. */
-  showWeekdays?: boolean;
-  /** Rendered under the actions from the draft as it stands, e.g. the remove link. */
-  footer?: (draft: GoalDraft) => ReactNode;
+  cadence: Cadence;
+  /** Offers the Repeats switch beside the check stepper; the actions then drop to their own row. */
+  canRepeat: boolean;
+  /** Rendered under the actions from the form as it stands, e.g. the remove link. */
+  footer?: (state: GoalFormState) => ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -50,8 +63,8 @@ export function GoalForm({
   submitLabel,
   onSubmit,
   onCancel,
-  accessory,
-  showWeekdays = false,
+  cadence,
+  canRepeat,
   footer,
   style,
 }: GoalFormProps) {
@@ -65,6 +78,7 @@ export function GoalForm({
   const canSubmit = Boolean(draft.title.trim());
   const canLabel = draft.targetCount >= 2;
   const labelsShown = canLabel && labelsOpen;
+  const showWeekdays = canRepeat && cadence === 'daily' && draft.repeats;
 
   const submit = () => {
     if (canSubmit) onSubmit(draft);
@@ -79,10 +93,10 @@ export function GoalForm({
     />
   );
   // Under the label inputs, the actions end the Return flow: title → labels → save.
-  const actionsBelow = Boolean(accessory) || showWeekdays || labelsShown;
+  const actionsBelow = canRepeat || labelsShown;
 
   return (
-    <InlineForm style={style}>
+    <InlineForm style={style} onCancel={onCancel}>
       <FormInput
         value={draft.title}
         onChangeText={(title) => setDraft((d) => ({ ...d, title }))}
@@ -100,7 +114,14 @@ export function GoalForm({
           value={draft.targetCount}
           onChange={(targetCount) => setDraft((d) => ({ ...d, targetCount }))}
         />
-        {accessory ?? (actionsBelow ? null : actions)}
+        {canRepeat && (
+          <LabeledSwitch
+            label="Repeats"
+            value={draft.repeats}
+            onValueChange={(repeats) => setDraft((d) => ({ ...d, repeats }))}
+          />
+        )}
+        {!actionsBelow && actions}
       </View>
 
       {showWeekdays && (
@@ -114,7 +135,6 @@ export function GoalForm({
         <TextButton
           label="Label the checks"
           onPress={() => setLabelsOpen(true)}
-          hitSlop={4}
           style={styles.labelLink}
         />
       )}
@@ -130,31 +150,63 @@ export function GoalForm({
       )}
 
       {actionsBelow && actions}
-      {footer?.(draft)}
+      {footer?.({ draft, canSubmit })}
     </InlineForm>
   );
 }
 
 function CheckCountStepper({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const countLabel = `${value} ${value === 1 ? 'check' : 'checks'}`;
+  const step = (delta: number) => onChange(clampChecks(value + delta));
+  const onAccessibilityAction = (event: AccessibilityActionEvent) => {
+    if (event.nativeEvent.actionName === 'increment') step(1);
+    if (event.nativeEvent.actionName === 'decrement') step(-1);
+  };
+  const stepperA11y = Platform.select({
+    web: {},
+    default: {
+      accessible: true,
+      accessibilityRole: 'adjustable' as const,
+      accessibilityLabel: 'Checks',
+      accessibilityValue: { text: countLabel },
+      accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }],
+      onAccessibilityAction,
+    },
+  });
+  const partA11y = Platform.select({
+    web: {},
+    default: {
+      accessibilityElementsHidden: true,
+      importantForAccessibility: 'no-hide-descendants' as const,
+    },
+  });
+  const countA11y = Platform.select({ web: { 'aria-live': 'polite' as const }, default: {} });
+
   return (
-    <View style={styles.stepper}>
-      <TextButton
-        label="−"
-        type="subtitle"
-        accessibilityLabel="Fewer checks"
-        style={styles.stepperButton}
-        onPress={() => onChange(clampChecks(value - 1))}
-      />
-      <ThemedText type="smallBold">
-        {value} {value === 1 ? 'check' : 'checks'}
+    <View style={styles.stepper} {...stepperA11y}>
+      <View style={styles.stepperSlot} {...partA11y}>
+        <TextButton
+          label="−"
+          type="subtitle"
+          accessibilityLabel="Fewer checks"
+          targetGrowth="up"
+          isDisabled={value <= 1}
+          onPress={() => step(-1)}
+        />
+      </View>
+      <ThemedText type="smallBold" {...partA11y} {...countA11y}>
+        {countLabel}
       </ThemedText>
-      <TextButton
-        label="+"
-        type="subtitle"
-        accessibilityLabel="More checks"
-        style={styles.stepperButton}
-        onPress={() => onChange(clampChecks(value + 1))}
-      />
+      <View style={styles.stepperSlot} {...partA11y}>
+        <TextButton
+          label="+"
+          type="subtitle"
+          accessibilityLabel="More checks"
+          targetGrowth="up"
+          isDisabled={value >= MAX_CHECKS}
+          onPress={() => step(1)}
+        />
+      </View>
     </View>
   );
 }
@@ -181,10 +233,7 @@ function CheckLabelInputs({
 }) {
   const inputs = useRef<(TextInput | null)[]>([]);
   const scale = useTextScale();
-  const labelInput = [
-    scaleTextStyle(styles.labelInput, scale),
-    { width: LABEL_INPUT_WIDTH * scale },
-  ];
+  const labelInput = [styles.labelInput, { width: LABEL_INPUT_WIDTH * scale }];
 
   const setLabel = (index: number, text: string) => {
     const next = Array.from({ length: Math.max(labels.length, index + 1) }, (_, i) =>
@@ -216,6 +265,7 @@ function CheckLabelInputs({
             onSubmitEditing={last ? onSubmit : () => inputs.current[i + 1]?.focus()}
             onEscape={onEscape}
             accessibilityLabel={`Label for check ${i + 1}`}
+            type="checkLabelInput"
             style={labelInput}
           />
         );
@@ -237,15 +287,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
   },
-  // A real 44×44pt box (hitSlop doesn't extend DOM hit areas on web); negative
-  // margins keep the visual footprint of the old 28×30pt glyph box.
-  stepperButton: {
-    minWidth: 44,
-    minHeight: 44,
+  stepperSlot: {
+    minWidth: STEPPER_SLOT_WIDTH,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: -7,
-    marginHorizontal: -8,
   },
   labelLink: {
     alignSelf: 'flex-start',
@@ -257,8 +301,6 @@ const styles = StyleSheet.create({
   },
   // Centered like the label over its box.
   labelInput: {
-    fontSize: 14,
-    lineHeight: 20,
     textAlign: 'center',
   },
 });

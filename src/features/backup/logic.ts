@@ -82,6 +82,10 @@ export function padFileName(day: DayKey): string {
   return `daily-goals-${day}.json`;
 }
 
+export function savedCopyFileName(storageKey: string, day: DayKey): string {
+  return `${storageKey.replaceAll('/', '-')}-${day}.json`;
+}
+
 /** "2 templates, 42 entries and 12 gratitude entries" — what an import brings. */
 export function describePad(pad: PadData): string {
   const parts = [

@@ -1,6 +1,14 @@
 import type { CheckState } from '../types';
 
-import { goalListLayouts, goalRowLayout, type RowChecks } from './goal-row-layout';
+import {
+  CHECK_BOX_GAP,
+  CHECK_BOX_SIZE,
+  checkTapReach,
+  STACKED_LINE_GAP,
+  goalListLayouts,
+  goalRowLayout,
+  type RowChecks,
+} from './goal-row-layout';
 
 function row(count: number, checkLabels?: string[]): RowChecks {
   return { checks: Array.from({ length: count }, (): CheckState => 'empty'), checkLabels };
@@ -95,5 +103,59 @@ describe('goalListLayouts (one rhythm per section)', () => {
   it('handles empty lists and unmeasured widths', () => {
     expect(goalListLayouts(344, [])).toEqual([]);
     expect(goalListLayouts(0, [row(7), row(7), row(6)])).toEqual(['inline', 'inline', 'inline']);
+  });
+});
+
+describe('check tap reach', () => {
+  const box = { count: 10, boxSide: CHECK_BOX_SIZE, labeled: false, underTitle: false };
+
+  it('reaches 44pt tall around a lone line of boxes at 100%', () => {
+    const reach = checkTapReach({ ...box, index: 3, groupWidth: 598 });
+    expect(CHECK_BOX_SIZE + reach.above + reach.below).toBe(44);
+  });
+
+  it('keeps ten boxes on one line when the group is exactly their width', () => {
+    expect(checkTapReach({ ...box, index: 9, groupWidth: 316 })).toEqual({ above: 8, below: 8 });
+  });
+
+  it('meets midway between wrapped lines of unlabelled boxes', () => {
+    const upper = checkTapReach({ ...box, index: 0, groupWidth: 300 });
+    const lower = checkTapReach({ ...box, index: 9, groupWidth: 300 });
+    expect(upper.below + lower.above).toBe(CHECK_BOX_GAP);
+    expect(upper.above).toBe(8);
+    expect(lower.below).toBe(8);
+  });
+
+  it('keeps full reach between wrapped labelled lines, which the label line holds apart', () => {
+    expect(checkTapReach({ ...box, labeled: true, index: 9, groupWidth: 300 })).toEqual({
+      above: 8,
+      below: 8,
+    });
+  });
+
+  it('treats an unmeasured group as one line', () => {
+    expect(checkTapReach({ ...box, index: 9, groupWidth: 0 })).toEqual({ above: 8, below: 8 });
+  });
+
+  it('adds no reach once the box itself is 44pt or taller', () => {
+    expect(
+      checkTapReach({ ...box, boxSide: CHECK_BOX_SIZE * 2, index: 0, groupWidth: 120 }),
+    ).toEqual({
+      above: 0,
+      below: 0,
+    });
+  });
+
+  it('meets the title midway in the gap above a stacked row of unlabelled boxes', () => {
+    const under = { ...box, underTitle: true, index: 0 };
+    expect(checkTapReach({ ...under, groupWidth: 598 }).above).toBe(STACKED_LINE_GAP / 2);
+    expect(checkTapReach({ ...under, groupWidth: 0 }).above).toBe(STACKED_LINE_GAP / 2);
+    expect(checkTapReach({ ...under, groupWidth: 598 }).below).toBe(8);
+  });
+
+  it('keeps full reach under a title when the label line holds the box away from it', () => {
+    expect(
+      checkTapReach({ ...box, labeled: true, underTitle: true, index: 0, groupWidth: 598 }),
+    ).toEqual({ above: 8, below: 8 });
   });
 });

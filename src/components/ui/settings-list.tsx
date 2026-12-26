@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
+import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,7 +22,12 @@ export function SettingsGroup({ title, footer, children }: SettingsGroupProps) {
   const theme = useTheme();
   return (
     <View style={styles.group}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.title}>
+      <ThemedText
+        type="smallBold"
+        themeColor="textSecondary"
+        role="heading"
+        aria-level={3}
+        style={styles.title}>
         {title}
       </ThemedText>
       <View style={[styles.rows, { backgroundColor: theme.border, borderColor: theme.border }]}>
@@ -83,6 +89,22 @@ export function SettingsRow({
       </View>
       {children}
     </View>
+  );
+}
+
+interface SettingsSwitchRowProps {
+  label: string;
+  detail?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}
+
+/** A settings row ending in a switch named by the row's label. */
+export function SettingsSwitchRow({ label, detail, value, onValueChange }: SettingsSwitchRowProps) {
+  return (
+    <SettingsRow label={label} detail={detail}>
+      <ToggleSwitch value={value} onValueChange={onValueChange} accessibilityLabel={label} />
+    </SettingsRow>
   );
 }
 

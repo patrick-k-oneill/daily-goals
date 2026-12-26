@@ -3,9 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ListTextInput } from '@/components/ui/list-text-input';
+import { streakLabel } from '@/components/ui/streak';
+import { StreakLine } from '@/components/ui/streak-line';
 import { Spacing } from '@/constants/theme';
-import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
+import { useTextType } from '@/hooks/use-text-type';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 import { formatDayLong, type DayKey } from '@/lib/dates';
@@ -24,12 +26,13 @@ const INPUT_MIN_HEIGHT = 140;
 export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) {
   const theme = useTheme();
   const scale = useTextScale();
+  const entryType = useTextType('gratitudeEntry');
   const today = useToday();
   const entries = useGratitudeStore((s) => s.entries);
   const saveEntry = useGratitudeStore((s) => s.saveEntry);
 
   const text = entries[reflectionDate]?.text ?? '';
-  const streak = currentStreak(entries, reflectionDate);
+  const streak = streakLabel(currentStreak(entries, reflectionDate), 'day');
   // Only the current morning gets the example prompt; a catch-up editor must
   // never show placeholder text that could read as a written entry.
   const placeholder =
@@ -40,12 +43,10 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
       <View>
-        {streak > 1 && (
-          <ThemedText type="smallBold" themeColor="accent">
-            {`★ ${streak}-day streak`}
-          </ThemedText>
-        )}
-        <ThemedText type="hand">I am Grateful for:</ThemedText>
+        {streak && <StreakLine label={streak} />}
+        <ThemedText type="hand" role="heading" aria-level={2}>
+          I am Grateful for:
+        </ThemedText>
       </View>
 
       <ThemedText type="small" themeColor="textSecondary">
@@ -58,7 +59,8 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
         placeholder={placeholder}
         placeholderTextColor={theme.textSecondary}
         style={[
-          scaleTextStyle(styles.input, scale),
+          entryType,
+          styles.input,
           { minHeight: INPUT_MIN_HEIGHT * scale, color: theme.text },
         ]}
         accessibilityLabel="Gratitude journal entry"
@@ -81,8 +83,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   input: {
-    fontSize: 17,
-    lineHeight: 26,
     textAlignVertical: 'top',
     paddingTop: Spacing.two,
   },

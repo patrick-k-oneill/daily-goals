@@ -25,7 +25,7 @@ _Avoid_: frequency, type
 ### Goals
 
 **Template**:
-A recurring goal. It is not itself on any page; it materializes into an entry on each new period's section. A daily template may name the weekdays it repeats on (Monday first); it is written only on those days, and one that names none is written every day. Weekly and annual templates have no weekday schedule. A retired template writes no more lines: removing the line that stands for the goal retires it, and so does stopping it. Retirement is permanent (ADR 0008). The line on the current period stands for its goal, or its latest line on a day the goal skips: editing that line writes the template, and editing any other line, a past page's, changes that line alone (ADR 0012).
+A recurring goal. It is not itself on any page; it materializes into an entry on each new period's section. A daily template may name the weekdays it repeats on (Monday first); it is written only on those days, and one that names none is written every day. A daily template added on a day it skips is waiting: until its first line is written, today's Daily section shows a quiet line naming it and the day it starts ("Gym · starts Mon 12/28"), and tapping that line edits the template or stops it. Weekly and annual templates have no weekday schedule. A retired template writes no more lines: removing the line that stands for the goal retires it, and so does stopping it. Retirement is permanent (ADR 0008). The line on the current period stands for its goal, or its latest line on a day the goal skips: editing that line writes the template, and editing any other line, a past page's, changes that line alone (ADR 0012).
 _Avoid_: habit, default, recurring goal (as a noun)
 
 **Entry**:
@@ -41,7 +41,7 @@ Making a template from an entry that has none, or whose template was stopped, by
 _Avoid_: resume, revive, restart
 
 **Suggestion**:
-A goal the pad offers to write on the current period's section: a faded row at the foot of the section with Add, Later and Decline. It is on no page until it is accepted, and a past page shows none. Every section offers carryovers; the Daily section offers due reminders after them.
+A goal the pad offers to write on the current period's section: a faded row at the foot of the section with Add, Later and Decline. It is on no page until it is accepted, and a past page shows none. Every section offers carryovers; the Daily section offers due reminders after them. A decline can be undone for eight seconds, until the page turns, Settings opens or the app leaves the front; only then is it written to the pad.
 _Avoid_: recommendation, prompt, reminder
 
 **Carry over**:
@@ -98,6 +98,10 @@ _Avoid_: complete, finished, all done
 **Reward moment**:
 The reinforcement played when a check tap achieves a section: the header's red-pen flourish drawn in, with a haptic. It plays once per period per section, only on the current period, and only ever from a tap — a rehydrated, imported or merged pad plays none. Which periods have played is remembered per device, outside the pad.
 _Avoid_: celebration, confetti
+
+**Yesterday line**:
+The one quiet line on today's page, between the page header and the Daily section, that says how many checks are still empty yesterday ("2 checks still empty yesterday ›") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only before noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad.
+_Avoid_: nudge, banner, reminder, notification
 
 ### Journal
 

@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 
 import { nowStamp, useToday } from '@/lib/clock';
 import { todayKey, type DayKey } from '@/lib/dates';
+import type { Stamp } from '@/lib/merge';
 import { persistOptions } from '@/lib/persisted-store';
 
 import { useRewardsStore } from './rewards-store';
@@ -18,15 +19,25 @@ interface GoalsState extends Goals {
   /** Save a line's edit; a goal it starts repeating lands with today written. */
   updateGoal: (entryId: string, patch: logic.GoalEditPatch) => void;
   removeGoal: (entryId: string) => void;
+  /** Save a waiting goal's edit; one its weekdays now start today lands with today written. */
+  updateWaitingGoal: (templateId: string, patch: logic.GoalEditPatch) => void;
+  removeWaitingGoal: (templateId: string) => void;
   saveForLater: (entryId: string, patch: logic.GoalEditPatch) => void;
   acceptSuggestion: (suggestion: Suggestion, periodKey: string) => void;
-  declineSuggestion: (sourceId: string) => void;
+  declineSuggestions: (sourceIds: string[]) => void;
   putOffSuggestion: (sourceId: string, periodKey: string) => void;
   moveEntry: (entryId: string, toIndex: number) => void;
   /** Replace every template and entry with an imported pad's; it lands with today written. */
   replaceGoals: (goals: Goals) => void;
   /** Reconcile with another device's copy; it lands with today written. */
   mergeGoals: (remote: Goals) => void;
+}
+
+function thenWriteToday(transition: (goals: Goals, today: DayKey, now: Stamp) => Goals) {
+  return (goals: Goals) => {
+    const today = todayKey();
+    return logic.materializeToday(transition(goals, today, nowStamp()), today);
+  };
 }
 
 /**
@@ -48,19 +59,30 @@ export const useGoalsStore = create<GoalsState>()(
         useRewardsStore.getState().settleAfterTap(get().entries, entryId);
       },
       updateGoal: (entryId, patch) =>
-        set((goals) =>
-          logic.materializeToday(
-            logic.updateGoal(goals, entryId, patch, todayKey(), nowStamp()),
-            todayKey(),
+        set(
+          thenWriteToday((goals, today, now) =>
+            logic.updateGoal(goals, entryId, patch, today, now),
           ),
         ),
       removeGoal: (entryId) =>
         set((goals) => logic.removeGoal(goals, entryId, todayKey(), nowStamp())),
+      updateWaitingGoal: (templateId, patch) =>
+        set(
+          thenWriteToday((goals, today, now) =>
+            logic.updateWaitingGoal(goals, templateId, patch, today, now),
+          ),
+        ),
+      removeWaitingGoal: (templateId) =>
+        set(
+          thenWriteToday((goals, today, now) =>
+            logic.removeWaitingGoal(goals, templateId, today, now),
+          ),
+        ),
       saveForLater: (entryId, patch) =>
         set((goals) => logic.saveForLater(goals, entryId, patch, todayKey(), nowStamp())),
       acceptSuggestion: (suggestion, periodKey) =>
         set((goals) => logic.acceptSuggestion(goals, suggestion, periodKey, nowStamp())),
-      declineSuggestion: (sourceId) => set((goals) => logic.declineSuggestion(goals, sourceId)),
+      declineSuggestions: (sourceIds) => set((goals) => logic.writeDeclines(goals, sourceIds)),
       putOffSuggestion: (sourceId, periodKey) =>
         set((goals) => logic.putOffSuggestion(goals, sourceId, periodKey)),
       moveEntry: (entryId, toIndex) =>
@@ -72,11 +94,11 @@ export const useGoalsStore = create<GoalsState>()(
           putOffSuggestions: undefined,
           ...logic.materializeToday(goals, todayKey()),
         }),
-      mergeGoals: (remote) =>
-        set((goals) => logic.materializeToday(logic.mergeGoals(goals, remote), todayKey())),
+      mergeGoals: (remote) => set(thenWriteToday((goals) => logic.mergeGoals(goals, remote))),
     }),
     persistOptions<GoalsState>('goals', {
       version: 5,
+      isSaved: logic.isGoals,
       migrate: (persisted, version) => {
         // v1 persisted a `seeded` flag alongside the data; the seed is now the initial state.
         const { seeded: _seeded, ...legacy } = persisted as LegacyGoals & { seeded?: boolean };

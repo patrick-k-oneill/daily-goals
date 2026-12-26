@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { addDays, todayKey } from '@/lib/dates';
 import { EPOCH, LEGACY } from '@/lib/merge';
+import { isUnreadable } from '@/lib/persisted-store';
 
 import { entriesForPeriod, seedGoals } from './logic';
 import { useGoalsStore } from './store';
@@ -31,7 +32,7 @@ async function rehydrateFrom(state: unknown, version: number) {
   await useGoalsStore.persist.rehydrate();
 }
 
-// The transitions are covered in logic.test.ts; this checks the React binding.
+// The transitions are covered in the logic/ tests; this checks the React binding.
 describe('useGoalsStore', () => {
   beforeEach(() => useGoalsStore.setState(seedGoals()));
 
@@ -129,6 +130,17 @@ describe('useGoalsStore', () => {
     expect(tombstones).toEqual({});
   });
 
+  it('holds a saved pad in the wrong shape unread, writing nothing over it', async () => {
+    const saved = JSON.stringify({
+      state: { templates: null, entries: [], tombstones: {} },
+      version: 5,
+    });
+    await AsyncStorage.setItem('daily-goals/goals', saved);
+    await useGoalsStore.persist.rehydrate();
+    expect(isUnreadable(useGoalsStore)).toBe(true);
+    expect(await AsyncStorage.getItem('daily-goals/goals')).toBe(saved);
+  });
+
   it("lands an imported pad with today's page written, never a past one", () => {
     const yesterday = addDays(todayKey(), -1);
     const line: GoalEntry = {
@@ -150,7 +162,7 @@ describe('useGoalsStore', () => {
   });
 
   it('drops the declined and put-off suggestions an imported pad does not hold', () => {
-    useGoalsStore.getState().declineSuggestion('e1');
+    useGoalsStore.getState().declineSuggestions(['e1']);
     useGoalsStore.getState().putOffSuggestion('e2', todayKey());
     expect(useGoalsStore.getState().declinedSuggestions).toEqual(['e1']);
     expect(useGoalsStore.getState().putOffSuggestions).toEqual({ e2: todayKey() });

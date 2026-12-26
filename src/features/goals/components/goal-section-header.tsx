@@ -13,8 +13,8 @@ import {
   msUntilSettled,
   periodKeyFor,
   sectionStatus,
+  sectionStreakLabel,
   sectionTitle,
-  streakLabel,
 } from '../logic';
 import { useRewardsStore } from '../rewards-store';
 import { useGoalsStore } from '../store';
@@ -49,7 +49,10 @@ export function GoalSectionHeader({ cadence, day }: GoalSectionHeaderProps) {
 
   const status = sectionStatus(settling, entries, periodKey);
   const settlingSince = settling[periodKey];
-  const streak = streakLabel(cadence, goalStreak(entries, cadence, day, status === 'achieved'));
+  const streak = sectionStreakLabel(
+    cadence,
+    goalStreak(entries, cadence, day, status === 'achieved'),
+  );
 
   useEffect(() => {
     if (settlingSince === undefined) return;
@@ -81,7 +84,7 @@ export function GoalSectionHeader({ cadence, day }: GoalSectionHeaderProps) {
   return (
     <SectionHeader
       title={sectionTitle(cadence, status)}
-      supertext={streak && `★ ${streak}`}
+      streak={streak}
       titleFlourish={status === 'achieved' ? <AchievedFlourish moment={moment} /> : null}
       titleInset={status === 'achieved' ? achievedFlourishInset(scale) : 0}
     />

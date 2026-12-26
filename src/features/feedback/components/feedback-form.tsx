@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View, type TextInput } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { FormActions, FormField, FormInput, InlineForm, TextButton } from '@/components/ui/form';
+import { FormActions, FormField, FormInput, InlineForm } from '@/components/ui/form';
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
+import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { useToday } from '@/lib/clock';
 import { confirmAction } from '@/lib/confirm';
@@ -69,7 +71,7 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
   }
 
   return (
-    <InlineForm>
+    <InlineForm onCancel={onCancel}>
       <FormField label="Title">
         <FormInput
           value={draft.title}
@@ -107,12 +109,13 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
             Send files the note on GitHub with the saved token.
           </ThemedText>
         )}
-        <TextButton
-          label={hasToken ? 'Remove token' : 'Add a GitHub token'}
-          themeColor="text"
-          onPress={hasToken ? confirmForget : () => setIsAddingToken(true)}
-          style={styles.tokenAction}
-        />
+        <View style={styles.tokenAction}>
+          <TextButton
+            label={hasToken ? 'Remove token' : 'Add a GitHub token'}
+            themeColor="text"
+            onPress={hasToken ? confirmForget : () => setIsAddingToken(true)}
+          />
+        </View>
       </View>
       {hasRemovalFailed && (
         <ThemedText type="small" themeColor="missed" accessibilityLiveRegion="polite">
@@ -141,7 +144,7 @@ function TokenForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () =>
   };
 
   return (
-    <InlineForm>
+    <InlineForm onCancel={onCancel}>
       <FormInput
         value={tokenDraft}
         onChangeText={setTokenDraft}
@@ -189,7 +192,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   tokenAction: {
-    minHeight: 44,
+    minHeight: MIN_TAP_TARGET,
     justifyContent: 'center',
   },
 });
