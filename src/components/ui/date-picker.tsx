@@ -59,16 +59,13 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
         <ThemedText type="handSmall" aria-live="polite">
           {formatMonth(month)}
         </ThemedText>
-        {isLatestMonth ? (
-          <View style={{ width: Spacing.three * scale }} />
-        ) : (
-          <TextButton
-            label="›"
-            type="handSmall"
-            accessibilityLabel="Next month"
-            onPress={() => turnMonth(1)}
-          />
-        )}
+        <TextButton
+          label="›"
+          type="handSmall"
+          accessibilityLabel="Next month"
+          isDisabled={isLatestMonth}
+          onPress={() => turnMonth(1)}
+        />
       </View>
 
       <View style={styles.weekRow}>
