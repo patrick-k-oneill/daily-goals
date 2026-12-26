@@ -21,6 +21,8 @@ interface HeaderButtonProps {
   themeColor?: ThemeColor;
   type?: ThemedTextProps['type'];
   ref?: Ref<View>;
+  buttonRef?: Ref<View>;
+  isLabelLive?: boolean;
 }
 
 export function HeaderButton({
@@ -30,13 +32,22 @@ export function HeaderButton({
   themeColor = 'textSecondary',
   type = 'handSmall',
   ref,
+  buttonRef,
+  isLabelLive = false,
 }: HeaderButtonProps) {
   const { inset, onContentLayout } = useTapTarget();
   return (
-    <Tappable accessibilityLabel={accessibilityLabel} onPress={onPress} style={inset}>
+    <Tappable
+      ref={buttonRef}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={inset}>
       {({ hovered }) => (
         <View ref={ref} onLayout={onContentLayout}>
-          <ThemedText type={type} themeColor={hovered ? 'text' : themeColor}>
+          <ThemedText
+            type={type}
+            themeColor={hovered ? 'text' : themeColor}
+            aria-live={isLabelLive ? 'polite' : undefined}>
             {label}
           </ThemedText>
         </View>
