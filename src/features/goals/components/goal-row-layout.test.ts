@@ -4,6 +4,7 @@ import {
   CHECK_BOX_GAP,
   CHECK_BOX_SIZE,
   checkTapReach,
+  STACKED_LINE_GAP,
   goalListLayouts,
   goalRowLayout,
   type RowChecks,
@@ -106,7 +107,7 @@ describe('goalListLayouts (one rhythm per section)', () => {
 });
 
 describe('check tap reach', () => {
-  const box = { count: 10, boxSide: CHECK_BOX_SIZE, labeled: false };
+  const box = { count: 10, boxSide: CHECK_BOX_SIZE, labeled: false, underTitle: false };
 
   it('reaches 44pt tall around a lone line of boxes at 100%', () => {
     const reach = checkTapReach({ ...box, index: 3, groupWidth: 598 });
@@ -143,5 +144,18 @@ describe('check tap reach', () => {
       above: 0,
       below: 0,
     });
+  });
+
+  it('meets the title midway in the gap above a stacked row of unlabelled boxes', () => {
+    const under = { ...box, underTitle: true, index: 0 };
+    expect(checkTapReach({ ...under, groupWidth: 598 }).above).toBe(STACKED_LINE_GAP / 2);
+    expect(checkTapReach({ ...under, groupWidth: 0 }).above).toBe(STACKED_LINE_GAP / 2);
+    expect(checkTapReach({ ...under, groupWidth: 598 }).below).toBe(8);
+  });
+
+  it('keeps full reach under a title when the label line holds the box away from it', () => {
+    expect(
+      checkTapReach({ ...box, labeled: true, underTitle: true, index: 0, groupWidth: 598 }),
+    ).toEqual({ above: 8, below: 8 });
   });
 });

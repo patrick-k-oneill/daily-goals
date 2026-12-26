@@ -23,6 +23,7 @@ import {
   CHECK_BOX_SIZE,
   checkTapReach,
   MIN_INLINE_TITLE_WIDTH,
+  STACKED_LINE_GAP,
   type GoalRowLayout,
 } from './goal-row-layout';
 
@@ -47,7 +48,7 @@ export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLa
       <View style={[styles.row, styles.rowStacked, { borderBottomColor: theme.rule }]}>
         <View style={styles.stackedBody}>
           <TitleButton entry={entry} onEdit={() => setEditing(true)} />
-          <ChecksGroup entry={entry} />
+          <ChecksGroup entry={entry} underTitle />
         </View>
       </View>
     );
@@ -61,7 +62,7 @@ export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLa
   );
 }
 
-function ChecksGroup({ entry }: { entry: GoalEntry }) {
+function ChecksGroup({ entry, underTitle = false }: { entry: GoalEntry; underTitle?: boolean }) {
   const cycleCheck = useGoalsStore((s) => s.cycleCheck);
   const labeled = hasCheckLabels(entry.checkLabels);
   const boxSide = CHECK_BOX_SIZE * useTextScale();
@@ -87,6 +88,7 @@ function ChecksGroup({ entry }: { entry: GoalEntry }) {
               groupWidth,
               boxSide,
               labeled,
+              underTitle,
             })}
             onCycle={() => cycleCheck(entry.id, i)}
           />
@@ -199,7 +201,7 @@ const styles = StyleSheet.create({
   },
   stackedBody: {
     flex: 1,
-    gap: Spacing.one,
+    gap: STACKED_LINE_GAP,
   },
   checks: {
     flexDirection: 'row',

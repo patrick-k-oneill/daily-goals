@@ -6,6 +6,7 @@ import type { GoalEntry } from '../types';
 /** The pad checkbox's side at 100%; it grows with the text size and rows are fitted around it. */
 export const CHECK_BOX_SIZE = 28;
 export const CHECK_BOX_GAP = Spacing.one;
+export const STACKED_LINE_GAP = Spacing.one;
 /** A check label's 10pt type runs about this wide per character. */
 const LABEL_CHAR_WIDTH = 6;
 
@@ -58,6 +59,7 @@ export interface CheckTapPlace {
   groupWidth: number;
   boxSide: number;
   labeled: boolean;
+  underTitle: boolean;
 }
 
 export interface CheckTapReach {
@@ -73,9 +75,12 @@ export function checkTapReach({
   groupWidth,
   boxSide,
   labeled,
+  underTitle,
 }: CheckTapPlace): CheckTapReach {
   const reach = Math.max(0, (MIN_TAP_TARGET - boxSide) / 2);
-  if (labeled || groupWidth <= 0) return { above: reach, below: reach };
+  if (labeled) return { above: reach, below: reach };
+  const top = underTitle ? Math.min(reach, STACKED_LINE_GAP / 2) : reach;
+  if (groupWidth <= 0) return { above: top, below: reach };
   const perLine = Math.max(
     1,
     Math.floor((groupWidth + CHECK_BOX_GAP + WRAP_TOLERANCE) / (boxSide + CHECK_BOX_GAP)),
@@ -84,7 +89,7 @@ export function checkTapReach({
   const lastLine = Math.floor((count - 1) / perLine);
   const meet = Math.min(reach, CHECK_BOX_GAP / 2);
   return {
-    above: line === 0 ? reach : meet,
+    above: line === 0 ? top : meet,
     below: line === lastLine ? reach : meet,
   };
 }
