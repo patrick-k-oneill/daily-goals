@@ -22,7 +22,7 @@ export interface AddGoalInput {
   targetCount: number;
   /** One label per check by position; the core trims, caps and fits them to the count. */
   checkLabels?: string[];
-  /** Also create a template so the goal reappears every new period. */
+  /** Also create a template so the goal reappears every new period; on the current period only. */
   repeats: boolean;
   /** The ISO weekdays a repeating daily goal is written on; omit, or name them all, for every day. */
   weekdays?: readonly number[];
@@ -31,9 +31,11 @@ export interface AddGoalInput {
 /**
  * Write a new line at the bottom of a period's section. A blank title writes
  * nothing. A repeating daily goal whose weekdays exclude this period only
- * gains its template; its first line waits for the next day it names.
+ * gains its template; its first line waits for the next day it names. Off the
+ * current period, a past page, the line is a one-off whatever `repeats` says
+ * (ADR 0012).
  */
-export function addGoal(goals: Goals, input: AddGoalInput, now: Stamp): Goals {
+export function addGoal(goals: Goals, input: AddGoalInput, today: DayKey, now: Stamp): Goals {
   const title = input.title.trim();
   if (!title) return goals;
 
@@ -46,9 +48,19 @@ export function addGoal(goals: Goals, input: AddGoalInput, now: Stamp): Goals {
   const checkLabels = fitCheckLabels(input.checkLabels, targetCount);
   const weekdays = fitWeekdays(cadence, input.weekdays);
 
-  const template: GoalTemplate | undefined = input.repeats
-    ? { id: newId(), cadence, title, targetCount, checkLabels, weekdays, sortOrder, updatedAt: now }
-    : undefined;
+  const template: GoalTemplate | undefined =
+    input.repeats && isOnCurrentPeriod(input, today)
+      ? {
+          id: newId(),
+          cadence,
+          title,
+          targetCount,
+          checkLabels,
+          weekdays,
+          sortOrder,
+          updatedAt: now,
+        }
+      : undefined;
   if (template && !repeatsOn(template, periodKey)) {
     return { ...goals, templates: [...goals.templates, template] };
   }
