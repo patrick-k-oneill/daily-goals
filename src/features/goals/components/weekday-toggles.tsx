@@ -1,22 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
 import { Layout, Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
+import { WEEKDAYS } from '@/lib/dates';
 import { selectionTap } from '@/lib/haptics';
-
-/** ISO order, Monday first; `day` matches `weekdayOf` in lib/dates. */
-const WEEKDAYS = [
-  { day: 1, letter: 'M', name: 'Monday' },
-  { day: 2, letter: 'T', name: 'Tuesday' },
-  { day: 3, letter: 'W', name: 'Wednesday' },
-  { day: 4, letter: 'T', name: 'Thursday' },
-  { day: 5, letter: 'F', name: 'Friday' },
-  { day: 6, letter: 'S', name: 'Saturday' },
-  { day: 7, letter: 'S', name: 'Sunday' },
-] as const;
 
 /** The toggle's diameter at 100%; it grows with the text size. */
 const TOGGLE_SIZE = 30;
@@ -102,9 +93,9 @@ const styles = StyleSheet.create({
     gap: Spacing.half,
     alignSelf: 'flex-start',
   },
-  // A real 44pt-tall tap target (hitSlop doesn't extend DOM hit areas on web).
+  // A real tap target's height (hitSlop doesn't extend DOM hit areas on web).
   cell: {
-    minHeight: 44,
+    minHeight: MIN_TAP_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
   },

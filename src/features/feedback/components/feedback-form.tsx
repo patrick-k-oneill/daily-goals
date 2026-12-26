@@ -3,6 +3,7 @@ import { StyleSheet, View, type TextInput } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { FormActions, FormField, FormInput, InlineForm } from '@/components/ui/form';
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { useToday } from '@/lib/clock';
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   tokenAction: {
-    minHeight: 44,
+    minHeight: MIN_TAP_TARGET,
     justifyContent: 'center',
   },
 });
