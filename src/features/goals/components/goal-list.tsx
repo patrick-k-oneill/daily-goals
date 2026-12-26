@@ -14,13 +14,14 @@ import { AddGoalRow } from './add-goal-row';
 import { GoalRow } from './goal-row';
 import { goalListLayouts } from './goal-row-layout';
 import { SuggestionRows } from './suggestion-row';
+import { WaitingGoals } from './waiting-goals';
 
 /**
  * One cadence's section of the page for the period containing `day`: each
- * line, any suggestions, then the next blank one. Today's page is written by
- * the goals store; the section only reads it and moves its lines. Measures
- * itself once so the whole section shares one layout rhythm (see
- * goalListLayouts).
+ * line, any suggestions, any goal waiting for its first day, then the next
+ * blank one. Today's page is written by the goals store; the section only
+ * reads it and moves its lines. Measures itself once so the whole section
+ * shares one layout rhythm (see goalListLayouts).
  */
 export function GoalList({ cadence, day }: { cadence: Cadence; day: DayKey }) {
   const periodKey = periodKeyFor(cadence, day);
@@ -48,6 +49,7 @@ export function GoalList({ cadence, day }: { cadence: Cadence; day: DayKey }) {
         </ReorderableRow>
       ))}
       <SuggestionRows cadence={cadence} periodKey={periodKey} rowWidth={listWidth} />
+      <WaitingGoals cadence={cadence} day={day} />
       <AddGoalRow key={periodKey} cadence={cadence} periodKey={periodKey} />
     </View>
   );

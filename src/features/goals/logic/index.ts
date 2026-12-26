@@ -29,6 +29,9 @@ export {
   materializeToday,
   periodKeyFor,
   seedGoals,
+  waitingGoalLabel,
+  waitingGoals,
+  type WaitingGoal,
 } from './period';
 export {
   isSectionComplete,

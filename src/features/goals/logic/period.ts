@@ -1,4 +1,4 @@
-import { weekKeyOf, yearKeyOf, type DayKey } from '@/lib/dates';
+import { addDays, formatDayWithWeekday, weekKeyOf, yearKeyOf, type DayKey } from '@/lib/dates';
 import { EPOCH } from '@/lib/merge';
 
 import { CADENCES, type Cadence, type GoalEntry, type GoalTemplate, type Goals } from '../types';
@@ -136,6 +136,41 @@ export function isOnCurrentPeriod(
   return periodKeyFor(entry.cadence, today) === entry.periodKey;
 }
 
+export interface WaitingGoal {
+  templateId: string;
+  title: string;
+  /** The first day after today the template repeats on, where its first line is written. */
+  startsOn: DayKey;
+}
+
+/**
+ * The live daily templates no page holds a line of yet because they skip
+ * today, in their places: a goal added on a day it skips, waiting for its first day.
+ */
+export function waitingGoals(
+  goals: Pick<Goals, 'templates' | 'entries'>,
+  today: DayKey,
+): WaitingGoal[] {
+  const written = new Set(goals.entries.map((e) => e.templateId));
+  return goals.templates
+    .filter(
+      (t) => t.cadence === 'daily' && !t.retiredAt && !written.has(t.id) && !repeatsOn(t, today),
+    )
+    .sort(bySortOrder)
+    .map((t) => ({ templateId: t.id, title: t.title, startsOn: nextDayOn(t, today) }));
+}
+
+/** "Gym · starts Mon 8/24" */
+export function waitingGoalLabel(goal: WaitingGoal): string {
+  return `${goal.title} · starts ${formatDayWithWeekday(goal.startsOn)}`;
+}
+
+function nextDayOn(template: GoalTemplate, today: DayKey): DayKey {
+  let day = addDays(today, 1);
+  while (!repeatsOn(template, day)) day = addDays(day, 1);
+  return day;
+}
+
 function isWrittenFromSource(
   template: GoalTemplate,
   periodKey: string,
@@ -146,6 +181,6 @@ function isWrittenFromSource(
   return written.has(source) || written.has(carriedEntryId(source, periodKey));
 }
 
-export function bySortOrder(a: GoalEntry, b: GoalEntry): number {
+export function bySortOrder(a: { sortOrder: number }, b: { sortOrder: number }): number {
   return a.sortOrder - b.sortOrder;
 }

@@ -3,8 +3,10 @@ import { StyleSheet } from 'react-native';
 
 import { AddLine } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
+import { announce } from '@/lib/announce';
+import { useToday } from '@/lib/clock';
 
-import { EVERY_WEEKDAY } from '../logic';
+import { EVERY_WEEKDAY, waitingGoalLabel, waitingGoals } from '../logic';
 import { useGoalsStore } from '../store';
 import type { Cadence } from '../types';
 
@@ -14,6 +16,7 @@ import { RepeatsToggle } from './repeats-toggle';
 /** The blank next line on the pad — tap to write a new goal on this page. */
 export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey: string }) {
   const addGoal = useGoalsStore((s) => s.addGoal);
+  const today = useToday();
   const [open, setOpen] = useState(false);
   const [repeats, setRepeats] = useState(false);
 
@@ -36,7 +39,14 @@ export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey
       style={styles.form}
       showWeekdays={cadence === 'daily' && repeats}
       onSubmit={(draft) => {
+        const waitingBefore = new Set(
+          waitingGoals(useGoalsStore.getState(), today).map((goal) => goal.templateId),
+        );
         addGoal({ cadence, periodKey, ...draft, repeats });
+        const waiting = waitingGoals(useGoalsStore.getState(), today).find(
+          (goal) => !waitingBefore.has(goal.templateId),
+        );
+        if (waiting) announce(waitingGoalLabel(waiting));
         close();
       }}
       onCancel={close}
