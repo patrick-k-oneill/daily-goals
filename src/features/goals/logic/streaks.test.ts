@@ -42,6 +42,14 @@ describe('goalStreak', () => {
     ).toBe(0);
   });
 
+  it('is broken by a missed or open line stored before a done one on the same day', () => {
+    const doneLine = entry({ id: 'done', periodKey: '2026-08-20', checks: ['done'] });
+    for (const failing of ['missed', 'empty'] as const) {
+      const failingLine = entry({ id: 'failing', periodKey: '2026-08-20', checks: [failing] });
+      expect(goalStreak([day('2026-08-19'), failingLine, doneLine], 'daily', TODAY, false)).toBe(0);
+    }
+  });
+
   it('is neither broken nor extended by a day with no daily goals', () => {
     const entries = [day('2026-08-14'), day('2026-08-17'), day('2026-08-20')];
     expect(goalStreak(entries, 'daily', TODAY, false)).toBe(3);
