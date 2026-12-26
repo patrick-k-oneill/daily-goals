@@ -212,7 +212,8 @@ function GoalRowEditor({
             label="Save For Later"
             onPress={() => {
               saveForLater(entry.id, draft);
-              onLeavePage(`${draft.title.trim()} saved for later`);
+              const saved = useGoalsStore.getState().entries.find((e) => e.id === entry.id);
+              onLeavePage(`${saved?.title ?? entry.title} saved for later`);
             }}
           />
         )
