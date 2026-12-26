@@ -20,6 +20,7 @@ import {
   startedTemplateId,
   startRepeating,
   stopRepeating,
+  toggleWeekday,
   updateGoal,
   updateWaitingGoal,
   waitingGoals,
@@ -621,6 +622,15 @@ describe('hasCheckLabels', () => {
     expect(hasCheckLabels([])).toBe(false);
     expect(hasCheckLabels(['', '  '])).toBe(false);
     expect(hasCheckLabels(['', 'Pull'])).toBe(true);
+  });
+});
+
+describe('toggleWeekday', () => {
+  it('turns a day off or on, but never the last day left', () => {
+    expect(toggleWeekday([1, 3, 5], 3)).toEqual([1, 5]);
+    expect(toggleWeekday([1, 5], 3)).toEqual([1, 5, 3]);
+    const onlyDay = [3];
+    expect(toggleWeekday(onlyDay, 3)).toBe(onlyDay);
   });
 });
 

@@ -58,6 +58,12 @@ export function fitWeekdays(
   return fitted.length === 0 || fitted.length === EVERY_WEEKDAY.length ? undefined : fitted;
 }
 
+/** A weekday turned on or off; the last day left stays on, so a repeating daily goal names one. */
+export function toggleWeekday(weekdays: readonly number[], day: number): readonly number[] {
+  if (!weekdays.includes(day)) return [...weekdays, day];
+  return weekdays.length === 1 ? weekdays : weekdays.filter((d) => d !== day);
+}
+
 /** Whether a template writes a line on this period: a daily one only on the weekdays it names. */
 export function repeatsOn(template: GoalTemplate, periodKey: string): boolean {
   if (template.cadence !== 'daily' || !template.weekdays?.length) return true;

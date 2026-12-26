@@ -4,6 +4,7 @@ export {
   hasCheckLabels,
   MAX_CHECK_LABEL_LENGTH,
   MAX_CHECKS,
+  toggleWeekday,
 } from './checks';
 export {
   addGoal,

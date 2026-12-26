@@ -9,6 +9,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { WEEKDAYS } from '@/lib/dates';
 import { selectionTap } from '@/lib/haptics';
 
+import { toggleWeekday } from '../logic';
+
 /** The toggle's diameter at 100%; it grows with the text size. */
 const TOGGLE_SIZE = 30;
 /** A cell's width at 100%: narrow enough for seven to sit on one line of a phone-width form. */
@@ -17,14 +19,14 @@ const CELL_WIDTH = 40;
 interface WeekdayTogglesProps {
   /** The ISO weekdays currently on. */
   value: readonly number[];
-  onChange: (weekdays: number[]) => void;
+  onChange: (weekdays: readonly number[]) => void;
 }
 
 /** The M T W T F S S row of a repeating daily goal: one checkbox per weekday, ink-filled when on. */
 export function WeekdayToggles({ value, onChange }: WeekdayTogglesProps) {
   const toggle = (day: number) => {
     selectionTap();
-    onChange(value.includes(day) ? value.filter((d) => d !== day) : [...value, day]);
+    onChange(toggleWeekday(value, day));
   };
 
   return (
@@ -35,6 +37,7 @@ export function WeekdayToggles({ value, onChange }: WeekdayTogglesProps) {
           letter={weekday.letter}
           name={weekday.name}
           checked={value.includes(weekday.day)}
+          isLastDay={value.length === 1 && value[0] === weekday.day}
           onPress={() => toggle(weekday.day)}
         />
       ))}
@@ -46,11 +49,13 @@ function WeekdayToggle({
   letter,
   name,
   checked,
+  isLastDay,
   onPress,
 }: {
   letter: string;
   name: string;
   checked: boolean;
+  isLastDay: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -64,6 +69,7 @@ function WeekdayToggle({
       accessibilityRole="checkbox"
       aria-checked={checked}
       accessibilityLabel={name}
+      isDisabled={isLastDay}
       onPress={onPress}
       style={[styles.cell, { width: CELL_WIDTH * scale }]}>
       {({ hovered }) => (
