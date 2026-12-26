@@ -16,7 +16,6 @@ import { useGoalsStore } from '../store';
 import type { Cadence, GoalTemplate } from '../types';
 
 import { GoalForm } from './goal-form';
-import { RepeatsToggle } from './repeats-toggle';
 
 /**
  * A quiet line for each repeating daily goal that has no line yet because it
@@ -65,7 +64,6 @@ function WaitingGoalLine({ goal, template }: { goal: WaitingGoal; template: Goal
 function WaitingGoalEditor({ template, onDone }: { template: GoalTemplate; onDone: () => void }) {
   const updateWaitingGoal = useGoalsStore((s) => s.updateWaitingGoal);
   const removeWaitingGoal = useGoalsStore((s) => s.removeWaitingGoal);
-  const [repeats, setRepeats] = useState(true);
 
   const remove = () => {
     confirmAction(
@@ -82,17 +80,18 @@ function WaitingGoalEditor({ template, onDone }: { template: GoalTemplate; onDon
         targetCount: template.targetCount,
         checkLabels: template.checkLabels ?? [],
         weekdays: template.weekdays ?? [...EVERY_WEEKDAY],
+        repeats: true,
       }}
       placeholder="Goal title…"
       submitLabel="Save"
       style={styles.editor}
-      showWeekdays={repeats}
+      cadence={template.cadence}
+      canRepeat
       onSubmit={(draft) => {
-        updateWaitingGoal(template.id, { ...draft, repeats });
+        updateWaitingGoal(template.id, draft);
         onDone();
       }}
       onCancel={onDone}
-      accessory={<RepeatsToggle value={repeats} onValueChange={setRepeats} />}
       footer={() => (
         <View style={styles.footer}>
           <TextButton label="Remove & stop repeating" themeColor="missed" onPress={remove} />

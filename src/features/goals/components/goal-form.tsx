@@ -3,11 +3,13 @@ import { StyleSheet, View, type StyleProp, type TextInput, type ViewStyle } from
 
 import { ThemedText } from '@/components/themed-text';
 import { FormActions, FormInput, InlineForm, TextButton } from '@/components/ui/form';
+import { LabeledSwitch } from '@/components/ui/labeled-switch';
 import { Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 
 import { clampChecks, hasCheckLabels, MAX_CHECK_LABEL_LENGTH } from '../logic';
+import type { Cadence } from '../types';
 
 import { WeekdayToggles } from './weekday-toggles';
 
@@ -23,6 +25,8 @@ interface GoalDraft {
   checkLabels: string[];
   /** The ISO weekdays a repeating daily goal is written on; the core ignores them elsewhere. */
   weekdays: number[];
+  /** On, the goal is written again every new period. */
+  repeats: boolean;
 }
 
 interface GoalFormProps {
@@ -31,10 +35,9 @@ interface GoalFormProps {
   submitLabel: string;
   onSubmit: (draft: GoalDraft) => void;
   onCancel: () => void;
-  /** Sits beside the check stepper; when present, the actions drop to their own row. */
-  accessory?: ReactNode;
-  /** Shows the weekday row under the options: only a repeating daily goal has one. */
-  showWeekdays?: boolean;
+  cadence: Cadence;
+  /** Offers the Repeats switch beside the check stepper; the actions then drop to their own row. */
+  canRepeat: boolean;
   /** Rendered under the actions from the draft as it stands, e.g. the remove link. */
   footer?: (draft: GoalDraft) => ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -52,8 +55,8 @@ export function GoalForm({
   submitLabel,
   onSubmit,
   onCancel,
-  accessory,
-  showWeekdays = false,
+  cadence,
+  canRepeat,
   footer,
   style,
 }: GoalFormProps) {
@@ -67,6 +70,7 @@ export function GoalForm({
   const canSubmit = Boolean(draft.title.trim());
   const canLabel = draft.targetCount >= 2;
   const labelsShown = canLabel && labelsOpen;
+  const showWeekdays = canRepeat && cadence === 'daily' && draft.repeats;
 
   const submit = () => {
     if (canSubmit) onSubmit(draft);
@@ -81,7 +85,7 @@ export function GoalForm({
     />
   );
   // Under the label inputs, the actions end the Return flow: title → labels → save.
-  const actionsBelow = Boolean(accessory) || showWeekdays || labelsShown;
+  const actionsBelow = canRepeat || labelsShown;
 
   return (
     <InlineForm style={style}>
@@ -102,7 +106,14 @@ export function GoalForm({
           value={draft.targetCount}
           onChange={(targetCount) => setDraft((d) => ({ ...d, targetCount }))}
         />
-        {accessory ?? (actionsBelow ? null : actions)}
+        {canRepeat && (
+          <LabeledSwitch
+            label="Repeats"
+            value={draft.repeats}
+            onValueChange={(repeats) => setDraft((d) => ({ ...d, repeats }))}
+          />
+        )}
+        {!actionsBelow && actions}
       </View>
 
       {showWeekdays && (
