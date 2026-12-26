@@ -24,9 +24,11 @@ import { useTheme } from '@/hooks/use-theme';
 export function InlineForm({
   children,
   style,
+  onCancel,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  onCancel?: () => void;
 }) {
   const theme = useTheme();
   const form = useRef<View>(null);
@@ -35,6 +37,7 @@ export function InlineForm({
     <View
       ref={form}
       onLayout={revealAboveKeyboard}
+      onAccessibilityEscape={onCancel}
       style={[styles.form, { borderColor: theme.border }, style]}>
       {children}
     </View>

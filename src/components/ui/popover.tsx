@@ -41,28 +41,30 @@ export function Popover({ anchor, width, closeLabel, onClose, children }: Popove
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={onClose}>
-      <Tappable
-        key={[width, insets.top, insets.right, insets.bottom, insets.left].join()}
-        accessibilityLabel={closeLabel}
-        focusable={false}
-        style={StyleSheet.absoluteFill}
-        onLayout={measure}
-        onPress={onClose}
-      />
-      {placement && (
-        <View
-          style={[
-            styles.panel,
-            placement,
-            {
-              backgroundColor: theme.background,
-              borderColor: theme.border,
-              boxShadow: `0px 6px 16px ${theme.shadow}`,
-            },
-          ]}>
-          <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
-        </View>
-      )}
+      <View collapsable={false} style={StyleSheet.absoluteFill} onAccessibilityEscape={onClose}>
+        <Tappable
+          key={[width, insets.top, insets.right, insets.bottom, insets.left].join()}
+          accessibilityLabel={closeLabel}
+          focusable={false}
+          style={StyleSheet.absoluteFill}
+          onLayout={measure}
+          onPress={onClose}
+        />
+        {placement && (
+          <View
+            style={[
+              styles.panel,
+              placement,
+              {
+                backgroundColor: theme.background,
+                borderColor: theme.border,
+                boxShadow: `0px 6px 16px ${theme.shadow}`,
+              },
+            ]}>
+            <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+          </View>
+        )}
+      </View>
     </Modal>
   );
 }

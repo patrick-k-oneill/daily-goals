@@ -96,7 +96,7 @@ export function GoalForm({
   const actionsBelow = canRepeat || labelsShown;
 
   return (
-    <InlineForm style={style}>
+    <InlineForm style={style} onCancel={onCancel}>
       <FormInput
         value={draft.title}
         onChangeText={(title) => setDraft((d) => ({ ...d, title }))}
