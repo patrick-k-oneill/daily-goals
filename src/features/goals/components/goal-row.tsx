@@ -10,14 +10,13 @@ import { Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
-import { confirmAction } from '@/lib/confirm';
 
 import { canSaveForLater, EVERY_WEEKDAY, hasCheckLabels, isRecurring, managesGoal } from '../logic';
 import { useGoalsStore } from '../store';
 import type { GoalEntry } from '../types';
 
 import { CheckBox } from './check-box';
-import { GoalForm } from './goal-form';
+import { GoalEditor } from './goal-editor';
 import {
   CHECK_BOX_GAP,
   CHECK_BOX_SIZE,
@@ -143,18 +142,8 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
   const template = templates.find((t) => t.id === entry.templateId);
   const canSave = canSaveForLater(goals, entry, today);
 
-  const remove = () => {
-    confirmAction(
-      'Remove goal',
-      stopsGoal
-        ? `Remove “${entry.title}” from this page and stop it repeating in future periods?`
-        : `Remove “${entry.title}” from this page?`,
-      () => removeGoal(entry.id),
-    );
-  };
-
   return (
-    <GoalForm
+    <GoalEditor
       initial={{
         title: entry.title,
         targetCount: entry.checks.length,
@@ -162,9 +151,6 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
         weekdays: template?.weekdays ?? [...EVERY_WEEKDAY],
         repeats: recurring,
       }}
-      placeholder="Goal title…"
-      submitLabel="Save"
-      style={styles.editor}
       cadence={entry.cadence}
       canRepeat={managing}
       onSubmit={(draft) => {
@@ -172,18 +158,19 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
         onDone();
       }}
       onCancel={onDone}
-      footer={(draft) => (
-        <View style={styles.footer}>
-          <TextButton
-            label={stopsGoal ? 'Remove & stop repeating' : 'Remove'}
-            themeColor="missed"
-            onPress={remove}
-          />
-          {canSave && !draft.repeats && (
-            <TextButton label="Save For Later" onPress={() => saveForLater(entry.id, draft)} />
-          )}
-        </View>
-      )}
+      remove={{
+        label: stopsGoal ? 'Remove & stop repeating' : 'Remove',
+        message: stopsGoal
+          ? `Remove “${entry.title}” from this page and stop it repeating in future periods?`
+          : `Remove “${entry.title}” from this page?`,
+        onConfirm: () => removeGoal(entry.id),
+      }}
+      extraAction={(draft) =>
+        canSave &&
+        !draft.repeats && (
+          <TextButton label="Save For Later" onPress={() => saveForLater(entry.id, draft)} />
+        )
+      }
     />
   );
 }
@@ -228,14 +215,5 @@ const styles = StyleSheet.create({
   titleStacked: {
     paddingTop: Spacing.two,
     marginTop: -Spacing.two,
-  },
-  editor: {
-    marginVertical: Spacing.one,
-  },
-  footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
   },
 });
