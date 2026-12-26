@@ -1,5 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type TextInput, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  View,
+  type AccessibilityActionEvent,
+  type StyleProp,
+  type TextInput,
+  type ViewStyle,
+} from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { FormActions, FormInput, InlineForm, TextButton } from '@/components/ui/form';
@@ -148,27 +156,53 @@ export function GoalForm({
 }
 
 function CheckCountStepper({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const countLabel = `${value} ${value === 1 ? 'check' : 'checks'}`;
+  const step = (delta: number) => onChange(clampChecks(value + delta));
+  const onAccessibilityAction = (event: AccessibilityActionEvent) => {
+    if (event.nativeEvent.actionName === 'increment') step(1);
+    if (event.nativeEvent.actionName === 'decrement') step(-1);
+  };
+  const stepperA11y = Platform.select({
+    web: {},
+    default: {
+      accessible: true,
+      accessibilityRole: 'adjustable' as const,
+      accessibilityLabel: 'Checks',
+      accessibilityValue: { text: countLabel },
+      accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }],
+      onAccessibilityAction,
+    },
+  });
+  const partA11y = Platform.select({
+    web: {},
+    default: {
+      accessibilityElementsHidden: true,
+      importantForAccessibility: 'no-hide-descendants' as const,
+    },
+  });
+  const countA11y = Platform.select({ web: { 'aria-live': 'polite' as const }, default: {} });
+
   return (
-    <View style={styles.stepper}>
-      <View style={styles.stepperSlot}>
+    <View style={styles.stepper} {...stepperA11y}>
+      <View style={styles.stepperSlot} {...partA11y}>
         <TextButton
           label="−"
           type="subtitle"
           accessibilityLabel="Fewer checks"
           targetGrowth="up"
-          onPress={() => onChange(clampChecks(value - 1))}
+          onPress={() => step(-1)}
         />
       </View>
-      <ThemedText type="smallBold">
-        {value} {value === 1 ? 'check' : 'checks'}
+      <ThemedText type="smallBold" {...partA11y} {...countA11y}>
+        {countLabel}
       </ThemedText>
-      <View style={styles.stepperSlot}>
+      <View style={styles.stepperSlot} {...partA11y}>
         <TextButton
           label="+"
           type="subtitle"
           accessibilityLabel="More checks"
           targetGrowth="up"
-          onPress={() => onChange(clampChecks(value + 1))}
+          onPress={() => step(1)}
         />
       </View>
     </View>
