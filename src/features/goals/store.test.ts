@@ -162,7 +162,7 @@ describe('useGoalsStore', () => {
   });
 
   it('drops the declined and put-off suggestions an imported pad does not hold', () => {
-    useGoalsStore.getState().declineSuggestion('e1');
+    useGoalsStore.getState().declineSuggestions(['e1']);
     useGoalsStore.getState().putOffSuggestion('e2', todayKey());
     expect(useGoalsStore.getState().declinedSuggestions).toEqual(['e1']);
     expect(useGoalsStore.getState().putOffSuggestions).toEqual({ e2: todayKey() });
