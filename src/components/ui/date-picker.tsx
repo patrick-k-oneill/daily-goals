@@ -9,6 +9,7 @@ import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { announce } from '@/lib/announce';
 import {
   addMonths,
   formatDayLong,
@@ -40,6 +41,12 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
   const [month, setMonth] = useState(() => monthStart(selected));
   const isLatestMonth = month >= monthStart(today);
 
+  const turnMonth = (by: number) => {
+    const next = addMonths(month, by);
+    setMonth(next);
+    announce(formatMonth(next));
+  };
+
   return (
     <View style={styles.picker}>
       <View style={styles.monthRow}>
@@ -47,9 +54,11 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
           label="‹"
           type="handSmall"
           accessibilityLabel="Previous month"
-          onPress={() => setMonth(addMonths(month, -1))}
+          onPress={() => turnMonth(-1)}
         />
-        <ThemedText type="handSmall">{formatMonth(month)}</ThemedText>
+        <ThemedText type="handSmall" aria-live="polite">
+          {formatMonth(month)}
+        </ThemedText>
         {isLatestMonth ? (
           <View style={{ width: Spacing.three * scale }} />
         ) : (
@@ -57,7 +66,7 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
             label="›"
             type="handSmall"
             accessibilityLabel="Next month"
-            onPress={() => setMonth(addMonths(month, 1))}
+            onPress={() => turnMonth(1)}
           />
         )}
       </View>

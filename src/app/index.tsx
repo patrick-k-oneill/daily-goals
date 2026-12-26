@@ -12,8 +12,9 @@ import { GratitudeEditor } from '@/features/gratitude/components/gratitude-edito
 import { reflectionDateFor } from '@/features/gratitude/logic';
 import { useMorningReminderTap } from '@/features/morning-reminder/store';
 import { useTodayWidgetTap } from '@/features/widget/store';
+import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
-import { shownDay, type DayKey, type TurnedPage } from '@/lib/dates';
+import { formatDayLong, shownDay, type DayKey, type TurnedPage } from '@/lib/dates';
 
 /**
  * The whole pad page, top to bottom, the way it's written every morning.
@@ -27,7 +28,10 @@ export default function TodayScreen() {
   const day = shownDay(turned, today);
   const isToday = day === today;
 
-  const showDay = (next: DayKey) => setTurned(next === today ? null : { day: next, on: today });
+  const showDay = (next: DayKey) => {
+    setTurned(next === today ? null : { day: next, on: today });
+    announce(next === today ? `Today, ${formatDayLong(next)}` : formatDayLong(next));
+  };
   const showToday = () => {
     setTurned(null);
     if (router.canDismiss()) router.dismissAll();
