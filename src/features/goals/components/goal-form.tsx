@@ -16,7 +16,7 @@ import { Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 
-import { clampChecks, hasCheckLabels, MAX_CHECK_LABEL_LENGTH } from '../logic';
+import { clampChecks, hasCheckLabels, MAX_CHECK_LABEL_LENGTH, MAX_CHECKS } from '../logic';
 import type { Cadence } from '../types';
 
 import { WeekdayToggles } from './weekday-toggles';
@@ -190,6 +190,7 @@ function CheckCountStepper({ value, onChange }: { value: number; onChange: (n: n
           type="subtitle"
           accessibilityLabel="Fewer checks"
           targetGrowth="up"
+          isDisabled={value <= 1}
           onPress={() => step(-1)}
         />
       </View>
@@ -202,6 +203,7 @@ function CheckCountStepper({ value, onChange }: { value: number; onChange: (n: n
           type="subtitle"
           accessibilityLabel="More checks"
           targetGrowth="up"
+          isDisabled={value >= MAX_CHECKS}
           onPress={() => step(1)}
         />
       </View>

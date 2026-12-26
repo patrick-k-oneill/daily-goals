@@ -166,6 +166,7 @@ interface TextButtonProps {
   type?: ThemedTextProps['type'];
   accessibilityLabel?: string;
   targetGrowth?: TapTargetGrowth;
+  isDisabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -180,21 +181,30 @@ export function TextButton({
   type = 'small',
   accessibilityLabel,
   targetGrowth,
+  isDisabled = false,
   style,
 }: TextButtonProps) {
   const { inset, onContentLayout } = useTapTarget(targetGrowth);
   const isQuiet = themeColor === 'textSecondary';
   return (
-    <Tappable accessibilityLabel={accessibilityLabel} onPress={onPress} style={[style, inset]}>
-      {({ hovered }) => (
-        <ThemedText
-          type={type}
-          onLayout={onContentLayout}
-          themeColor={hovered && isQuiet ? 'text' : themeColor}
-          style={hovered && !isQuiet && styles.underlined}>
-          {label}
-        </ThemedText>
-      )}
+    <Tappable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: isDisabled }}
+      disabled={isDisabled}
+      onPress={onPress}
+      style={[style, inset]}>
+      {({ hovered }) => {
+        const isHovered = hovered && !isDisabled;
+        return (
+          <ThemedText
+            type={type}
+            onLayout={onContentLayout}
+            themeColor={isHovered && isQuiet ? 'text' : themeColor}
+            style={[isHovered && !isQuiet && styles.underlined, isDisabled && styles.disabled]}>
+            {label}
+          </ThemedText>
+        );
+      }}
     </Tappable>
   );
 }
