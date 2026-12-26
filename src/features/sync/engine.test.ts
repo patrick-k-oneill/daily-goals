@@ -1,3 +1,5 @@
+import { AppState, type AppStateStatus } from 'react-native';
+
 import type { PadData } from '@/features/backup/types';
 import { materializeToday, seedGoals } from '@/features/goals/logic';
 import { useGoalsStore } from '@/features/goals/store';
@@ -57,6 +59,21 @@ function padWith(overrides: Partial<PadData>): PadData {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
 
+const afterEachUnsubscribe: (() => void)[] = [];
+
+function watchStores() {
+  let changes = 0;
+  const unsubscribes = [useGoalsStore, useGratitudeStore].map((store) =>
+    store.subscribe(() => void changes++),
+  );
+  afterEachUnsubscribe.push(...unsubscribes);
+  return {
+    goals: useGoalsStore.getState(),
+    gratitude: useGratitudeStore.getState(),
+    changes: () => changes,
+  };
+}
+
 // The layout is covered in logic.test.ts; this checks the wiring to the stores and the device.
 describe('startSync', () => {
   let stop = () => {};
@@ -66,7 +83,11 @@ describe('startSync', () => {
     useGratitudeStore.setState({ entries: {}, tombstones: {} });
   });
 
-  afterEach(() => stop());
+  afterEach(() => {
+    stop();
+    afterEachUnsubscribe.splice(0).forEach((unsubscribe) => unsubscribe());
+    jest.restoreAllMocks();
+  });
 
   it('pulls the cloud pad into the stores at start, then pushes what the cloud lacks', async () => {
     const cloud = fakeCloud(
@@ -158,6 +179,70 @@ describe('startSync', () => {
     );
     await engine.pull();
     expect(useGratitudeStore.getState().entries['2026-08-20']?.text).toBe('A walk');
+  });
+
+  it('changes nothing when the cloud says something changed but holds what this device wrote', async () => {
+    const cloud = fakeCloud();
+    stop = startSync(cloud.binding, recorder().reporter, {
+      pushDelayMs: 5,
+      pullDelayMs: 5,
+    }).stop;
+    await settle();
+    cloud.writes.length = 0;
+    const watched = watchStores();
+
+    cloud.emit('changed');
+    await settle();
+    expect(watched.changes()).toBe(0);
+    expect(useGoalsStore.getState()).toBe(watched.goals);
+    expect(useGratitudeStore.getState()).toBe(watched.gratitude);
+    expect(cloud.writes).toEqual([]);
+  });
+
+  it('changes nothing on return to the foreground when the cloud is as this device left it', async () => {
+    const foreground: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      foreground.push(listener);
+      return { remove: () => {} };
+    });
+    const cloud = fakeCloud();
+    const { phases, reporter } = recorder();
+    stop = startSync(cloud.binding, reporter, { pushDelayMs: 5, pullDelayMs: 5 }).stop;
+    await settle();
+    cloud.writes.length = 0;
+    const watched = watchStores();
+
+    foreground.forEach((listener) => listener('active'));
+    await settle();
+    expect(watched.changes()).toBe(0);
+    expect(useGoalsStore.getState()).toBe(watched.goals);
+    expect(useGratitudeStore.getState()).toBe(watched.gratitude);
+    expect(cloud.writes).toEqual([]);
+    expect(phases.at(-1)).toBe('synced');
+  });
+
+  it("merges another device's change to one file and writes nothing back that the cloud holds", async () => {
+    const cloud = fakeCloud();
+    stop = startSync(cloud.binding, recorder().reporter, {
+      pushDelayMs: 5,
+      pullDelayMs: 5,
+    }).stop;
+    await settle();
+    cloud.writes.length = 0;
+
+    const path = 'gratitude/entries-2026.json';
+    cloud.files[path] = splitPad(
+      padWith({
+        gratitude: {
+          entries: { '2026-08-20': { forDate: '2026-08-20', writtenAt: NOW, text: 'A swim' } },
+          tombstones: {},
+        },
+      }),
+    )[path];
+    cloud.emit('changed');
+    await settle();
+    expect(useGratitudeStore.getState().entries['2026-08-20']?.text).toBe('A swim');
+    expect(cloud.writes).toEqual([]);
   });
 
   it('rests without writing while iCloud is unavailable', async () => {
