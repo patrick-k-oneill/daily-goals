@@ -71,7 +71,7 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
   }
 
   return (
-    <InlineForm>
+    <InlineForm onCancel={onCancel}>
       <FormField label="Title">
         <FormInput
           value={draft.title}
@@ -144,7 +144,7 @@ function TokenForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () =>
   };
 
   return (
-    <InlineForm>
+    <InlineForm onCancel={onCancel}>
       <FormInput
         value={tokenDraft}
         onChangeText={setTokenDraft}
