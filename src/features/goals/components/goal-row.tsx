@@ -72,7 +72,8 @@ function ChecksGroup({ entry, underTitle = false }: { entry: GoalEntry; underTit
       {/* A check's position is its identity — checks never reorder, so index keys are stable. */}
       {entry.checks.map((state, i) => {
         const label = entry.checkLabels?.[i] || undefined;
-        const position = `check ${i + 1} of ${entry.checks.length}`;
+        const position =
+          entry.checks.length > 1 ? `check ${i + 1} of ${entry.checks.length}` : undefined;
         return (
           <CheckBox
             // react-doctor-disable-next-line react-doctor/no-array-index-as-key
