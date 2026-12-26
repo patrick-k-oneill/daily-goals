@@ -134,6 +134,31 @@ describe('suggestions', () => {
         carryover({ sourceEntryId: 'y', sourcePeriodKey: '2025', cadence: 'annual' }),
       ]);
     });
+
+    it("offers last year's unfinished annual goals on New Year's Day, whatever New Year's Eve left", () => {
+      const state = goals({
+        entries: [
+          left({ id: 'y', cadence: 'annual', periodKey: '2025' }),
+          left({ id: 'd', periodKey: '2025-12-31' }),
+        ],
+      });
+      expect(suggestionsFor(state, 'annual', '2026', '2026-01-01')).toEqual([
+        carryover({ sourceEntryId: 'y', sourcePeriodKey: '2025', cadence: 'annual' }),
+      ]);
+    });
+
+    it("offers last week's unfinished weekly goals in a year's first week, whatever its days and year hold", () => {
+      const state = goals({
+        entries: [
+          left({ id: 'w', cadence: 'weekly', periodKey: '2025-W52' }),
+          left({ id: 'd', periodKey: '2025-12-30' }),
+          left({ id: 'y', cadence: 'annual', periodKey: '2026' }),
+        ],
+      });
+      expect(suggestionsFor(state, 'weekly', '2026-W01', '2026-01-02')).toEqual([
+        carryover({ sourceEntryId: 'w', sourcePeriodKey: '2025-W52', cadence: 'weekly' }),
+      ]);
+    });
   });
 
   describe('suggestionNote', () => {
