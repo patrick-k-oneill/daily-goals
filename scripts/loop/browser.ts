@@ -19,6 +19,14 @@ const TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
 };
 
+const HIDE_CARET = `(() => {
+  if (document.getElementById('hide-caret')) return;
+  const style = document.createElement('style');
+  style.id = 'hide-caret';
+  style.textContent = '* { caret-color: transparent !important; }';
+  document.head.append(style);
+})()`;
+
 export type Scheme = 'light' | 'dark';
 
 export const SIZES = {
@@ -173,6 +181,7 @@ export async function withBrowser(
       await sleep(400);
     };
     const shoot = async (scale = 1) => {
+      await page.evaluate(HIDE_CARET);
       await sleep(700);
       const { cssVisualViewport: view } = (await page.send('Page.getLayoutMetrics')) as {
         cssVisualViewport: Record<string, number>;
