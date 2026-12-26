@@ -203,12 +203,17 @@ interface AddLineProps {
   label: string;
   accessibilityLabel: string;
   onPress: () => void;
+  ref?: Ref<View>;
 }
 
 /** The next blank line on the page — "+ Add …" — that opens a form when tapped. */
-export function AddLine({ label, accessibilityLabel, onPress }: AddLineProps) {
+export function AddLine({ label, accessibilityLabel, onPress, ref }: AddLineProps) {
   return (
-    <Tappable accessibilityLabel={accessibilityLabel} onPress={onPress} style={styles.addLine}>
+    <Tappable
+      ref={ref}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={styles.addLine}>
       {({ hovered }) => (
         <ThemedText themeColor={hovered ? 'text' : 'textSecondary'}>{label}</ThemedText>
       )}

@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, type View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
 import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { useToday } from '@/lib/clock';
 import { formatDayWithWeekday, type DayKey } from '@/lib/dates';
 
@@ -37,14 +38,21 @@ export function WaitingGoals({ cadence, day }: { cadence: Cadence; day: DayKey }
 function WaitingGoalLine({ goal, template }: { goal: WaitingGoal; template: GoalTemplate }) {
   const theme = useTheme();
   const [editing, setEditing] = useState(false);
+  const line = useRef<View>(null);
   const label = waitingGoalLabel(goal);
 
+  const closeEditor = () => {
+    setEditing(false);
+    void focusForAccessibility(line);
+  };
+
   if (editing) {
-    return <WaitingGoalEditor template={template} onDone={() => setEditing(false)} />;
+    return <WaitingGoalEditor template={template} onDone={closeEditor} />;
   }
 
   return (
     <Tappable
+      ref={line}
       style={({ hovered }) => [
         styles.line,
         hovered && { backgroundColor: theme.backgroundElement },

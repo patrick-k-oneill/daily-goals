@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, type View } from 'react-native';
 
 import { AddLine } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
+import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 
@@ -17,12 +18,21 @@ export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey
   const addGoal = useGoalsStore((s) => s.addGoal);
   const today = useToday();
   const [open, setOpen] = useState(false);
+  const addLine = useRef<View>(null);
 
-  const close = () => setOpen(false);
+  const close = () => {
+    setOpen(false);
+    return focusForAccessibility(addLine);
+  };
 
   if (!open) {
     return (
-      <AddLine label="+ Add goal" accessibilityLabel="Add a goal" onPress={() => setOpen(true)} />
+      <AddLine
+        ref={addLine}
+        label="+ Add goal"
+        accessibilityLabel="Add a goal"
+        onPress={() => setOpen(true)}
+      />
     );
   }
 
@@ -48,8 +58,9 @@ export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey
         const waiting = waitingGoals(useGoalsStore.getState(), today).find(
           (goal) => !waitingBefore.has(goal.templateId),
         );
-        if (waiting) announce(waitingGoalLabel(waiting));
-        close();
+        void close().then(() => {
+          if (waiting) announce(waitingGoalLabel(waiting));
+        });
       }}
       onCancel={close}
     />

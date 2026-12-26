@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import {
   StyleSheet,
   View,
@@ -12,6 +12,7 @@ import { Tappable } from '@/components/ui/tappable';
 import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
+import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 import { selectionTap } from '@/lib/haptics';
@@ -89,6 +90,8 @@ function SuggestionRow({
   const holdDecline = useDeclinesStore((s) => s.holdDecline);
   const undoDecline = useDeclinesStore((s) => s.undoDecline);
   const [rowHeight, setRowHeight] = useState<number>();
+  const title = useRef<View>(null);
+  const undo = useRef<View>(null);
 
   if (isDeclined) {
     return (
@@ -112,11 +115,15 @@ function SuggestionRow({
             </ThemedText>
           </View>
           <SuggestionAction
+            ref={undo}
             label="Undo"
             type="small"
             themeColor="text"
             accessibilityLabel={`Undo declining ${suggestion.title}`}
-            onPress={() => undoDecline(sourceId)}
+            onPress={() => {
+              undoDecline(sourceId);
+              void focusForAccessibility(title);
+            }}
             style={styles.undo}
           />
         </View>
@@ -132,6 +139,7 @@ function SuggestionRow({
       style={[styles.row, inline && styles.inline, { borderBottomColor: theme.rule }]}
       onLayout={measure}>
       <View
+        ref={title}
         accessible
         accessibilityLabel={`Suggested goal: ${suggestion.title}, ${note}`}
         style={[styles.pencilled, inline && styles.inlineTitle]}>
@@ -161,7 +169,9 @@ function SuggestionRow({
           accessibilityLabel="Decline this suggestion"
           onPress={() => {
             holdDecline(sourceId);
-            announce(`Declined ${suggestion.title}. You can undo this.`);
+            void focusForAccessibility(undo).then(() =>
+              announce(`Declined ${suggestion.title}. You can undo this.`),
+            );
           }}
         />
       </View>
@@ -176,6 +186,7 @@ function SuggestionAction({
   accessibilityLabel,
   onPress,
   style,
+  ref,
 }: {
   label: string;
   type?: ThemedTextProps['type'];
@@ -183,12 +194,14 @@ function SuggestionAction({
   accessibilityLabel: string;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  ref?: Ref<View>;
 }) {
   const theme = useTheme();
   const side = SUGGESTION_ACTION_SIZE * useTextScale();
 
   return (
     <Tappable
+      ref={ref}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={({ hovered }) => [
