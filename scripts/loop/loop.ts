@@ -128,6 +128,8 @@ async function ensureLabels(): Promise<void> {
     'Built by the loop; needs a device test to merge',
   );
   await github.ensureLabel(LABEL.control, '5319e7', 'Steers the loop; close it to stop');
+  await github.ensureLabel(LABEL.screens, 'c5def5', 'Screenshots from the loop, to look over');
+  await github.ensureLabel(LABEL.ideas, 'c5def5', 'Yes or no: what the loop may build next');
   await github.ensureLabel(LABEL.paused, 'cccccc', 'On the control issue: the loop waits');
 }
 
