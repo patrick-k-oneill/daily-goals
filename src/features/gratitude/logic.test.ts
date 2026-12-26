@@ -1,3 +1,5 @@
+import { MARKERS } from '@/components/ui/list-text';
+
 import { currentStreak, hasEntry, mergeGratitude, reflectionDateFor, saveEntry } from './logic';
 import type { Gratitude, GratitudeEntry } from './types';
 
@@ -63,6 +65,15 @@ describe('saveEntry', () => {
     expect(entries['2026-08-21'].text).toBe(' ');
     expect(hasEntry(entries, '2026-08-21')).toBe(false);
   });
+
+  it.each([
+    ['a lone bullet', MARKERS[0]],
+    ['a bullet over an indented hollow bullet', `${MARKERS[0]}\n${MARKERS[1]}`],
+  ])('keeps %s on the page without counting it as written', (_case, text) => {
+    const { entries } = saveEntry(journal(), '2026-08-21', text, WRITTEN_AT);
+    expect(entries['2026-08-21'].text).toBe(text);
+    expect(hasEntry(entries, '2026-08-21')).toBe(false);
+  });
 });
 
 describe('mergeGratitude', () => {
@@ -107,5 +118,18 @@ describe('currentStreak', () => {
   it('breaks on a missed day', () => {
     const entries = byDate('2026-08-17', '2026-08-18', '2026-08-20', '2026-08-21');
     expect(currentStreak(entries, '2026-08-21')).toBe(2);
+  });
+
+  it.each([
+    ['a lone bullet', MARKERS[0]],
+    ['a bullet over an indented hollow bullet', `${MARKERS[0]}\n${MARKERS[1]}`],
+  ])('breaks on a morning that holds only %s', (_case, text) => {
+    const { entries } = saveEntry(
+      journal('2026-08-19', '2026-08-21'),
+      '2026-08-20',
+      text,
+      WRITTEN_AT,
+    );
+    expect(currentStreak(entries, '2026-08-21')).toBe(1);
   });
 });
