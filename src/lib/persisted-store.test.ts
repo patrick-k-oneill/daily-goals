@@ -9,6 +9,7 @@ import {
   isUnreadable,
   persistOptions,
   readSavedText,
+  whenHydrated,
 } from './persisted-store';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -72,9 +73,8 @@ describe('hydrationOf', () => {
   });
 
   it('holds on a pad whose storage read rejects', async () => {
-    const getItem = jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('io'));
+    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('io'));
     await rehydrateBoth();
-    getItem.mockRestore();
     expect(hydrationOf([pad], [device])).toBe('unreadable');
   });
 
@@ -92,5 +92,39 @@ describe('hydrationOf', () => {
     expect(hydrationOf([pad], [device])).toBe('hydrated');
     expect(await readSavedText(pad)).toBeNull();
     expect(pad.getState().text).toBe('blank');
+  });
+});
+
+describe('whenHydrated', () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    pad = noteStore('test-pad');
+  });
+
+  it('resolves once a healthy pad has been read', async () => {
+    await saveRaw('test-pad', JSON.stringify({ state: { text: 'kept' }, version: 1 }));
+    const hydrated = whenHydrated([pad]);
+    await pad.persist.rehydrate();
+    await expect(hydrated).resolves.toBeUndefined();
+  });
+
+  it('rejects, naming the key, for a pad whose saved text is in the wrong shape', async () => {
+    await saveRaw('test-pad', JSON.stringify({ state: { text: null }, version: 1 }));
+    const hydrated = whenHydrated([pad]);
+    await pad.persist.rehydrate();
+    await expect(hydrated).rejects.toThrow('daily-goals/test-pad');
+  });
+
+  it('rejects for a pad already found unreadable before the call', async () => {
+    await saveRaw('test-pad', JSON.stringify({ state: { text: null }, version: 1 }));
+    await pad.persist.rehydrate();
+    await expect(whenHydrated([pad])).rejects.toThrow('daily-goals/test-pad');
+  });
+
+  it('resolves again once the unreadable pad is discarded', async () => {
+    await saveRaw('test-pad', '{"state":');
+    await pad.persist.rehydrate();
+    await discardSaved(pad);
+    await expect(whenHydrated([pad])).resolves.toBeUndefined();
   });
 });

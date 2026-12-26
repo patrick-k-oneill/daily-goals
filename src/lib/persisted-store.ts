@@ -71,21 +71,29 @@ export async function discardSaved(store: HydratingStore): Promise<void> {
   await store.persist.rehydrate();
 }
 
-/** Resolves once every store has rehydrated from storage, for code that runs outside a render. */
+/** Settles like `hydrationOf` for code outside a render: resolves once read, rejects if unreadable. */
 export function whenHydrated(stores: readonly HydratingStore[]): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const settle = () => {
-      if (!stores.every((store) => store.persist.hasHydrated())) return false;
-      resolve();
-      return true;
+      const hydration = hydrationOf(stores, []);
+      if (hydration === 'unreadable') reject(unreadableError(stores));
+      if (hydration === 'hydrated') resolve();
+      return hydration !== 'hydrating';
     };
     if (settle()) return;
-    const unsubscribes = stores.map((store) =>
-      store.persist.onFinishHydration(() => {
-        if (settle()) unsubscribes.forEach((unsubscribe) => unsubscribe());
-      }),
-    );
+    const onChange = () => {
+      if (!settle()) return;
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
+      readabilityListeners.delete(onChange);
+    };
+    const unsubscribes = stores.map((store) => store.persist.onFinishHydration(onChange));
+    readabilityListeners.add(onChange);
   });
+}
+
+function unreadableError(stores: readonly HydratingStore[]): Error {
+  const keys = stores.filter(isUnreadable).map(savedKeyOf);
+  return new Error(`${keys.join(', ')} could not be read`);
 }
 
 export type Hydration = 'hydrating' | 'hydrated' | 'unreadable';
