@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
@@ -9,6 +9,7 @@ import { Tappable } from '@/components/ui/tappable';
 import { Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
+import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { useToday } from '@/lib/clock';
 
 import { canSaveForLater, EVERY_WEEKDAY, hasCheckLabels, isRecurring, managesGoal } from '../logic';
@@ -37,16 +38,27 @@ import {
 export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLayout }) {
   const theme = useTheme();
   const [editing, setEditing] = useState(false);
+  const title = useRef<View>(null);
+
+  const closeEditor = () => {
+    setEditing(false);
+    void focusForAccessibility(title);
+  };
 
   if (editing) {
-    return <GoalRowEditor entry={entry} onDone={() => setEditing(false)} />;
+    return <GoalRowEditor entry={entry} onDone={closeEditor} />;
   }
 
   if (layout === 'stacked') {
     return (
       <View style={[styles.row, styles.rowStacked, { borderBottomColor: theme.rule }]}>
         <View style={styles.stackedBody}>
-          <TitleButton entry={entry} onEdit={() => setEditing(true)} style={styles.titleStacked} />
+          <TitleButton
+            ref={title}
+            entry={entry}
+            onEdit={() => setEditing(true)}
+            style={styles.titleStacked}
+          />
           <ChecksGroup entry={entry} underTitle />
         </View>
       </View>
@@ -56,7 +68,12 @@ export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLa
   return (
     <View style={[styles.row, { borderBottomColor: theme.rule }]}>
       <ChecksGroup entry={entry} />
-      <TitleButton entry={entry} onEdit={() => setEditing(true)} style={styles.titlePress} />
+      <TitleButton
+        ref={title}
+        entry={entry}
+        onEdit={() => setEditing(true)}
+        style={styles.titlePress}
+      />
     </View>
   );
 }
@@ -102,10 +119,12 @@ function TitleButton({
   entry,
   onEdit,
   style,
+  ref,
 }: {
   entry: GoalEntry;
   onEdit: () => void;
   style?: StyleProp<ViewStyle>;
+  ref: Ref<View>;
 }) {
   const theme = useTheme();
   const handle = useReorderHandle();
@@ -115,6 +134,7 @@ function TitleButton({
     <GestureDetector gesture={handle.gesture} touchAction="pan-y">
       <Tappable
         {...handle.pressableProps}
+        ref={ref}
         style={({ hovered }) => [
           styles.title,
           hovered && { backgroundColor: theme.backgroundElement },
