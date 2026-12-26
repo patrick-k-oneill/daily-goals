@@ -62,3 +62,9 @@ describe.each(schemes)('%s secondary text', (_, scheme) => {
     );
   });
 });
+
+describe.each(schemes)('%s ink', (_, scheme) => {
+  it('reads at ≥4.5:1 on the selected fill (WCAG AA text)', () => {
+    expect(contrastRatio(scheme.text, scheme.backgroundSelected)).toBeGreaterThanOrEqual(4.5);
+  });
+});

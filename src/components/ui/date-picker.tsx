@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { PrimaryButton, TextButton } from '@/components/ui/form';
 import { Tappable } from '@/components/ui/tappable';
-import { Spacing } from '@/constants/theme';
+import { Layout, Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -165,10 +165,11 @@ function DayCell({
             { width: markSize, height: markSize, borderRadius: markSize / 2 },
             hovered && { backgroundColor: theme.backgroundElement },
             isSelected && { backgroundColor: theme.backgroundSelected },
+            isToday && { borderWidth: Layout.primaryEdgeWidth, borderColor: theme.primaryEdge },
           ]}>
           <ThemedText
             type={isToday ? 'smallBold' : 'small'}
-            themeColor={isToday ? 'primaryEdge' : isPickable ? 'text' : 'border'}>
+            themeColor={isPickable ? 'text' : 'border'}>
             {parseDayKey(day).getDate()}
           </ThemedText>
         </View>
