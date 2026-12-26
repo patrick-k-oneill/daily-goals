@@ -1,35 +1,40 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { ToggleSwitch } from '@/components/ui/toggle-switch';
+import { Tappable } from '@/components/ui/tappable';
+import { SwitchTrack } from '@/components/ui/toggle-switch';
 import { Spacing } from '@/constants/theme';
+import { useTapTarget } from '@/hooks/use-tap-target';
+import { selectionTap } from '@/lib/haptics';
 
 interface LabeledSwitchProps {
   label: string;
   value: boolean;
   onValueChange: (value: boolean) => void;
-  /** What a screen reader says for the switch; the label when omitted. */
-  accessibilityLabel?: string;
 }
 
-/** A switch with its name in small secondary type before it. */
-export function LabeledSwitch({
-  label,
-  value,
-  onValueChange,
-  accessibilityLabel = label,
-}: LabeledSwitchProps) {
+/** A switch with its name in small secondary type before it; the whole row answers a tap. */
+export function LabeledSwitch({ label, value, onValueChange }: LabeledSwitchProps) {
+  const { inset, onContentLayout } = useTapTarget();
   return (
-    <View style={styles.row}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-      <ToggleSwitch
-        value={value}
-        onValueChange={onValueChange}
-        accessibilityLabel={accessibilityLabel}
-      />
-    </View>
+    <Tappable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      aria-checked={value}
+      onPress={() => {
+        selectionTap();
+        onValueChange(!value);
+      }}
+      style={inset}>
+      {({ hovered }) => (
+        <View style={styles.row} onLayout={onContentLayout}>
+          <ThemedText type="small" themeColor="textSecondary">
+            {label}
+          </ThemedText>
+          <SwitchTrack value={value} hovered={hovered} />
+        </View>
+      )}
+    </Tappable>
   );
 }
 
