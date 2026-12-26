@@ -30,6 +30,14 @@ describe('dragSlots', () => {
     expect(thresholds).toEqual([(tops[0] + tops[1]) / 2, (tops[1] + tops[2]) / 2]);
   });
 
+  it('restacks a lift from the list’s top when its rows change height under it', () => {
+    const rewrapped = [60, 40, 80];
+    const measuredMidDrag = rewrapped.map((height) => ({ y: 10, height }));
+    const restacked = dragSlots(measuredMidDrag, 1, GAP);
+    expect(restacked).toEqual(dragSlots(stack(rewrapped), 1, GAP));
+    expect(slotAt(restacked.thresholds, 5000)).toBe(rewrapped.length - 1);
+  });
+
   it('gives a list of one row its single slot', () => {
     expect(dragSlots(stack([40]), 0, GAP)).toEqual({ tops: [10], thresholds: [] });
   });

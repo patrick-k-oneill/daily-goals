@@ -1,5 +1,6 @@
 import { useState, type ReactNode, type RefObject } from 'react';
 import { Modal, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,8 +18,9 @@ interface PopoverProps {
 
 export function Popover({ anchor, width, closeLabel, onClose, children }: PopoverProps) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const [measured, setMeasured] = useState<{ anchor: AnchorBox; window: WindowSize } | null>(null);
-  const placement = measured && placePopover(measured.anchor, width, measured.window);
+  const placement = measured && placePopover(measured.anchor, width, measured.window, insets);
 
   const measure = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
     anchor.current?.measureInWindow((x, y, _anchorWidth, height) =>
@@ -40,7 +42,7 @@ export function Popover({ anchor, width, closeLabel, onClose, children }: Popove
       navigationBarTranslucent
       onRequestClose={onClose}>
       <Tappable
-        key={width}
+        key={[width, insets.top, insets.right, insets.bottom, insets.left].join()}
         accessibilityLabel={closeLabel}
         focusable={false}
         style={StyleSheet.absoluteFill}
