@@ -7,6 +7,7 @@ import { TextButton } from '@/components/ui/form';
 import { useReorderHandle } from '@/components/ui/reorderable';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing } from '@/constants/theme';
+import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 import { confirmAction } from '@/lib/confirm';
@@ -17,7 +18,13 @@ import type { GoalEntry } from '../types';
 
 import { CheckBox } from './check-box';
 import { GoalForm } from './goal-form';
-import { CHECK_BOX_GAP, MIN_INLINE_TITLE_WIDTH, type GoalRowLayout } from './goal-row-layout';
+import {
+  CHECK_BOX_GAP,
+  CHECK_BOX_SIZE,
+  checkTapReach,
+  MIN_INLINE_TITLE_WIDTH,
+  type GoalRowLayout,
+} from './goal-row-layout';
 
 /**
  * One ruled line of the pad: the goal's checkboxes at the margin edge, then
@@ -57,9 +64,11 @@ export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLa
 function ChecksGroup({ entry }: { entry: GoalEntry }) {
   const cycleCheck = useGoalsStore((s) => s.cycleCheck);
   const labeled = hasCheckLabels(entry.checkLabels);
+  const boxSide = CHECK_BOX_SIZE * useTextScale();
+  const [groupWidth, setGroupWidth] = useState(0);
 
   return (
-    <View style={styles.checks}>
+    <View style={styles.checks} onLayout={(event) => setGroupWidth(event.nativeEvent.layout.width)}>
       {/* A check's position is its identity — checks never reorder, so index keys are stable. */}
       {entry.checks.map((state, i) => {
         const label = entry.checkLabels?.[i] || undefined;
@@ -72,6 +81,13 @@ function ChecksGroup({ entry }: { entry: GoalEntry }) {
             label={label}
             reserveLabelLine={labeled}
             accessibilityLabel={[entry.title, label, position].filter(Boolean).join(', ')}
+            tapReach={checkTapReach({
+              index: i,
+              count: entry.checks.length,
+              groupWidth,
+              boxSide,
+              labeled,
+            })}
             onCycle={() => cycleCheck(entry.id, i)}
           />
         );

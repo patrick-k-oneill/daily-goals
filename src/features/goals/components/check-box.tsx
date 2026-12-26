@@ -1,7 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
@@ -11,7 +10,7 @@ import { selectionTap } from '@/lib/haptics';
 
 import type { CheckState } from '../types';
 
-import { CHECK_BOX_GAP, CHECK_BOX_SIZE } from './goal-row-layout';
+import { CHECK_BOX_GAP, CHECK_BOX_SIZE, type CheckTapReach } from './goal-row-layout';
 
 /** The label's line box at 100%; a labelless box in a labeled row reserves the same. */
 const LABEL_LINE_HEIGHT = 12;
@@ -24,6 +23,7 @@ interface CheckBoxProps {
   /** Hold the label line open without a label, so a row's boxes stay level. */
   reserveLabelLine?: boolean;
   accessibilityLabel: string;
+  tapReach: CheckTapReach;
 }
 
 /** One pad checkbox. Tap cycles blank → ✓ done → ✕ missed → blank. */
@@ -33,16 +33,18 @@ export function CheckBox({
   label,
   reserveLabelLine,
   accessibilityLabel,
+  tapReach,
 }: CheckBoxProps) {
   const theme = useTheme();
   const scale = useTextScale();
   // The box grows with its mark so the glyph never spills past the border.
   const boxSide = CHECK_BOX_SIZE * scale;
   const boxSize = { width: boxSide, height: boxSide };
-  const tapTall = Math.max(0, (MIN_TAP_TARGET - boxSide) / 2);
   const tapArea = {
-    paddingVertical: tapTall,
-    marginVertical: -tapTall,
+    paddingTop: tapReach.above,
+    marginTop: -tapReach.above,
+    paddingBottom: tapReach.below,
+    marginBottom: -tapReach.below,
     paddingHorizontal: CHECK_BOX_GAP / 2,
     marginHorizontal: -CHECK_BOX_GAP / 2,
   };

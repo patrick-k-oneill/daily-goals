@@ -1,3 +1,4 @@
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Spacing } from '@/constants/theme';
 
 import type { GoalEntry } from '../types';
@@ -49,4 +50,41 @@ export function goalListLayouts(rowWidth: number, rows: RowChecks[]): GoalRowLay
   const multi = (row: RowChecks) => row.checks.length >= 2;
   const anyStacked = rows.some((row) => multi(row) && goalRowLayout(rowWidth, row) === 'stacked');
   return rows.map((row) => (multi(row) && anyStacked ? 'stacked' : 'inline'));
+}
+
+export interface CheckTapPlace {
+  index: number;
+  count: number;
+  groupWidth: number;
+  boxSide: number;
+  labeled: boolean;
+}
+
+export interface CheckTapReach {
+  above: number;
+  below: number;
+}
+
+const WRAP_TOLERANCE = 0.01;
+
+export function checkTapReach({
+  index,
+  count,
+  groupWidth,
+  boxSide,
+  labeled,
+}: CheckTapPlace): CheckTapReach {
+  const reach = Math.max(0, (MIN_TAP_TARGET - boxSide) / 2);
+  if (labeled || groupWidth <= 0) return { above: reach, below: reach };
+  const perLine = Math.max(
+    1,
+    Math.floor((groupWidth + CHECK_BOX_GAP + WRAP_TOLERANCE) / (boxSide + CHECK_BOX_GAP)),
+  );
+  const line = Math.floor(index / perLine);
+  const lastLine = Math.floor((count - 1) / perLine);
+  const meet = Math.min(reach, CHECK_BOX_GAP / 2);
+  return {
+    above: line === 0 ? reach : meet,
+    below: line === lastLine ? reach : meet,
+  };
 }
