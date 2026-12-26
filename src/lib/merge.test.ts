@@ -73,9 +73,10 @@ describe('mergeKeyed', () => {
     expect(merged.tombstones).toEqual({});
   });
 
-  it('keeps the later of two tombstones for the same key', () => {
-    const merged = mergeKeyed(keyed([], { a: T1 }), keyed([], { a: T3 }), by);
-    expect(merged.tombstones).toEqual({ a: T3 });
+  it('keeps the later of two tombstones for the same key, whichever side is local', () => {
+    const [earlier, later] = [keyed([], { a: T1 }), keyed([], { a: T3 })];
+    expect(mergeKeyed(earlier, later, by).tombstones).toEqual({ a: T3 });
+    expect(mergeKeyed(later, earlier, by).tombstones).toEqual({ a: T3 });
   });
 
   it('breaks a tie between equal stamps the same way on every device', () => {
