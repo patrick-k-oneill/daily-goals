@@ -6,7 +6,7 @@ One exception, or a goal could not be reached on a day it skips. A daily goal li
 
 A line kept from a stopped goal (ADR 0008) edits as a one-off wherever it is: its template is retired, and a retired template is not written again. Before this the row said so and `updateGoal` renamed and stamped the retired template anyway.
 
-The rule lives in the core. The row asks `isRecurring` and `managesGoal` instead of deriving them, and saving the form is one transition where it was three store writes composed in the component (`updateGoal`, then `stopRepeating` or `startRepeating`); `clampChecks` is exported for the stepper, which had its own copy of the bounds.
+The rule lives in the core. The row asks `lineEditForm` for its starting draft, whether it offers Repeats and Save For Later, and whether Remove stops the goal, which `removeGoal` decides by the same rule, instead of deriving them, and saving the form is one transition where it was three store writes composed in the component (`updateGoal`, then `stopRepeating` or `startRepeating`); `clampChecks` is exported for the stepper, which had its own copy of the bounds.
 
 This is also what makes ADR 0005's count rule safe to apply at materialization: a template's count now changes only from the line that stands for the goal, the line being resized, so "today's line follows its template's later count" can never resize a line the user did not touch.
 

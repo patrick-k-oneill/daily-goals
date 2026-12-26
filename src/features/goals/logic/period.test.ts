@@ -219,10 +219,31 @@ describe('waitingGoals', () => {
         template({ id: 'sat', title: 'Long run', weekdays: [6], sortOrder: 1 }),
       ],
     });
-    expect(waitingGoals(state, TODAY)).toEqual([
+    expect(waitingGoals(state, TODAY)).toMatchObject([
       { templateId: 'sat', title: 'Long run', startsOn: '2026-08-22' },
       { templateId: 'gym', title: 'Gym', startsOn: '2026-08-24' },
     ]);
+  });
+
+  it("opens each goal's edit form from its template, repeating", () => {
+    const state = goals({
+      templates: [
+        template({
+          id: 'gym',
+          title: 'Gym',
+          targetCount: 2,
+          checkLabels: ['Am', 'Pm'],
+          weekdays: [1, 3],
+        }),
+      ],
+    });
+    expect(waitingGoals(state, TODAY)[0].draft).toEqual({
+      title: 'Gym',
+      targetCount: 2,
+      checkLabels: ['Am', 'Pm'],
+      weekdays: [1, 3],
+      repeats: true,
+    });
   });
 
   it('leaves out a template that repeats today, one with a line on any page, a retired one, and other cadences', () => {
@@ -263,7 +284,7 @@ describe('waitingGoals', () => {
 
 describe('waitingGoalLabel', () => {
   it('names the goal and the day it starts', () => {
-    expect(waitingGoalLabel({ templateId: 'gym', title: 'Gym', startsOn: '2026-08-24' })).toBe(
+    expect(waitingGoalLabel({ title: 'Gym', startsOn: '2026-08-24' })).toBe(
       'Gym · starts Mon 8/24',
     );
   });

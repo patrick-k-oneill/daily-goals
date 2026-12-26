@@ -8,6 +8,7 @@ import {
   EVERY_WEEKDAY,
   hasCheckLabels,
   isRecurring,
+  lineEditForm,
   managesGoal,
   materializedEntryId,
   materializeToday,
@@ -504,6 +505,100 @@ describe('managesGoal', () => {
     });
     expect(start.entries.map((e) => managesGoal(start, e, TODAY))).toEqual([false, false]);
     expect(start.entries.map((e) => isRecurring(start, e))).toEqual([false, false]);
+  });
+});
+
+describe('lineEditForm', () => {
+  const YESTERDAY = '2026-08-20';
+  const weekdays = [1, 3, 5];
+  const line = (periodKey: string, overrides: Partial<GoalEntry> = {}) =>
+    entry({ id: `t1:${periodKey}`, templateId: 't1', periodKey, ...overrides });
+
+  it("opens today's line of a repeating goal with Repeats on and its template's weekdays, stopping the goal on Remove", () => {
+    const start = goals({
+      templates: [template({ weekdays })],
+      entries: [
+        line(TODAY, { title: 'Daily Prod', checks: ['done', 'empty'], checkLabels: ['A', 'B'] }),
+      ],
+    });
+    expect(lineEditForm(start, start.entries[0], TODAY)).toEqual({
+      draft: {
+        title: 'Daily Prod',
+        targetCount: 2,
+        checkLabels: ['A', 'B'],
+        weekdays,
+        repeats: true,
+      },
+      canRepeat: true,
+      stopsGoal: true,
+      canSaveForLater: false,
+    });
+  });
+
+  it("offers no Repeats on a past page's line of that goal, and removing it leaves the goal repeating", () => {
+    const start = goals({
+      templates: [template({ weekdays })],
+      entries: [line(YESTERDAY), line(TODAY)],
+    });
+    expect(lineEditForm(start, start.entries[0], TODAY)).toMatchObject({
+      canRepeat: false,
+      stopsGoal: false,
+      canSaveForLater: false,
+    });
+  });
+
+  it('stops the goal from the latest line of a goal on a day it skips', () => {
+    const start = goals({
+      templates: [template({ weekdays: [4] })],
+      entries: [line(YESTERDAY)],
+    });
+    expect(lineEditForm(start, start.entries[0], TODAY)).toMatchObject({
+      draft: { repeats: true, weekdays: [4] },
+      canRepeat: true,
+      stopsGoal: true,
+    });
+  });
+
+  it("offers Save For Later on today's one-off, with every weekday and Repeats off", () => {
+    const start = goals({ entries: [entry()] });
+    expect(lineEditForm(start, start.entries[0], TODAY)).toEqual({
+      draft: {
+        title: 'One-off',
+        targetCount: 1,
+        checkLabels: [],
+        weekdays: EVERY_WEEKDAY,
+        repeats: false,
+      },
+      canRepeat: true,
+      stopsGoal: false,
+      canSaveForLater: true,
+    });
+  });
+
+  it('opens the line kept from a stopped goal with Repeats off, and removing it stops nothing', () => {
+    const start = stopRepeating(
+      goals({ templates: [template({ weekdays })], entries: [line(TODAY)] }),
+      `t1:${TODAY}`,
+      TODAY,
+      NOW,
+    );
+    expect(lineEditForm(start, start.entries[0], TODAY)).toMatchObject({
+      draft: { repeats: false },
+      canRepeat: true,
+      stopsGoal: false,
+    });
+  });
+
+  it('labels Remove by what removing the line does', () => {
+    const start = goals({
+      templates: [template({ weekdays })],
+      entries: [line(YESTERDAY), line(TODAY), entry({ id: 'one-off' })],
+    });
+    for (const e of start.entries) {
+      const removed = removeGoal(start, e.id, TODAY, NOW);
+      const isStopped = removed.templates[0].retiredAt !== undefined;
+      expect(lineEditForm(start, e, TODAY).stopsGoal).toBe(isStopped);
+    }
   });
 });
 

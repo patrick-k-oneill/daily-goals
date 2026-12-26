@@ -7,6 +7,7 @@ import {
   clampChecks,
   cycleState,
   emptyChecks,
+  EVERY_WEEKDAY,
   fitCheckLabels,
   fitWeekdays,
   repeatsOn,
@@ -15,18 +16,28 @@ import {
 import { materializedEntryId, startedFrom, startedTemplateId } from './ids';
 import { isOnCurrentPeriod, isWaiting, writtenTemplateIds } from './period';
 
-export interface AddGoalInput {
-  cadence: Cadence;
-  periodKey: string;
+export interface GoalDraft {
   title: string;
   targetCount: number;
-  /** One label per check by position; the core trims, caps and fits them to the count. */
-  checkLabels?: string[];
-  /** Also create a template so the goal reappears every new period. */
+  /** One per check by position; the core trims, caps and fits them on save. */
+  checkLabels: string[];
+  /** The ISO weekdays a repeating daily goal is written on; the core ignores them elsewhere. */
+  weekdays: readonly number[];
+  /** On, the goal is written again every new period. */
   repeats: boolean;
-  /** The ISO weekdays a repeating daily goal is written on; omit, or name them all, for every day. */
-  weekdays?: readonly number[];
 }
+
+export const BLANK_GOAL_DRAFT: GoalDraft = {
+  title: '',
+  targetCount: 1,
+  checkLabels: [],
+  weekdays: EVERY_WEEKDAY,
+  repeats: false,
+};
+
+/** Omitted labels mean none; omitted weekdays, or all of them, mean every day. */
+export type AddGoalInput = Pick<GoalDraft, 'title' | 'targetCount' | 'repeats'> &
+  Partial<GoalDraft> & { cadence: Cadence; periodKey: string };
 
 /**
  * Write a new line at the bottom of a period's section. A blank title writes
@@ -80,15 +91,42 @@ export function cycleCheck(goals: Goals, entryId: string, checkIndex: number, no
   }));
 }
 
-export interface GoalEditPatch {
-  title?: string;
-  targetCount?: number;
-  /** Replaces the line's labels; omit to keep them, fitted to the new count. */
-  checkLabels?: string[];
-  /** Replaces the template's weekdays; omit to keep them. Lines already written are never moved. */
-  weekdays?: readonly number[];
-  /** Whether the goal repeats from here on; omit to leave it as it is. */
-  repeats?: boolean;
+/** An omitted field is kept; new weekdays never move a line already written. */
+export type GoalEditPatch = Partial<GoalDraft>;
+
+export interface LineEditForm {
+  draft: GoalDraft;
+  canRepeat: boolean;
+  stopsGoal: boolean;
+  canSaveForLater: boolean;
+}
+
+export function lineEditForm(
+  goals: Pick<Goals, 'templates' | 'entries'>,
+  entry: GoalEntry,
+  today: DayKey,
+): LineEditForm {
+  const template = goals.templates.find((t) => t.id === entry.templateId);
+  return {
+    draft: {
+      title: entry.title,
+      targetCount: entry.checks.length,
+      checkLabels: entry.checkLabels ?? [],
+      weekdays: template?.weekdays ?? EVERY_WEEKDAY,
+      repeats: isRecurring(goals, entry),
+    },
+    canRepeat: managesGoal(goals, entry, today),
+    stopsGoal: templateStoppedByRemoving(goals, entry, today) !== undefined,
+    canSaveForLater: canSaveForLater(goals, entry, today),
+  };
+}
+
+function templateStoppedByRemoving(
+  goals: Pick<Goals, 'templates' | 'entries'>,
+  entry: GoalEntry,
+  today: DayKey,
+): GoalTemplate | undefined {
+  return managesGoal(goals, entry, today) ? liveTemplateOf(goals, entry) : undefined;
 }
 
 /** Whether a line still repeats: it was written from a template that has not been retired. */
@@ -276,7 +314,7 @@ export function removeGoal(goals: Goals, entryId: string, today: DayKey, now: St
   const entry = goals.entries.find((e) => e.id === entryId);
   if (!entry) return goals;
 
-  const template = managesGoal(goals, entry, today) ? liveTemplateOf(goals, entry) : undefined;
+  const template = templateStoppedByRemoving(goals, entry, today);
   return {
     ...goals,
     entries: goals.entries.filter((e) => e.id !== entryId),

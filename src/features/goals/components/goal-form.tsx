@@ -16,7 +16,13 @@ import { LabeledSwitch } from '@/components/ui/labeled-switch';
 import { Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 
-import { clampChecks, hasCheckLabels, MAX_CHECK_LABEL_LENGTH, MAX_CHECKS } from '../logic';
+import {
+  clampChecks,
+  hasCheckLabels,
+  MAX_CHECK_LABEL_LENGTH,
+  MAX_CHECKS,
+  type GoalDraft,
+} from '../logic';
 import type { Cadence } from '../types';
 
 import { WeekdayToggles } from './weekday-toggles';
@@ -25,17 +31,6 @@ import { WeekdayToggles } from './weekday-toggles';
 const LABEL_INPUT_WIDTH = 56;
 
 const STEPPER_SLOT_WIDTH = 28;
-
-export interface GoalDraft {
-  title: string;
-  targetCount: number;
-  /** One per check by position; the core trims, caps and fits them on save. */
-  checkLabels: string[];
-  /** The ISO weekdays a repeating daily goal is written on; the core ignores them elsewhere. */
-  weekdays: number[];
-  /** On, the goal is written again every new period. */
-  repeats: boolean;
-}
 
 interface GoalFormProps {
   initial: GoalDraft;

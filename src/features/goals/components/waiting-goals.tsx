@@ -3,9 +3,9 @@ import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { useToday } from '@/lib/clock';
 import { formatDayWithWeekday, type DayKey } from '@/lib/dates';
 
-import { EVERY_WEEKDAY, waitingGoalLabel, waitingGoals, type WaitingGoal } from '../logic';
+import { waitingGoalLabel, waitingGoals, type WaitingGoal } from '../logic';
 import { useGoalsStore } from '../store';
-import type { Cadence, GoalTemplate } from '../types';
+import type { Cadence } from '../types';
 
 import { GoalEditor } from './goal-editor';
 
@@ -28,32 +28,22 @@ export function WaitingGoals({
   const entries = useGoalsStore((s) => s.entries);
 
   if (cadence !== 'daily' || day !== today) return null;
-  return waitingGoals({ templates, entries }, today).map((goal) => {
-    const template = templates.find((t) => t.id === goal.templateId);
-    return template ? (
-      <WaitingGoalLine
-        key={goal.templateId}
-        goal={goal}
-        template={template}
-        onLeavePage={onLeavePage}
-      />
-    ) : null;
-  });
+  return waitingGoals({ templates, entries }, today).map((goal) => (
+    <WaitingGoalLine key={goal.templateId} goal={goal} onLeavePage={onLeavePage} />
+  ));
 }
 
 function WaitingGoalLine({
   goal,
-  template,
   onLeavePage,
 }: {
   goal: WaitingGoal;
-  template: GoalTemplate;
   onLeavePage: (announcement: string) => void;
 }) {
   const { isOpen, open, close, lineRef } = useInlineEditor();
 
   if (isOpen) {
-    return <WaitingGoalEditor template={template} onDone={close} onLeavePage={onLeavePage} />;
+    return <WaitingGoalEditor goal={goal} onDone={close} onLeavePage={onLeavePage} />;
   }
 
   return (
@@ -69,11 +59,11 @@ function WaitingGoalLine({
 }
 
 function WaitingGoalEditor({
-  template,
+  goal,
   onDone,
   onLeavePage,
 }: {
-  template: GoalTemplate;
+  goal: WaitingGoal;
   onDone: () => void;
   onLeavePage: (announcement: string) => void;
 }) {
@@ -82,26 +72,20 @@ function WaitingGoalEditor({
 
   return (
     <GoalEditor
-      initial={{
-        title: template.title,
-        targetCount: template.targetCount,
-        checkLabels: template.checkLabels ?? [],
-        weekdays: template.weekdays ?? [...EVERY_WEEKDAY],
-        repeats: true,
-      }}
-      cadence={template.cadence}
+      initial={goal.draft}
+      cadence="daily"
       canRepeat
       onSubmit={(draft) => {
-        updateWaitingGoal(template.id, draft);
+        updateWaitingGoal(goal.templateId, draft);
         onDone();
       }}
       onCancel={onDone}
       remove={{
         label: 'Remove & stop repeating',
-        message: `Remove “${template.title}” and stop it repeating in future periods?`,
+        message: `Remove “${goal.title}” and stop it repeating in future periods?`,
         onConfirm: () => {
-          removeWaitingGoal(template.id);
-          onLeavePage(`Removed ${template.title}`);
+          removeWaitingGoal(goal.templateId);
+          onLeavePage(`Removed ${goal.title}`);
         },
       }}
     />
