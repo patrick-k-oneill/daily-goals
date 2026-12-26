@@ -151,13 +151,29 @@ export function waitingGoals(
   goals: Pick<Goals, 'templates' | 'entries'>,
   today: DayKey,
 ): WaitingGoal[] {
-  const written = new Set(goals.entries.map((e) => e.templateId));
+  const written = writtenTemplateIds(goals);
   return goals.templates
-    .filter(
-      (t) => t.cadence === 'daily' && !t.retiredAt && !written.has(t.id) && !repeatsOn(t, today),
-    )
+    .filter((t) => isWaiting(t, written, today))
     .sort(bySortOrder)
     .map((t) => ({ templateId: t.id, title: t.title, startsOn: nextDayOn(t, today) }));
+}
+
+/** Whether a template is waiting: live, daily, skipping today, and with no line on any page yet. */
+export function isWaiting(
+  template: GoalTemplate,
+  writtenTemplateIds: ReadonlySet<string | undefined>,
+  today: DayKey,
+): boolean {
+  return (
+    template.cadence === 'daily' &&
+    !template.retiredAt &&
+    !writtenTemplateIds.has(template.id) &&
+    !repeatsOn(template, today)
+  );
+}
+
+export function writtenTemplateIds(goals: Pick<Goals, 'entries'>): Set<string | undefined> {
+  return new Set(goals.entries.map((e) => e.templateId));
 }
 
 /** "Gym · starts Mon 8/24" */
