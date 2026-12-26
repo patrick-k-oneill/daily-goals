@@ -125,15 +125,13 @@ export function PrimaryButton({
   return (
     <Tappable
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: isDisabled }}
-      disabled={isDisabled}
+      isDisabled={isDisabled}
       hitSlop={6}
       onPress={onPress}
       style={({ hovered, pressed }) => [
         styles.primaryButton,
         {
-          backgroundColor:
-            !isDisabled && (pressed || hovered) ? theme.primaryPressed : theme.primary,
+          backgroundColor: pressed || hovered ? theme.primaryPressed : theme.primary,
           borderColor: theme.primaryEdge,
         },
         isDisabled && styles.disabled,
