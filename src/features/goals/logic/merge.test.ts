@@ -49,11 +49,13 @@ describe('mergeGoals', () => {
     const onPhone = addGoal(
       phone,
       { cadence: 'daily', periodKey: TODAY, title: 'Phone', targetCount: 1, repeats: false },
+      TODAY,
       NOW,
     );
     const onIpad = addGoal(
       ipad,
       { cadence: 'daily', periodKey: TODAY, title: 'iPad', targetCount: 1, repeats: false },
+      TODAY,
       LATER,
     );
     expect(titlesOn(mergeGoals(onPhone, onIpad), TODAY).sort()).toEqual([
@@ -316,7 +318,7 @@ describe('mergeGoals', () => {
       entries: [...device.entries, entry({ id: 'a', periodKey: '2026-08-20' })],
     }));
     const [suggestion] = suggestionsFor(phone, 'daily', TODAY, TODAY);
-    const merged = mergeGoals(ipad, acceptSuggestion(phone, suggestion, TODAY, NOW));
+    const merged = mergeGoals(ipad, acceptSuggestion(phone, suggestion, TODAY, TODAY, NOW));
 
     expect(titlesOn(merged, TODAY)).toEqual(['Daily Prod', 'One-off']);
     expect(suggestionsFor(merged, 'daily', TODAY, TODAY)).toEqual([]);
@@ -328,8 +330,8 @@ describe('mergeGoals', () => {
       entries: [...device.entries, entry({ id: 'a', periodKey: '2026-08-20' })],
     }));
     const [suggestion] = suggestionsFor(phone, 'daily', TODAY, TODAY);
-    const onPhone = acceptSuggestion(phone, suggestion, TODAY, NOW);
-    const onIpad = acceptSuggestion(ipad, suggestion, TODAY, LATER);
+    const onPhone = acceptSuggestion(phone, suggestion, TODAY, TODAY, NOW);
+    const onIpad = acceptSuggestion(ipad, suggestion, TODAY, TODAY, LATER);
 
     const merged = mergeGoals(onPhone, onIpad);
     expect(titlesOn(merged, TODAY)).toEqual(['Daily Prod', 'One-off']);

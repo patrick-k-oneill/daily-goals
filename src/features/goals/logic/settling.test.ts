@@ -246,6 +246,7 @@ describe('achieved sections', () => {
     const withNewLine = addGoal(
       tapped.goals,
       { cadence: 'daily', periodKey: TODAY, title: 'One more', targetCount: 1, repeats: false },
+      TODAY,
       after(500),
     );
     expect(sectionStatus(tapped.rewards.settling, withNewLine.entries, TODAY)).toBe('open');

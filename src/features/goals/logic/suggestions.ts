@@ -172,6 +172,7 @@ export function acceptSuggestion(
   goals: Goals,
   suggestion: Suggestion,
   periodKey: string,
+  today: DayKey,
   now: Stamp,
 ): Goals {
   const { cadence, title, targetCount, checkLabels } = suggestion;
@@ -184,6 +185,7 @@ export function acceptSuggestion(
   const written = addGoal(
     goals,
     { cadence, periodKey, title, targetCount, checkLabels, repeats: false },
+    today,
     now,
   );
   if (written === goals) return goals;

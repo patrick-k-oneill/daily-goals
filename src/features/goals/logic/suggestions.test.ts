@@ -171,7 +171,7 @@ describe('suggestions', () => {
     it("writes a fresh one-off line at the bottom of today's page, its checks empty", () => {
       const start = withUnfinished();
       const [suggestion] = suggestionsFor(start, 'daily', TODAY, TODAY);
-      const state = acceptSuggestion(start, suggestion, TODAY, NOW);
+      const state = acceptSuggestion(start, suggestion, TODAY, TODAY, NOW);
 
       const [recurring, carried] = entriesForPeriod(state.entries, TODAY);
       expect(recurring.id).toBe('t1:2026-08-21');
@@ -192,17 +192,17 @@ describe('suggestions', () => {
     it("leaves yesterday's line as written and stops offering it", () => {
       const start = withUnfinished();
       const [suggestion] = suggestionsFor(start, 'daily', TODAY, TODAY);
-      const state = acceptSuggestion(start, suggestion, TODAY, NOW);
+      const state = acceptSuggestion(start, suggestion, TODAY, TODAY, NOW);
 
       expect(byId(state, 'a')).toBe(byId(start, 'a'));
       expect(sourcesFor(state)).toEqual([]);
-      expect(acceptSuggestion(state, suggestion, TODAY, LATER)).toBe(state);
+      expect(acceptSuggestion(state, suggestion, TODAY, TODAY, LATER)).toBe(state);
     });
 
     it('offers the carried line again on the next page while it stays unfinished', () => {
       const start = withUnfinished();
       const [suggestion] = suggestionsFor(start, 'daily', TODAY, TODAY);
-      const state = acceptSuggestion(start, suggestion, TODAY, NOW);
+      const state = acceptSuggestion(start, suggestion, TODAY, TODAY, NOW);
 
       const tomorrow = materializeToday(state, '2026-08-22');
       const [again] = suggestionsFor(tomorrow, 'daily', '2026-08-22', '2026-08-22');
@@ -217,7 +217,7 @@ describe('suggestions', () => {
       );
 
       // Carried over a second time, the line keeps the first entry's id as its root.
-      const carriedTwice = acceptSuggestion(tomorrow, again, '2026-08-22', LATER);
+      const carriedTwice = acceptSuggestion(tomorrow, again, '2026-08-22', '2026-08-22', LATER);
       expect(byId(carriedTwice, 'a>2026-08-22')).toMatchObject({ carriedFrom: 'a>2026-08-21' });
     });
 
@@ -225,13 +225,13 @@ describe('suggestions', () => {
       const start = withUnfinished();
       const [suggestion] = suggestionsFor(start, 'daily', TODAY, TODAY);
       const crossedOff = removeGoal(
-        acceptSuggestion(start, suggestion, TODAY, NOW),
+        acceptSuggestion(start, suggestion, TODAY, TODAY, NOW),
         'a>2026-08-21',
         TODAY,
         LATER,
       );
       expect(sourcesFor(crossedOff)).toEqual([]);
-      expect(acceptSuggestion(crossedOff, suggestion, TODAY, LATER)).toBe(crossedOff);
+      expect(acceptSuggestion(crossedOff, suggestion, TODAY, TODAY, LATER)).toBe(crossedOff);
     });
   });
 
@@ -327,7 +327,7 @@ describe('suggestions', () => {
       const start = goals({ entries: [left({ id: 'a' }), entry({ id: 'today', title: 'Other' })] });
       const state = putOffSuggestion(start, 'a', TODAY);
       const again = carryover({ sourceEntryId: 'a' });
-      const accepted = acceptSuggestion(state, again, TOMORROW, LATER);
+      const accepted = acceptSuggestion(state, again, TOMORROW, TOMORROW, LATER);
       expect(byId(accepted, 'a>2026-08-22')).toMatchObject({ carriedFrom: 'a' });
       expect(sourcesFor(accepted, TOMORROW)).toEqual(['today']);
 
@@ -409,14 +409,14 @@ describe('suggestions', () => {
     it('can be accepted, saved again and accepted again as one chain', () => {
       const start = goals({ entries: [left({ id: 'a' })] });
       const [suggestion] = suggestionsFor(start, 'daily', TODAY, TODAY);
-      const accepted = acceptSuggestion(start, suggestion, TODAY, NOW);
+      const accepted = acceptSuggestion(start, suggestion, TODAY, TODAY, NOW);
       const saved = saveForLater(accepted, 'a>2026-08-21', {}, TODAY, LATER);
       expect(sourcesFor(saved)).toEqual([]);
 
       const [again, ...rest] = suggestionsFor(saved, 'daily', TOMORROW, TOMORROW);
       expect(rest).toEqual([]);
       expect(suggestionSourceId(again)).toBe('a>2026-08-21');
-      const acceptedAgain = acceptSuggestion(saved, again, TOMORROW, LATER);
+      const acceptedAgain = acceptSuggestion(saved, again, TOMORROW, TOMORROW, LATER);
       expect(titlesOn(acceptedAgain, TOMORROW)).toEqual(['One-off']);
       expect(sourcesFor(acceptedAgain, '2026-08-23')).toEqual(['a>2026-08-22']);
     });
@@ -495,7 +495,7 @@ describe('suggestions', () => {
 
     it('offers a linked line saved for later once, as the saved line', () => {
       const [suggestion] = offered(goals(), [reminder()]);
-      const accepted = acceptSuggestion(goals(), suggestion, TODAY, NOW);
+      const accepted = acceptSuggestion(goals(), suggestion, TODAY, TODAY, NOW);
       const saved = saveForLater(
         accepted,
         'r1>2026-08-21',
@@ -542,7 +542,7 @@ describe('suggestions', () => {
     it('writes an accepted reminder as a linked one-off line and stops offering it', () => {
       const start = materializeToday(goals({ templates: [template()] }), TODAY);
       const [suggestion] = offered(start, [reminder()]);
-      const state = acceptSuggestion(start, suggestion, TODAY, NOW);
+      const state = acceptSuggestion(start, suggestion, TODAY, TODAY, NOW);
 
       expect(entriesForPeriod(state.entries, TODAY)[1]).toEqual({
         id: 'r1>2026-08-21',
@@ -555,12 +555,12 @@ describe('suggestions', () => {
         updatedAt: NOW,
       });
       expect(offered(state, [reminder()])).toEqual([]);
-      expect(acceptSuggestion(state, suggestion, TODAY, LATER)).toBe(state);
+      expect(acceptSuggestion(state, suggestion, TODAY, TODAY, LATER)).toBe(state);
     });
 
     it('stops offering a reminder for good once any line is linked to it, finished or not', () => {
       const [suggestion] = offered(goals(), [reminder()]);
-      const linked = acceptSuggestion(goals(), suggestion, TODAY, NOW);
+      const linked = acceptSuggestion(goals(), suggestion, TODAY, TODAY, NOW);
       const finished = cycleCheck(linked, 'r1>2026-08-21', 0, LATER);
       // The reminder is still unfinished in Reminders the next morning; the pad already has it.
       expect(sourcesFor(finished, '2026-08-22')).toEqual([]);
@@ -569,7 +569,7 @@ describe('suggestions', () => {
 
     it('offers a line linked yesterday and left unfinished once, as a carryover that stays linked', () => {
       const [suggestion] = offered(goals(), [reminder()]);
-      const linked = acceptSuggestion(goals(), suggestion, TODAY, NOW);
+      const linked = acceptSuggestion(goals(), suggestion, TODAY, TODAY, NOW);
 
       const [again, ...rest] = offered(linked, [reminder()], '2026-08-22');
       expect(rest).toEqual([]);
@@ -582,7 +582,7 @@ describe('suggestions', () => {
         }),
       );
 
-      const carried = acceptSuggestion(linked, again, '2026-08-22', LATER);
+      const carried = acceptSuggestion(linked, again, '2026-08-22', '2026-08-22', LATER);
       expect(byId(carried, 'r1>2026-08-22')).toMatchObject({
         carriedFrom: 'r1>2026-08-21',
         reminderId: 'r1',
@@ -609,13 +609,13 @@ describe('suggestions', () => {
     it('keeps a reminder off the page it was crossed off, and offers it again the next day', () => {
       const [suggestion] = offered(goals(), [reminder()]);
       const crossedOff = removeGoal(
-        acceptSuggestion(goals(), suggestion, TODAY, NOW),
+        acceptSuggestion(goals(), suggestion, TODAY, TODAY, NOW),
         'r1>2026-08-21',
         TODAY,
         LATER,
       );
       expect(offered(crossedOff, [reminder()])).toEqual([]);
-      expect(acceptSuggestion(crossedOff, suggestion, TODAY, LATER)).toBe(crossedOff);
+      expect(acceptSuggestion(crossedOff, suggestion, TODAY, TODAY, LATER)).toBe(crossedOff);
       expect(offered(crossedOff, [reminder()], '2026-08-22')).toEqual([fromReminders()]);
     });
   });

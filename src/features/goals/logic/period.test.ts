@@ -197,6 +197,7 @@ describe('identity across devices', () => {
     const state = addGoal(
       goals(),
       { cadence: 'daily', periodKey: TODAY, title: 'Deep Work', targetCount: 1, repeats: true },
+      TODAY,
       NOW,
     );
     expect(state.entries[0].id).toBe(materializedEntryId(state.templates[0].id, TODAY));
@@ -251,6 +252,7 @@ describe('waitingGoals', () => {
         repeats: true,
         weekdays: [1, 3],
       },
+      TODAY,
       NOW,
     );
     expect(waitingGoals(added, TODAY).map((w) => w.title)).toEqual(['Gym']);

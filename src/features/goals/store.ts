@@ -43,7 +43,7 @@ export const useGoalsStore = create<GoalsState>()(
       ...logic.materializeToday(logic.seedGoals(), todayKey()),
 
       materializeToday: (today) => set((goals) => logic.materializeToday(goals, today)),
-      addGoal: (input) => set((goals) => logic.addGoal(goals, input, nowStamp())),
+      addGoal: (input) => set((goals) => logic.addGoal(goals, input, todayKey(), nowStamp())),
       cycleCheck: (entryId, checkIndex) => {
         set((goals) => logic.cycleCheck(goals, entryId, checkIndex, nowStamp()));
         useRewardsStore.getState().settleAfterTap(get().entries, entryId);
@@ -60,7 +60,9 @@ export const useGoalsStore = create<GoalsState>()(
       saveForLater: (entryId, patch) =>
         set((goals) => logic.saveForLater(goals, entryId, patch, todayKey(), nowStamp())),
       acceptSuggestion: (suggestion, periodKey) =>
-        set((goals) => logic.acceptSuggestion(goals, suggestion, periodKey, nowStamp())),
+        set((goals) =>
+          logic.acceptSuggestion(goals, suggestion, periodKey, todayKey(), nowStamp()),
+        ),
       declineSuggestion: (sourceId) => set((goals) => logic.declineSuggestion(goals, sourceId)),
       declineSuggestions: (sourceIds) => set((goals) => logic.writeDeclines(goals, sourceIds)),
       putOffSuggestion: (sourceId, periodKey) =>

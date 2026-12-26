@@ -367,6 +367,7 @@ describe('two devices through the cloud', () => {
       goals: addGoal(
         fresh().goals,
         { cadence: 'daily', periodKey: TODAY, title: 'Call Mom', targetCount: 1, repeats: false },
+        TODAY,
         LATER,
       ),
       gratitude: saveEntry({ entries: {}, tombstones: {} }, '2026-08-20', 'Amy', LATER),

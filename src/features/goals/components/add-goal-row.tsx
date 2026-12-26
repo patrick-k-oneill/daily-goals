@@ -6,7 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 
-import { EVERY_WEEKDAY, waitingGoalLabel, waitingGoals } from '../logic';
+import { EVERY_WEEKDAY, isOnCurrentPeriod, waitingGoalLabel, waitingGoals } from '../logic';
 import { useGoalsStore } from '../store';
 import type { Cadence } from '../types';
 
@@ -19,6 +19,7 @@ export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey
   const today = useToday();
   const [open, setOpen] = useState(false);
   const [repeats, setRepeats] = useState(false);
+  const isCurrentPeriod = isOnCurrentPeriod({ cadence, periodKey }, today);
 
   const close = () => {
     setOpen(false);
@@ -37,12 +38,12 @@ export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey
       placeholder="Write a goal…"
       submitLabel="Add"
       style={styles.form}
-      showWeekdays={cadence === 'daily' && repeats}
+      showWeekdays={isCurrentPeriod && cadence === 'daily' && repeats}
       onSubmit={(draft) => {
         const waitingBefore = new Set(
           waitingGoals(useGoalsStore.getState(), today).map((goal) => goal.templateId),
         );
-        addGoal({ cadence, periodKey, ...draft, repeats });
+        addGoal({ cadence, periodKey, ...draft, repeats: isCurrentPeriod && repeats });
         const waiting = waitingGoals(useGoalsStore.getState(), today).find(
           (goal) => !waitingBefore.has(goal.templateId),
         );
@@ -50,7 +51,9 @@ export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey
         close();
       }}
       onCancel={close}
-      accessory={<RepeatsToggle value={repeats} onValueChange={setRepeats} />}
+      accessory={
+        isCurrentPeriod ? <RepeatsToggle value={repeats} onValueChange={setRepeats} /> : undefined
+      }
     />
   );
 }
