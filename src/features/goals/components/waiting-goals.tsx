@@ -1,8 +1,5 @@
-import { useRef, useState } from 'react';
-import type { View } from 'react-native';
-
 import { LineButton } from '@/components/ui/line-button';
-import { focusForAccessibility } from '@/lib/accessibility-focus';
+import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { useToday } from '@/lib/clock';
 import { formatDayWithWeekday, type DayKey } from '@/lib/dates';
 
@@ -53,27 +50,20 @@ function WaitingGoalLine({
   template: GoalTemplate;
   onLeavePage: (announcement: string) => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const line = useRef<View>(null);
-  const label = waitingGoalLabel(goal);
+  const { isOpen, open, close, lineRef } = useInlineEditor();
 
-  const closeEditor = () => {
-    setEditing(false);
-    void focusForAccessibility(line);
-  };
-
-  if (editing) {
-    return <WaitingGoalEditor template={template} onDone={closeEditor} onLeavePage={onLeavePage} />;
+  if (isOpen) {
+    return <WaitingGoalEditor template={template} onDone={close} onLeavePage={onLeavePage} />;
   }
 
   return (
     <LineButton
-      ref={line}
-      label={label}
+      ref={lineRef}
+      label={waitingGoalLabel(goal)}
       type="small"
       accessibilityLabel={`Edit ${goal.title}, starts ${formatDayWithWeekday(goal.startsOn)}`}
       isLive
-      onPress={() => setEditing(true)}
+      onPress={open}
     />
   );
 }

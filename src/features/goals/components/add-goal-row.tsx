@@ -1,9 +1,9 @@
-import { useState, type RefObject } from 'react';
+import type { RefObject } from 'react';
 import { StyleSheet, type View } from 'react-native';
 
 import { LineButton } from '@/components/ui/line-button';
 import { Spacing } from '@/constants/theme';
-import { focusForAccessibility } from '@/lib/accessibility-focus';
+import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 
@@ -25,21 +25,11 @@ export function AddGoalRow({
 }) {
   const addGoal = useGoalsStore((s) => s.addGoal);
   const today = useToday();
-  const [open, setOpen] = useState(false);
+  const { isOpen, open, close, lineRef } = useInlineEditor(ref);
 
-  const close = () => {
-    setOpen(false);
-    return focusForAccessibility(ref);
-  };
-
-  if (!open) {
+  if (!isOpen) {
     return (
-      <LineButton
-        ref={ref}
-        label="+ Add goal"
-        accessibilityLabel="Add a goal"
-        onPress={() => setOpen(true)}
-      />
+      <LineButton ref={lineRef} label="+ Add goal" accessibilityLabel="Add a goal" onPress={open} />
     );
   }
 

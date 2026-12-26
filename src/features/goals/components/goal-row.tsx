@@ -1,4 +1,4 @@
-import { useRef, useState, type Ref } from 'react';
+import { useState, type Ref } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
@@ -8,8 +8,8 @@ import { useReorderHandle } from '@/components/ui/reorderable';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
+import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { useTheme } from '@/hooks/use-theme';
-import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { useToday } from '@/lib/clock';
 
 import { canSaveForLater, EVERY_WEEKDAY, hasCheckLabels, isRecurring, managesGoal } from '../logic';
@@ -45,28 +45,17 @@ export function GoalRow({
   onLeavePage: (announcement: string) => void;
 }) {
   const theme = useTheme();
-  const [editing, setEditing] = useState(false);
-  const title = useRef<View>(null);
+  const { isOpen, open, close, lineRef } = useInlineEditor();
 
-  const closeEditor = () => {
-    setEditing(false);
-    void focusForAccessibility(title);
-  };
-
-  if (editing) {
-    return <GoalRowEditor entry={entry} onDone={closeEditor} onLeavePage={onLeavePage} />;
+  if (isOpen) {
+    return <GoalRowEditor entry={entry} onDone={close} onLeavePage={onLeavePage} />;
   }
 
   if (layout === 'stacked') {
     return (
       <View style={[styles.row, styles.rowStacked, { borderBottomColor: theme.rule }]}>
         <View style={styles.stackedBody}>
-          <TitleButton
-            ref={title}
-            entry={entry}
-            onEdit={() => setEditing(true)}
-            style={styles.titleStacked}
-          />
+          <TitleButton ref={lineRef} entry={entry} onEdit={open} style={styles.titleStacked} />
           <ChecksGroup entry={entry} underTitle />
         </View>
       </View>
@@ -76,12 +65,7 @@ export function GoalRow({
   return (
     <View style={[styles.row, { borderBottomColor: theme.rule }]}>
       <ChecksGroup entry={entry} />
-      <TitleButton
-        ref={title}
-        entry={entry}
-        onEdit={() => setEditing(true)}
-        style={styles.titlePress}
-      />
+      <TitleButton ref={lineRef} entry={entry} onEdit={open} style={styles.titlePress} />
     </View>
   );
 }
