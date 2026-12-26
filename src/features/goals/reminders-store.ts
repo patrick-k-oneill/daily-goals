@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import type { EnableOutcome } from '@/lib/explain-refusal';
 import { persistOptions } from '@/lib/persisted-store';
 
 import { readDueReminders, requestRemindersAccess } from './reminders';
@@ -45,9 +46,6 @@ export const useRemindersStore = create<RemindersState>()(
     }),
   ),
 );
-
-/** How turning the switch on ended: on, or refused. */
-export type EnableOutcome = 'on' | 'denied' | 'unavailable';
 
 /**
  * Read the due reminders into the store while the switch is on. A list that can
