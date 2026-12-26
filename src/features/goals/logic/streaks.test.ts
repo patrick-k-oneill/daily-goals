@@ -66,6 +66,29 @@ describe('goalStreak', () => {
     expect(goalStreak(entries, 'daily', TODAY, false)).toBe(0);
   });
 
+  it('runs a daily streak back over New Year by its daily goals alone', () => {
+    const entries = [
+      day('2025-12-30'),
+      day('2025-12-31'),
+      week('2025-W52', 'empty'),
+      entry({ id: 'year', cadence: 'annual', periodKey: '2026', checks: ['empty'] }),
+      day('2026-01-01'),
+      day('2026-01-02'),
+    ];
+    expect(goalStreak(entries, 'daily', '2026-01-03', false)).toBe(4);
+  });
+
+  it('runs a weekly streak back over New Year by its weekly goals alone', () => {
+    const entries = [
+      week('2025-W51', 'done'),
+      week('2025-W52', 'done'),
+      week('2026-W01', 'done'),
+      day('2026-01-01', 'done'),
+      day('2026-01-02', 'empty'),
+    ];
+    expect(goalStreak(entries, 'weekly', '2026-01-05', false)).toBe(3);
+  });
+
   it('reads as it stood on the page shown, counting nothing written later', () => {
     const entries = [day('2026-08-18'), day('2026-08-19'), day('2026-08-20', 'empty'), day(TODAY)];
     expect(goalStreak(entries, 'daily', '2026-08-20', false)).toBe(2);
