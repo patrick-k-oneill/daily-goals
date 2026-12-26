@@ -13,6 +13,7 @@ import {
   materializeToday,
   MAX_CHECK_LABEL_LENGTH,
   MAX_CHECKS,
+  mergeGoals,
   removeGoal,
   removeWaitingGoal,
   startedTemplateId,
@@ -98,6 +99,19 @@ describe('addGoal', () => {
     );
     expect(weekly.templates[0].weekdays).toBeUndefined();
     expect(weekly.entries).toHaveLength(1);
+  });
+
+  it('gives a repeating goal added beside a waiting one a sort order of its own', () => {
+    const waiting = addGoal(
+      goals(),
+      { ...input, title: 'Read', repeats: true, weekdays: [1] },
+      NOW,
+    );
+    const state = addGoal(waiting, { ...input, repeats: true }, NOW);
+
+    expect(state.templates.map((t) => t.sortOrder)).toEqual([1, 2]);
+    const monday = ensurePeriod(state, 'daily', '2026-08-24', '2026-08-24');
+    expect(titlesOn(monday, '2026-08-24')).toEqual(['Read', 'Deep Work']);
   });
 
   it('keeps the check count between one and the maximum', () => {
@@ -421,6 +435,27 @@ describe('updateGoal', () => {
       expect(earlier.templates).toBe(start.templates);
     });
 
+    it('writes no stale title or count from the line back onto a template changed elsewhere', () => {
+      const ticked = cycleCheck(recurring(), 'e1', 2, LATER);
+      const elsewhere = goals({
+        templates: [
+          template({ id: 't1', title: 'Deep Work', targetCount: 4, countAt: NOW, updatedAt: NOW }),
+        ],
+        entries: recurring().entries,
+      });
+      const merged = mergeGoals(ticked, elsewhere);
+      expect(byId(merged, 'e1')).toMatchObject({
+        title: 'Daily Prod',
+        checks: ['done', 'missed', 'done'],
+      });
+
+      const recounted = updateGoal(merged, 'e1', { targetCount: 5 }, TODAY, LATER);
+      expect(recounted.templates[0]).toMatchObject({ title: 'Deep Work', targetCount: 5 });
+
+      const renamed = updateGoal(merged, 'e1', { title: 'Lift' }, TODAY, LATER);
+      expect(renamed.templates[0]).toMatchObject({ title: 'Lift', targetCount: 4 });
+    });
+
     it('leaves a retired template alone when the line kept from a stopped goal is edited', () => {
       const stopped = stopRepeating(recurring(), 'e1', TODAY, NOW);
       const edited = updateGoal(stopped, 'e1', { title: 'Renamed', targetCount: 5 }, TODAY, LATER);
@@ -700,6 +735,22 @@ describe('startRepeating', () => {
       [startedTemplateId('e1', 2), undefined],
     ]);
     expect(byId(again, 'e1')?.templateId).toBe(startedTemplateId('e1', 2));
+  });
+
+  it('gives each restart of a line written by a started goal a template of its own', () => {
+    const SATURDAY = '2026-08-22';
+    const once = startRepeating(goals({ entries: [entry()] }), 'e1', undefined, NOW);
+    const written = materializeToday(once, SATURDAY);
+    const line = materializedEntryId(STARTED, SATURDAY);
+    const restart = (state: Goals, now: string) =>
+      startRepeating(stopRepeating(state, line, SATURDAY, now), line, undefined, now);
+    const state = restart(restart(written, NOW), LATER);
+
+    const ids = state.templates.map((t) => t.id);
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(byId(state, line)?.templateId).toBe(startedTemplateId(line, 2));
+    expect(titlesOn(materializeToday(state, SATURDAY), SATURDAY)).toEqual(['One-off']);
   });
 
   it('ignores a line that already repeats and an unknown entry', () => {
