@@ -278,6 +278,69 @@ export function stopRepeating(goals: Goals, entryId: string, today: DayKey, now:
   };
 }
 
+/**
+ * Save an edit to a waiting goal: a live daily template no page holds a line
+ * of yet. It has no line to stand for it, so its waiting line edits the
+ * template itself. A blank title keeps the old one; `repeats: false` retires
+ * it. Any other template is left alone.
+ */
+export function updateWaitingGoal(
+  goals: Goals,
+  templateId: string,
+  patch: GoalEditPatch,
+  today: DayKey,
+  now: Stamp,
+): Goals {
+  const template = waitingTemplate(goals, templateId);
+  if (!template) return goals;
+  if (patch.repeats === false) return removeWaitingGoal(goals, templateId, today, now);
+
+  const targetCount = clampChecks(patch.targetCount ?? template.targetCount);
+  const edited = {
+    title: patch.title?.trim() || template.title,
+    targetCount,
+    checkLabels: fitCheckLabels(patch.checkLabels ?? template.checkLabels, targetCount),
+    weekdays: fitWeekdays(template.cadence, patch.weekdays ?? template.weekdays),
+  };
+  const isUnchanged =
+    edited.title === template.title &&
+    edited.targetCount === template.targetCount &&
+    isSameJson(edited.checkLabels, template.checkLabels) &&
+    isSameJson(edited.weekdays, template.weekdays);
+  if (isUnchanged) return goals;
+
+  const isRecounted = targetCount !== template.targetCount;
+  const updated = {
+    ...template,
+    ...edited,
+    ...(isRecounted ? { countAt: now } : {}),
+    updatedAt: now,
+  };
+  return { ...goals, templates: goals.templates.map((t) => (t.id === templateId ? updated : t)) };
+}
+
+/** Stop a waiting goal before its first line is written: its template is retired (ADR 0008). */
+export function removeWaitingGoal(
+  goals: Goals,
+  templateId: string,
+  today: DayKey,
+  now: Stamp,
+): Goals {
+  if (!waitingTemplate(goals, templateId)) return goals;
+  return {
+    ...goals,
+    templates: goals.templates.map((t) =>
+      t.id === templateId ? retiredTemplate(t, today, now) : t,
+    ),
+  };
+}
+
+function waitingTemplate(goals: Goals, templateId: string): GoalTemplate | undefined {
+  const template = goals.templates.find((t) => t.id === templateId);
+  if (!template || template.retiredAt || template.cadence !== 'daily') return undefined;
+  return goals.entries.some((e) => e.templateId === templateId) ? undefined : template;
+}
+
 function retiredTemplate(template: GoalTemplate, today: DayKey, now: Stamp): GoalTemplate {
   return { ...template, retiredAt: now, retiredOn: today, updatedAt: now };
 }
