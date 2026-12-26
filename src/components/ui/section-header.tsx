@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { streakHeadingLabel } from '@/components/ui/streak';
 import { StreakLine } from '@/components/ui/streak-line';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,6 +33,7 @@ export function SectionHeader({
             type="hand"
             role="heading"
             aria-level={2}
+            accessibilityLabel={streakHeadingLabel(title, streak)}
             style={styles.title}
             aria-live="polite">
             {title}

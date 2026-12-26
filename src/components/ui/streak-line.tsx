@@ -1,4 +1,4 @@
-import { Text, type StyleProp, type TextStyle } from 'react-native';
+import type { StyleProp, TextStyle } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 
@@ -9,9 +9,8 @@ interface StreakLineProps {
 
 export function StreakLine({ label, style }: StreakLineProps) {
   return (
-    <ThemedText type="smallBold" themeColor="accent" style={style} aria-label={label}>
-      <Text aria-hidden>★ </Text>
-      {label}
+    <ThemedText type="smallBold" themeColor="accent" style={style} aria-hidden>
+      ★ {label}
     </ThemedText>
   );
 }
