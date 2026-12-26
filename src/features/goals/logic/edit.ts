@@ -13,7 +13,7 @@ import {
   resizeChecks,
 } from './checks';
 import { materializedEntryId, startedFrom, startedTemplateId } from './ids';
-import { isOnCurrentPeriod } from './period';
+import { isOnCurrentPeriod, isWaiting, writtenTemplateIds } from './period';
 
 export interface AddGoalInput {
   cadence: Cadence;
@@ -215,11 +215,40 @@ function editedTemplate(
       fitCheckLabels(line.checkLabels, targetCount),
     );
   const count = targetCount === line.checks.length ? template.targetCount : targetCount;
+  return withTemplateFields(
+    template,
+    {
+      title: title === line.title ? template.title : title,
+      targetCount: count,
+      checkLabels: isRelabeled ? patch.checkLabels : template.checkLabels,
+      weekdays: patch.weekdays ?? template.weekdays,
+    },
+    now,
+  );
+}
+
+interface TemplateFields {
+  title: string;
+  targetCount: number;
+  checkLabels: string[] | undefined;
+  weekdays: readonly number[] | undefined;
+}
+
+/**
+ * A template given new fields, its labels and weekdays fitted to them. It is
+ * returned as it was when nothing differs; otherwise stamped, and its count
+ * stamped too when the count changed.
+ */
+function withTemplateFields(
+  template: GoalTemplate,
+  fields: TemplateFields,
+  now: Stamp,
+): GoalTemplate {
   const edited = {
-    title: title === line.title ? template.title : title,
-    targetCount: count,
-    checkLabels: fitCheckLabels(isRelabeled ? patch.checkLabels : template.checkLabels, count),
-    weekdays: fitWeekdays(template.cadence, patch.weekdays ?? template.weekdays),
+    title: fields.title,
+    targetCount: fields.targetCount,
+    checkLabels: fitCheckLabels(fields.checkLabels, fields.targetCount),
+    weekdays: fitWeekdays(template.cadence, fields.weekdays),
   };
   const isUnchanged =
     edited.title === template.title &&
@@ -291,31 +320,21 @@ export function updateWaitingGoal(
   today: DayKey,
   now: Stamp,
 ): Goals {
-  const template = waitingTemplate(goals, templateId);
+  const template = waitingTemplate(goals, templateId, today);
   if (!template) return goals;
   if (patch.repeats === false) return removeWaitingGoal(goals, templateId, today, now);
 
-  const targetCount = clampChecks(patch.targetCount ?? template.targetCount);
-  const edited = {
-    title: patch.title?.trim() || template.title,
-    targetCount,
-    checkLabels: fitCheckLabels(patch.checkLabels ?? template.checkLabels, targetCount),
-    weekdays: fitWeekdays(template.cadence, patch.weekdays ?? template.weekdays),
-  };
-  const isUnchanged =
-    edited.title === template.title &&
-    edited.targetCount === template.targetCount &&
-    isSameJson(edited.checkLabels, template.checkLabels) &&
-    isSameJson(edited.weekdays, template.weekdays);
-  if (isUnchanged) return goals;
-
-  const isRecounted = targetCount !== template.targetCount;
-  const updated = {
-    ...template,
-    ...edited,
-    ...(isRecounted ? { countAt: now } : {}),
-    updatedAt: now,
-  };
+  const updated = withTemplateFields(
+    template,
+    {
+      title: patch.title?.trim() || template.title,
+      targetCount: clampChecks(patch.targetCount ?? template.targetCount),
+      checkLabels: patch.checkLabels ?? template.checkLabels,
+      weekdays: patch.weekdays ?? template.weekdays,
+    },
+    now,
+  );
+  if (updated === template) return goals;
   return { ...goals, templates: goals.templates.map((t) => (t.id === templateId ? updated : t)) };
 }
 
@@ -326,7 +345,7 @@ export function removeWaitingGoal(
   today: DayKey,
   now: Stamp,
 ): Goals {
-  if (!waitingTemplate(goals, templateId)) return goals;
+  if (!waitingTemplate(goals, templateId, today)) return goals;
   return {
     ...goals,
     templates: goals.templates.map((t) =>
@@ -335,10 +354,13 @@ export function removeWaitingGoal(
   };
 }
 
-function waitingTemplate(goals: Goals, templateId: string): GoalTemplate | undefined {
+function waitingTemplate(
+  goals: Goals,
+  templateId: string,
+  today: DayKey,
+): GoalTemplate | undefined {
   const template = goals.templates.find((t) => t.id === templateId);
-  if (!template || template.retiredAt || template.cadence !== 'daily') return undefined;
-  return goals.entries.some((e) => e.templateId === templateId) ? undefined : template;
+  return template && isWaiting(template, writtenTemplateIds(goals), today) ? template : undefined;
 }
 
 function retiredTemplate(template: GoalTemplate, today: DayKey, now: Stamp): GoalTemplate {

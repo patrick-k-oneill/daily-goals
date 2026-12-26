@@ -740,6 +740,16 @@ describe('a waiting goal', () => {
     expect(state.templates[0].countAt).toBeUndefined();
   });
 
+  it('stamps the count only when the count changes', () => {
+    const start = goals({ templates: [{ ...gym, countAt: NOW, updatedAt: NOW }] });
+
+    const recounted = updateWaitingGoal(start, 'gym', { targetCount: 2 }, TODAY, LATER);
+    expect(recounted.templates[0]).toMatchObject({ countAt: LATER, updatedAt: LATER });
+
+    const rescheduled = updateWaitingGoal(start, 'gym', { weekdays: [2] }, TODAY, LATER);
+    expect(rescheduled.templates[0]).toMatchObject({ countAt: NOW, updatedAt: LATER });
+  });
+
   it('leaves an edit that changes nothing unstamped', () => {
     const patch = { title: 'Gym', targetCount: 1, checkLabels: [], weekdays: [1], repeats: true };
     expect(updateWaitingGoal(waiting, 'gym', patch, TODAY, NOW)).toBe(waiting);
