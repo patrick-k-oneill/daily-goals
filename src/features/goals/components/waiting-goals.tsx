@@ -17,7 +17,15 @@ import { GoalEditor } from './goal-editor';
  * skips today, naming the day it starts. Tap it to edit or stop the goal
  * before its first day. Renders nothing off today's Daily section.
  */
-export function WaitingGoals({ cadence, day }: { cadence: Cadence; day: DayKey }) {
+export function WaitingGoals({
+  cadence,
+  day,
+  onLeavePage,
+}: {
+  cadence: Cadence;
+  day: DayKey;
+  onLeavePage: (announcement: string) => void;
+}) {
   const today = useToday();
   const templates = useGoalsStore((s) => s.templates);
   const entries = useGoalsStore((s) => s.entries);
@@ -26,12 +34,25 @@ export function WaitingGoals({ cadence, day }: { cadence: Cadence; day: DayKey }
   return waitingGoals({ templates, entries }, today).map((goal) => {
     const template = templates.find((t) => t.id === goal.templateId);
     return template ? (
-      <WaitingGoalLine key={goal.templateId} goal={goal} template={template} />
+      <WaitingGoalLine
+        key={goal.templateId}
+        goal={goal}
+        template={template}
+        onLeavePage={onLeavePage}
+      />
     ) : null;
   });
 }
 
-function WaitingGoalLine({ goal, template }: { goal: WaitingGoal; template: GoalTemplate }) {
+function WaitingGoalLine({
+  goal,
+  template,
+  onLeavePage,
+}: {
+  goal: WaitingGoal;
+  template: GoalTemplate;
+  onLeavePage: (announcement: string) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const line = useRef<View>(null);
   const label = waitingGoalLabel(goal);
@@ -42,7 +63,7 @@ function WaitingGoalLine({ goal, template }: { goal: WaitingGoal; template: Goal
   };
 
   if (editing) {
-    return <WaitingGoalEditor template={template} onDone={closeEditor} />;
+    return <WaitingGoalEditor template={template} onDone={closeEditor} onLeavePage={onLeavePage} />;
   }
 
   return (
@@ -57,7 +78,15 @@ function WaitingGoalLine({ goal, template }: { goal: WaitingGoal; template: Goal
   );
 }
 
-function WaitingGoalEditor({ template, onDone }: { template: GoalTemplate; onDone: () => void }) {
+function WaitingGoalEditor({
+  template,
+  onDone,
+  onLeavePage,
+}: {
+  template: GoalTemplate;
+  onDone: () => void;
+  onLeavePage: (announcement: string) => void;
+}) {
   const updateWaitingGoal = useGoalsStore((s) => s.updateWaitingGoal);
   const removeWaitingGoal = useGoalsStore((s) => s.removeWaitingGoal);
 
@@ -80,7 +109,10 @@ function WaitingGoalEditor({ template, onDone }: { template: GoalTemplate; onDon
       remove={{
         label: 'Remove & stop repeating',
         message: `Remove “${template.title}” and stop it repeating in future periods?`,
-        onConfirm: () => removeWaitingGoal(template.id),
+        onConfirm: () => {
+          removeWaitingGoal(template.id);
+          onLeavePage(`Removed ${template.title}`);
+        },
       }}
     />
   );

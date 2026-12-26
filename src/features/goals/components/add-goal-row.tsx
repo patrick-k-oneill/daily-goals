@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { StyleSheet, type View } from 'react-native';
 
 import { LineButton } from '@/components/ui/line-button';
@@ -14,21 +14,28 @@ import type { Cadence } from '../types';
 import { GoalForm } from './goal-form';
 
 /** The blank next line on the pad — tap to write a new goal on this page. */
-export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey: string }) {
+export function AddGoalRow({
+  cadence,
+  periodKey,
+  ref,
+}: {
+  cadence: Cadence;
+  periodKey: string;
+  ref: RefObject<View | null>;
+}) {
   const addGoal = useGoalsStore((s) => s.addGoal);
   const today = useToday();
   const [open, setOpen] = useState(false);
-  const addLine = useRef<View>(null);
 
   const close = () => {
     setOpen(false);
-    return focusForAccessibility(addLine);
+    return focusForAccessibility(ref);
   };
 
   if (!open) {
     return (
       <LineButton
-        ref={addLine}
+        ref={ref}
         label="+ Add goal"
         accessibilityLabel="Add a goal"
         onPress={() => setOpen(true)}
