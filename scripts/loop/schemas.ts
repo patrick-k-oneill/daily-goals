@@ -36,6 +36,8 @@ const action = object(
         'seed',
         'tap',
         'hold',
+        'hover',
+        'scale',
         'drag',
         'type',
         'key',

@@ -88,6 +88,7 @@ import type {
   Ticket,
   WorkerRole,
 } from './types.ts';
+import { looksSame } from './pixels.ts';
 import { walk } from './walk.ts';
 import { runWorker, type Guard } from './worker.ts';
 
@@ -670,7 +671,7 @@ export function createDriver(options: DriverOptions) {
         .map((shot) => ({ shot, before: old.find((item) => item.name === shot.name) ?? null }))
         .filter(
           ({ shot, before }) =>
-            before === null || !readFileSync(before.file).equals(readFileSync(shot.file)),
+            before === null || !looksSame(readFileSync(before.file), readFileSync(shot.file)),
         );
       if (pairs.length === 0) return [];
       const at = (name: string, when: string) =>

@@ -62,6 +62,8 @@ export type Action = {
     | 'seed'
     | 'tap'
     | 'hold'
+    | 'hover'
+    | 'scale'
     | 'drag'
     | 'type'
     | 'key'

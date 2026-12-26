@@ -17,6 +17,8 @@ Run the diff command once, and read the changed files and the components they ar
 
 - `open`: `path` (`/`, `/settings`), `size` (`phone`, `tablet`, `desktop`), `scheme` (`light`, `dark`). Size and scheme stay until changed. The run starts on `/`, phone, light, with the pad a new person gets.
 - `tap`, `hold` (a long press): `target` is the accessible name or visible text, `role` narrows it, `nth` picks among several. An exact name wins over one that contains it.
+- `hover`: rests the pointer on `target`.
+- `scale`: `text` is the person's text size from `1` to `2` (200%). The page reloads with it, and it stays until changed.
 - `drag`: long-presses `target` and drops it on `to`.
 - `type`: `text` into the focused field, or into `target`. `key`: `text` is `Enter`, `Escape`, `Tab` or `Backspace`.
 - `clock`: `text` is the local time to pretend it is, like `2026-12-28T08:00`. It holds across reloads and keeps ticking. Follow it with `leave` or `reload`, as the app reads the day on its return to the front.

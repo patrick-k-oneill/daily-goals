@@ -186,6 +186,16 @@ function createActor(page: Browser, onShot: (action: Action) => Promise<void>) {
     async hold(action) {
       await press(page, await middleOf(page, await findElement(page, action)), 900);
     },
+    async hover(action) {
+      const at = await middleOf(page, await findElement(page, action));
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
+    },
+    async scale(action) {
+      const scale = Number(action.text);
+      if (!(scale >= 1 && scale <= 2)) throw new Error('the text scale goes from 1 to 2');
+      await page.send('Page.setFontSizes', { fontSizes: { standard: Math.round(16 * scale) } });
+      await open();
+    },
     async drag(action) {
       const from = await middleOf(page, await findElement(page, action));
       const to = await middleOf(
