@@ -192,20 +192,29 @@ describe('achieved sections', () => {
     ).toBe('rewarded');
   });
 
-  it('achieves a past period without a reward moment', () => {
-    const tapped = tap(
-      {
-        goals: goals({ entries: [entry({ id: 'y', periodKey: YESTERDAY })] }),
-        rewards: NO_REWARDS,
-      },
-      'y',
-      NOW,
-    );
-    expect(sectionStatus(tapped.rewards.settling, tapped.goals.entries, YESTERDAY)).toBe(
-      'settling',
-    );
-    const settled = settleSection(tapped.rewards, tapped.goals.entries, YESTERDAY, TODAY, LATER);
-    expect(settled).toEqual({ rewards: NO_REWARDS, outcome: 'achieved' });
+  it('achieves a past period without a reward moment, even when it settles on time', () => {
+    const LAST_WEEK = '2026-W33';
+    let pad = {
+      goals: goals({
+        entries: [
+          entry({ id: 'y', periodKey: YESTERDAY }),
+          entry({ id: 'w', cadence: 'weekly', periodKey: LAST_WEEK }),
+        ],
+      }),
+      rewards: NO_REWARDS,
+    };
+    pad = tap(pad, 'y', NOW);
+    pad = tap(pad, 'w', NOW);
+    const { entries } = pad.goals;
+    expect(sectionStatus(pad.rewards.settling, entries, YESTERDAY)).toBe('settling');
+    expect(sectionStatus(pad.rewards.settling, entries, LAST_WEEK)).toBe('settling');
+
+    const daily = settleSection(pad.rewards, entries, YESTERDAY, TODAY, after(SETTLE_MS));
+    expect(daily.outcome).toBe('achieved');
+    expect(daily.rewards).toEqual({ settling: { [LAST_WEEK]: NOW }, played: {} });
+
+    const weekly = settleSection(daily.rewards, entries, LAST_WEEK, TODAY, after(SETTLE_MS));
+    expect(weekly).toEqual({ rewards: NO_REWARDS, outcome: 'achieved' });
   });
 
   it('settles and rewards each section on its own', () => {
