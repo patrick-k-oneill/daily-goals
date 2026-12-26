@@ -35,7 +35,15 @@ import {
  * checks-first on one line, stacked rows take two ruled lines — the title,
  * then the checks beneath it.
  */
-export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLayout }) {
+export function GoalRow({
+  entry,
+  layout,
+  onLeavePage,
+}: {
+  entry: GoalEntry;
+  layout: GoalRowLayout;
+  onLeavePage: (announcement: string) => void;
+}) {
   const theme = useTheme();
   const [editing, setEditing] = useState(false);
   const title = useRef<View>(null);
@@ -46,7 +54,7 @@ export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLa
   };
 
   if (editing) {
-    return <GoalRowEditor entry={entry} onDone={closeEditor} />;
+    return <GoalRowEditor entry={entry} onDone={closeEditor} onLeavePage={onLeavePage} />;
   }
 
   if (layout === 'stacked') {
@@ -149,7 +157,15 @@ function TitleButton({
   );
 }
 
-function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void }) {
+function GoalRowEditor({
+  entry,
+  onDone,
+  onLeavePage,
+}: {
+  entry: GoalEntry;
+  onDone: () => void;
+  onLeavePage: (announcement: string) => void;
+}) {
   const today = useToday();
   const updateGoal = useGoalsStore((s) => s.updateGoal);
   const removeGoal = useGoalsStore((s) => s.removeGoal);
@@ -184,12 +200,21 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
         message: stopsGoal
           ? `Remove “${entry.title}” from this page and stop it repeating in future periods?`
           : `Remove “${entry.title}” from this page?`,
-        onConfirm: () => removeGoal(entry.id),
+        onConfirm: () => {
+          removeGoal(entry.id);
+          onLeavePage(`Removed ${entry.title}`);
+        },
       }}
       extraAction={(draft) =>
         canSave &&
         !draft.repeats && (
-          <TextButton label="Save For Later" onPress={() => saveForLater(entry.id, draft)} />
+          <TextButton
+            label="Save For Later"
+            onPress={() => {
+              saveForLater(entry.id, draft);
+              onLeavePage(`${draft.title.trim()} saved for later`);
+            }}
+          />
         )
       }
     />

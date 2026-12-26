@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { ReorderableRow, useReorderable } from '@/components/ui/reorderable';
 import { Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
+import { focusForAccessibility } from '@/lib/accessibility-focus';
+import { announce } from '@/lib/announce';
 import type { DayKey } from '@/lib/dates';
 
 import { entriesForPeriod, periodKeyFor } from '../logic';
@@ -29,6 +31,7 @@ export function GoalList({ cadence, day }: { cadence: Cadence; day: DayKey }) {
   const moveEntry = useGoalsStore((s) => s.moveEntry);
   const [listWidth, setListWidth] = useState(0);
   const textScale = useTextScale();
+  const addLine = useRef<View>(null);
 
   const list = entriesForPeriod(entries, periodKey);
   // Boxes, labels and the title all grow with the text size, so the fit is judged in 100% units.
@@ -40,17 +43,19 @@ export function GoalList({ cadence, day }: { cadence: Cadence; day: DayKey }) {
   });
 
   const measure = (e: LayoutChangeEvent) => setListWidth(e.nativeEvent.layout.width);
+  const leaveForAddLine = (announcement: string) =>
+    void focusForAccessibility(addLine).then(() => announce(announcement));
 
   return (
     <View style={styles.list} onLayout={measure}>
       {list.map((entry, i) => (
         <ReorderableRow key={reorder.keyOf(entry.id)} id={entry.id} reorder={reorder}>
-          <GoalRow entry={entry} layout={layouts[i]} />
+          <GoalRow entry={entry} layout={layouts[i]} onLeavePage={leaveForAddLine} />
         </ReorderableRow>
       ))}
       <SuggestionRows cadence={cadence} periodKey={periodKey} rowWidth={listWidth} />
-      <WaitingGoals cadence={cadence} day={day} />
-      <AddGoalRow key={periodKey} cadence={cadence} periodKey={periodKey} />
+      <WaitingGoals cadence={cadence} day={day} onLeavePage={leaveForAddLine} />
+      <AddGoalRow key={periodKey} ref={addLine} cadence={cadence} periodKey={periodKey} />
     </View>
   );
 }
