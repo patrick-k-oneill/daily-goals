@@ -54,6 +54,7 @@ export function CheckBox({
     <View style={styles.wrap}>
       {label ? (
         <ThemedText
+          aria-hidden
           type="small"
           themeColor="textSecondary"
           style={scaleTextStyle(styles.label, scale)}>
