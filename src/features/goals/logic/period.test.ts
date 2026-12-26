@@ -9,6 +9,8 @@ import {
   materializeToday,
   periodKeyFor,
   seedGoals,
+  waitingGoalLabel,
+  waitingGoals,
 } from '.';
 import { entry, goals, NOW, template, titlesOn, TODAY } from './test-fixtures';
 
@@ -206,5 +208,63 @@ describe('identity across devices', () => {
     // A tombstone alone (the template still active, as after a merge) keeps the line off.
     state = { ...state, entries: [], tombstones: { [lineId]: NOW } };
     expect(materializeToday(state, TODAY)).toBe(state);
+  });
+});
+
+describe('waitingGoals', () => {
+  it('lists a daily template with no line yet that skips today, with the next day it repeats on', () => {
+    const state = goals({
+      templates: [
+        template({ id: 'gym', title: 'Gym', weekdays: [1, 3], sortOrder: 2 }),
+        template({ id: 'sat', title: 'Long run', weekdays: [6], sortOrder: 1 }),
+      ],
+    });
+    expect(waitingGoals(state, TODAY)).toEqual([
+      { templateId: 'sat', title: 'Long run', startsOn: '2026-08-22' },
+      { templateId: 'gym', title: 'Gym', startsOn: '2026-08-24' },
+    ]);
+  });
+
+  it('leaves out a template that repeats today, one with a line on any page, a retired one, and other cadences', () => {
+    const state = goals({
+      templates: [
+        template({ id: 'today', weekdays: [5] }),
+        template({ id: 'everyDay' }),
+        template({ id: 'written', weekdays: [1] }),
+        template({ id: 'off', weekdays: [1], retiredAt: NOW }),
+        template({ id: 'wk', cadence: 'weekly', weekdays: [1] }),
+        template({ id: 'yr', cadence: 'annual' }),
+      ],
+      entries: [entry({ templateId: 'written', periodKey: '2026-08-17' })],
+    });
+    expect(waitingGoals(state, TODAY)).toEqual([]);
+  });
+
+  it('lets a goal added on a day it skips wait, then writes its line on its first day', () => {
+    const added = addGoal(
+      goals(),
+      {
+        cadence: 'daily',
+        periodKey: TODAY,
+        title: 'Gym',
+        targetCount: 1,
+        repeats: true,
+        weekdays: [1, 3],
+      },
+      NOW,
+    );
+    expect(waitingGoals(added, TODAY).map((w) => w.title)).toEqual(['Gym']);
+
+    const monday = materializeToday(added, '2026-08-24');
+    expect(waitingGoals(monday, '2026-08-24')).toEqual([]);
+    expect(titlesOn(monday, '2026-08-24')).toEqual(['Gym']);
+  });
+});
+
+describe('waitingGoalLabel', () => {
+  it('names the goal and the day it starts', () => {
+    expect(waitingGoalLabel({ templateId: 'gym', title: 'Gym', startsOn: '2026-08-24' })).toBe(
+      'Gym · starts Mon 8/24',
+    );
   });
 });
