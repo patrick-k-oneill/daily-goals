@@ -49,11 +49,13 @@ describe('mergeGoals', () => {
     const onPhone = addGoal(
       phone,
       { cadence: 'daily', periodKey: TODAY, title: 'Phone', targetCount: 1, repeats: false },
+      TODAY,
       NOW,
     );
     const onIpad = addGoal(
       ipad,
       { cadence: 'daily', periodKey: TODAY, title: 'iPad', targetCount: 1, repeats: false },
+      TODAY,
       LATER,
     );
     expect(titlesOn(mergeGoals(onPhone, onIpad), TODAY).sort()).toEqual([

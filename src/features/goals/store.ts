@@ -53,7 +53,7 @@ export const useGoalsStore = create<GoalsState>()(
       ...logic.materializeToday(logic.seedGoals(), todayKey()),
 
       materializeToday: (today) => set((goals) => logic.materializeToday(goals, today)),
-      addGoal: (input) => set((goals) => logic.addGoal(goals, input, nowStamp())),
+      addGoal: (input) => set((goals) => logic.addGoal(goals, input, todayKey(), nowStamp())),
       cycleCheck: (entryId, checkIndex) => {
         set((goals) => logic.cycleCheck(goals, entryId, checkIndex, nowStamp()));
         useRewardsStore.getState().settleAfterTap(get().entries, entryId);

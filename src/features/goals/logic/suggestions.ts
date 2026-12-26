@@ -11,7 +11,7 @@ import type {
   ReminderSuggestion,
   Suggestion,
 } from '../types';
-import { addGoal } from './edit';
+import { writeGoal } from './edit';
 import { carriedEntryId } from './ids';
 import { bySortOrder, isOnPage, periodKeyFor } from './period';
 
@@ -181,7 +181,7 @@ export function acceptSuggestion(
       : isLinked(goals, suggestion.sourceReminderId, periodKey);
   if (isAccepted) return goals;
 
-  const written = addGoal(
+  const written = writeGoal(
     goals,
     { cadence, periodKey, title, targetCount, checkLabels, repeats: false },
     now,

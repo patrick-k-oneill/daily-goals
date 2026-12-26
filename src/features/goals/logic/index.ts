@@ -30,6 +30,7 @@ export { carriedEntryId, materializedEntryId, startedTemplateId } from './ids';
 export { mergeGoals } from './merge';
 export { moveEntry } from './order';
 export {
+  canRepeatOn,
   ensurePeriod,
   entriesForPeriod,
   isOnCurrentPeriod,

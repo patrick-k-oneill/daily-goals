@@ -137,6 +137,11 @@ export function isOnCurrentPeriod(
   return periodKeyFor(entry.cadence, today) === entry.periodKey;
 }
 
+/** Whether a goal added on a period's section can repeat: only from the current period (ADR 0012). */
+export function canRepeatOn(cadence: Cadence, periodKey: string, today: DayKey): boolean {
+  return isOnCurrentPeriod({ cadence, periodKey }, today);
+}
+
 export interface WaitingGoal {
   templateId: string;
   title: string;

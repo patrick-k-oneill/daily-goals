@@ -7,7 +7,13 @@ import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 
-import { BLANK_GOAL_DRAFT, sectionTitle, waitingGoalLabel, waitingGoals } from '../logic';
+import {
+  BLANK_GOAL_DRAFT,
+  canRepeatOn,
+  sectionTitle,
+  waitingGoalLabel,
+  waitingGoals,
+} from '../logic';
 import { useGoalsStore } from '../store';
 import type { Cadence } from '../types';
 
@@ -45,7 +51,7 @@ export function AddGoalRow({
       submitLabel="Add"
       style={styles.form}
       cadence={cadence}
-      canRepeat
+      canRepeat={canRepeatOn(cadence, periodKey, today)}
       onSubmit={(draft) => {
         const waitingBefore = new Set(
           waitingGoals(useGoalsStore.getState(), today).map((goal) => goal.templateId),
