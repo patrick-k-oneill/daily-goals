@@ -107,6 +107,28 @@ describe('suggestions', () => {
       expect(sourcesFor(goals())).toEqual([]);
     });
 
+    it('reaches past a day whose only line was saved for later', () => {
+      const state = goals({
+        entries: [
+          left({ id: 'a', title: 'Mow the lawn', periodKey: '2026-08-19' }),
+          left({ id: 'saved', title: 'Call the bank', isSavedForLater: true }),
+        ],
+      });
+      expect(sourcesFor(state)).toEqual(['saved', 'a']);
+    });
+
+    it('offers the latest unfinished copy once an earlier carried copy is crossed off', () => {
+      const state = goals({
+        entries: [
+          left({ id: 'a', periodKey: '2026-08-18' }),
+          left({ id: 'a>2026-08-19', periodKey: '2026-08-19', carriedFrom: 'a' }),
+          left({ id: 'a>2026-08-20', carriedFrom: 'a>2026-08-19' }),
+        ],
+      });
+      const crossedOff = removeGoal(state, 'a>2026-08-19', TODAY, NOW);
+      expect(sourcesFor(crossedOff)).toEqual(['a>2026-08-20']);
+    });
+
     it("drops a line whose title is already written on today's page, whatever its case", () => {
       const state = goals({
         entries: [
