@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { dayMarkSize } from '@/components/ui/date-picker-layout';
 import { PrimaryButton } from '@/components/ui/form';
 import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
@@ -24,7 +25,6 @@ import {
 
 /** A day cell's height at 100%: a full tap target. It grows with the text size. */
 const DAY_CELL_HEIGHT = MIN_TAP_TARGET;
-const DAY_MARK_SIZE = 34;
 
 export const DATE_PICKER_WIDTH = 304;
 
@@ -39,6 +39,8 @@ interface DatePickerProps {
 export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
   const scale = useTextScale();
   const [month, setMonth] = useState(() => monthStart(selected));
+  const [rowWidth, setRowWidth] = useState<number>();
+  const markSize = dayMarkSize(scale, rowWidth);
   const isLatestMonth = month >= monthStart(today);
 
   const turnMonth = (by: number) => {
@@ -80,26 +82,29 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
         ))}
       </View>
 
-      {monthGrid(month).map((week) => (
-        <View key={week.find(Boolean) ?? 'lead'} style={styles.weekRow}>
-          {week.map((day, i) =>
-            day ? (
-              <DayCell
-                key={day}
-                day={day}
-                isToday={day === today}
-                isSelected={day === selected}
-                isPickable={day <= today}
-                onPress={() => onSelect(day)}
-              />
-            ) : (
-              // Blank grid cell — position is the identity.
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key
-              <View key={i} style={[styles.dayCell, { minHeight: DAY_CELL_HEIGHT * scale }]} />
-            ),
-          )}
-        </View>
-      ))}
+      <View style={styles.weeks} onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
+        {monthGrid(month).map((week) => (
+          <View key={week.find(Boolean) ?? 'lead'} style={styles.weekRow}>
+            {week.map((day, i) =>
+              day ? (
+                <DayCell
+                  key={day}
+                  day={day}
+                  markSize={markSize}
+                  isToday={day === today}
+                  isSelected={day === selected}
+                  isPickable={day <= today}
+                  onPress={() => onSelect(day)}
+                />
+              ) : (
+                // Blank grid cell — position is the identity.
+                // react-doctor-disable-next-line react-doctor/no-array-index-as-key
+                <View key={i} style={[styles.dayCell, { minHeight: DAY_CELL_HEIGHT * scale }]} />
+              ),
+            )}
+          </View>
+        ))}
+      </View>
 
       {selected !== today && <GoToToday onPress={() => onSelect(today)} />}
     </View>
@@ -134,12 +139,14 @@ function GoToToday({ onPress }: { onPress: () => void }) {
 
 function DayCell({
   day,
+  markSize,
   isToday,
   isSelected,
   isPickable,
   onPress,
 }: {
   day: DayKey;
+  markSize: number;
   isToday: boolean;
   isSelected: boolean;
   isPickable: boolean;
@@ -147,7 +154,6 @@ function DayCell({
 }) {
   const theme = useTheme();
   const scale = useTextScale();
-  const markSize = DAY_MARK_SIZE * scale;
 
   return (
     <Tappable
@@ -188,6 +194,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.two,
     paddingBottom: Spacing.one,
+  },
+  weeks: {
+    gap: Spacing.one,
   },
   weekRow: {
     flexDirection: 'row',
