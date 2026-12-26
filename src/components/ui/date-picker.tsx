@@ -171,9 +171,7 @@ function DayCell({
             isSelected && { backgroundColor: theme.backgroundSelected },
             isToday && { borderWidth: Layout.primaryEdgeWidth, borderColor: theme.primaryEdge },
           ]}>
-          <ThemedText
-            type={isToday ? 'smallBold' : 'small'}
-            themeColor={isPickable ? 'text' : 'border'}>
+          <ThemedText type={isToday ? 'smallBold' : 'small'} themeColor="text">
             {parseDayKey(day).getDate()}
           </ThemedText>
         </View>

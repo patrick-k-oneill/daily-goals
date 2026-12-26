@@ -22,7 +22,10 @@ interface WeekdayTogglesProps {
   onChange: (weekdays: readonly number[]) => void;
 }
 
-/** The M T W T F S S row of a repeating daily goal: one checkbox per weekday, ink-filled when on. */
+/**
+ * The M T W T F S S row of a repeating daily goal: one checkbox per weekday,
+ * ink-filled when on. The only day left on is shown dimmed and can't be turned off.
+ */
 export function WeekdayToggles({ value, onChange }: WeekdayTogglesProps) {
   const toggle = (day: number) => {
     selectionTap();

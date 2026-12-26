@@ -55,11 +55,7 @@ export function TextButton({
             type={type}
             themeColor={hovered && isQuiet ? 'text' : themeColor}
             aria-live={isLabelLive ? 'polite' : undefined}
-            style={[
-              shrinks && styles.shrinks,
-              hovered && !isQuiet && styles.underlined,
-              isDisabled && styles.disabled,
-            ]}>
+            style={[shrinks && styles.shrinks, hovered && !isQuiet && styles.underlined]}>
             {label}
           </ThemedText>
         </View>
@@ -69,9 +65,6 @@ export function TextButton({
 }
 
 const styles = StyleSheet.create({
-  disabled: {
-    opacity: 0.4,
-  },
   shrinks: {
     flexShrink: 1,
   },

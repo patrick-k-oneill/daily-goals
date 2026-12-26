@@ -89,5 +89,6 @@ const styles = StyleSheet.create({
   },
   disabled: {
     cursor: 'auto',
+    opacity: 0.4,
   },
 });
