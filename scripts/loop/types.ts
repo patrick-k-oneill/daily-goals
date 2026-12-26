@@ -1,4 +1,6 @@
-export type WorkerRole = 'build' | 'review' | 'scout' | 'order';
+import type { Scheme, SizeName } from './browser.ts';
+
+export type WorkerRole = 'build' | 'test' | 'review' | 'scout' | 'order';
 
 export type GateStep = { name: string; command: string };
 
@@ -12,6 +14,7 @@ export type Config = {
   maxAttempts: number;
   maxGateRepairs: number;
   maxReviewRounds: number;
+  maxTestRuns: number;
   maxFailuresInARow: number;
   maxScoutsPerLens: number;
   maxTicketsPerScout: number;
@@ -51,6 +54,51 @@ export type Usage = { session: UsageWindow | null; weekly: UsageWindow | null };
 
 export type Stage = 'building' | 'splitting' | 'reviewed' | 'published';
 
+export type Action = {
+  do:
+    | 'open'
+    | 'reload'
+    | 'clock'
+    | 'seed'
+    | 'tap'
+    | 'hold'
+    | 'drag'
+    | 'type'
+    | 'key'
+    | 'leave'
+    | 'wait'
+    | 'js'
+    | 'shoot';
+  target?: string;
+  role?: string;
+  nth?: number;
+  to?: string;
+  text?: string;
+  path?: string;
+  size?: SizeName;
+  scheme?: Scheme;
+};
+
+export type Step = { what: string; expect: string; actions: Action[] };
+
+export type StepReport = {
+  failure: string | null;
+  answers: string[];
+  errors: string[];
+  page: string[];
+};
+
+export type Shot = { name: string; caption: string; file: string };
+
+export type TestResult = {
+  what: string;
+  expect: string;
+  verdict: 'pass' | 'fail' | 'blocked';
+  seen: string;
+};
+
+export type Look = { caption: string; before: string | null; after: string };
+
 export type Current = {
   number: number;
   title: string;
@@ -60,6 +108,7 @@ export type Current = {
   prNumber: number | null;
   sha: string;
   body: string;
+  looks?: Look[];
   split: { slices: { title: string; body: string }[]; made: number[] } | null;
 };
 
@@ -92,6 +141,7 @@ export type State = {
   costUsd: number;
   statusCommentId: number | null;
   statusIssue: number | null;
+  handledReplies: string[];
   stopReason: string | null;
 };
 
@@ -100,7 +150,10 @@ export type Ticket = {
   body: string;
   kind: 'bug' | 'refactor' | 'polish' | 'idea';
   needsDevice: boolean;
+  pitch: string;
 };
+
+export type Idea = { number: number; title: string; pitch: string };
 
 export type Finding = { file: string; problem: string; scenario: string };
 

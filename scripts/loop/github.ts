@@ -100,6 +100,13 @@ export function connect(repo: string, keepTrying: KeepTrying = patiently) {
       return api('PATCH', at(`issues/comments/${id}`), { body });
     },
 
+    editIssue(
+      number: number,
+      change: { body?: string; state?: 'closed'; state_reason?: 'not_planned' },
+    ): Promise<unknown> {
+      return api('PATCH', at(`issues/${number}`), change);
+    },
+
     addLabels(number: number, labels: string[]): Promise<unknown> {
       return api('POST', at(`issues/${number}/labels`), { labels });
     },

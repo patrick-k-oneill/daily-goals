@@ -19,14 +19,21 @@ import {
   branchName,
   ciVerdict,
   classifyChange,
+  ideaEntry,
+  ideasBody,
+  isApproval,
+  isTestable,
   decideUsage,
   newTickets,
   nextLens,
   parseControl,
   pickNext,
   queue,
+  readIdeas,
   resumePoint,
+  screenReplies,
   statusReport,
+  testFindings,
   ticketLabels,
   trustedIssue,
 } from './logic.ts';
@@ -46,10 +53,13 @@ import {
   ORDER_SCHEMA,
   REVIEW_SCHEMA,
   SCOUT_SCHEMA,
+  TEST_SCHEMA,
   type BuildOutput,
+  type TestOutput,
 } from './schemas.ts';
 import { smoke } from './smoke.ts';
 import {
+  SCREENS_INTRO,
   buildPrompt,
   findingsPrompt,
   gatePrompt,
@@ -57,10 +67,28 @@ import {
   marked,
   orderPrompt,
   pullBody,
+  replyTicket,
+  reportPrompt,
   reviewPrompt,
   scoutPrompt,
+  screensComment,
+  testPrompt,
 } from './text.ts';
-import type { Config, Control, Finding, Issue, State, Ticket, WorkerRole } from './types.ts';
+import type {
+  Config,
+  Control,
+  Finding,
+  Idea,
+  Issue,
+  Look,
+  Shot,
+  State,
+  Step,
+  TestResult,
+  Ticket,
+  WorkerRole,
+} from './types.ts';
+import { walk } from './walk.ts';
 import { runWorker, type Guard } from './worker.ts';
 
 export type Places = {
@@ -85,6 +113,8 @@ export type DriverOptions = {
 type Answer = { output: unknown; sessionId: string | null };
 type Outcome = 'worked' | 'idle';
 type Built = { built: BuildOutput; sessionId: string | null };
+type Trial = { steps: Step[]; results: TestResult[]; shots: Shot[]; sessionId: string | null };
+type Passed = Built & { trial: Trial | null };
 type GateResult = { isGreen: boolean; output: string };
 
 class TicketFailed extends Error {}
@@ -100,6 +130,8 @@ const SAFE_GIT = {
 const OUT_OF_WORK =
   'Out of work. Change the focus, label an issue `loop`, or answer a question below, and it carries on.';
 
+const SCREENS_BRANCH = 'loop-screens';
+
 const LOST_SESSION = /no conversation found/i;
 const OUTAGE = /overloaded|\b5\d\d\b|network|connect|ECONN|ENOTFOUND|timed out|fetch failed/i;
 
@@ -108,6 +140,7 @@ export function createDriver(options: DriverOptions) {
   const base = config.integrationBranch;
   const remoteBase = `origin/${base}`;
   const baseShots = join(places.shots, 'base');
+  const baseDist = join(places.home, 'base-dist');
   const rules = (name: string) =>
     readFileSync(join(places.scripts, 'prompts', `${name}.md`), 'utf8');
   let controlNumber = 0;
@@ -331,6 +364,12 @@ export function createDriver(options: DriverOptions) {
     return { isGreen: failures.length === 0, output: failures.join('\n\n') };
   }
 
+  function keepAsBase(dist: string): void {
+    if (!existsSync(dist)) return;
+    rmSync(baseDist, { recursive: true, force: true });
+    cpSync(dist, baseDist, { recursive: true });
+  }
+
   async function syncBase(): Promise<void> {
     await remoteGit('fetch', '--prune', 'origin');
     const hasBase = await tryGit(places.repo, 'rev-parse', '--verify', '--quiet', remoteBase);
@@ -363,6 +402,7 @@ export function createDriver(options: DriverOptions) {
       );
       return;
     }
+    keepAsBase(join(places.repo, 'dist'));
     await remoteGit('push', 'origin', `HEAD:refs/heads/${base}`);
     await remoteGit('fetch', 'origin');
     state.notice = null;
@@ -371,7 +411,9 @@ export function createDriver(options: DriverOptions) {
 
   async function checkBase(): Promise<GateResult> {
     await install(places.repo);
-    return gate(places.repo, baseShots);
+    const result = await gate(places.repo, baseShots);
+    if (result.isGreen) keepAsBase(join(places.repo, 'dist'));
+    return result;
   }
 
   async function park(issue: Issue, reason: string): Promise<void> {
@@ -418,7 +460,11 @@ export function createDriver(options: DriverOptions) {
         content: `${await read(remoteBase, path)}\n${await read(commit ?? '', path)}`,
       })),
     );
-    return { isEmpty: paths.length === 0, kind: classifyChange(files, config) };
+    return {
+      isEmpty: paths.length === 0,
+      kind: classifyChange(files, config),
+      isTestable: isTestable(paths),
+    };
   }
 
   async function kindOfChange(tree: string) {
@@ -498,34 +544,82 @@ export function createDriver(options: DriverOptions) {
     await park(issue, built.reason ?? built.summary);
   }
 
+  async function tryOut(
+    issue: Issue,
+    tree: string,
+    built: BuildOutput,
+    earlier: Trial | null,
+  ): Promise<Trial> {
+    enter(`Testing #${issue.number}`);
+    const folder = join(places.shots, `issue-${issue.number}-test`);
+    const diff = `git diff ${remoteBase}...HEAD`;
+    const trial: Trial = {
+      steps: earlier?.steps ?? [],
+      results: [],
+      shots: [],
+      sessionId: earlier?.sessionId ?? null,
+    };
+    try {
+      for (let runs = 0; runs <= config.maxTestRuns; runs += 1) {
+        let prompt = testPrompt(rules('test'), issue, built, diff);
+        if (trial.steps.length > 0) {
+          const walked = await walk(join(tree, 'dist'), folder, trial.steps);
+          trial.shots = walked.shots;
+          const fixed = earlier && runs === 0 ? built : null;
+          prompt = reportPrompt(trial.steps, walked, fixed, runs === config.maxTestRuns);
+        }
+        const answer = await ask('test', tree, prompt, TEST_SCHEMA, trial.sessionId);
+        const output = answer.output as TestOutput;
+        trial.sessionId = answer.sessionId;
+        trial.results = output.results ?? [];
+        if (output.status === 'done') break;
+        trial.steps = output.steps ?? [];
+      }
+    } catch (error) {
+      if (!(error instanceof TicketFailed)) throw error;
+      log(`#${issue.number} could not be tested: ${error.message}`);
+    }
+    const count = (verdict: string) =>
+      trial.results.filter((result) => result.verdict === verdict).length;
+    log(
+      `Tested #${issue.number}: ${count('pass')} passed, ${count('fail')} failed, ${count('blocked')} blocked`,
+    );
+    return trial;
+  }
+
   async function passReview(
     issue: Issue,
     tree: string,
     shots: string,
     first: Built,
-  ): Promise<Built | null> {
+  ): Promise<Passed | null> {
     let { built, sessionId } = first;
+    let trial: Trial | null = null;
     let findings: Finding[] = [];
     for (let round = 0; ; round += 1) {
+      const { kind, isTestable: canTry } = await kindOfChange(tree);
+      if (config.smoke && canTry) trial = await tryOut(issue, tree, built, trial);
       enter(`Reviewing #${issue.number}`);
-      const { kind } = await kindOfChange(tree);
       const pair = kind === 'screen' && config.smoke ? { before: baseShots, after: shots } : null;
       const diff = `git diff ${remoteBase}...HEAD`;
       const review = await ask(
         'review',
         tree,
-        reviewPrompt(rules('review'), issue, built, diff, pair, findings),
+        reviewPrompt(rules('review'), issue, built, diff, pair, trial, findings),
         REVIEW_SCHEMA,
       );
       await git(tree, 'reset', '--hard', 'HEAD');
       await git(tree, 'clean', '-fdq');
-      findings = (review.output as { findings: Finding[] }).findings;
-      if (findings.length === 0) return { built, sessionId };
+      findings = [
+        ...testFindings(trial?.results ?? []),
+        ...(review.output as { findings: Finding[] }).findings,
+      ];
+      if (findings.length === 0) return { built, sessionId, trial };
       const summary = findings.map((item) => `${item.file}: ${item.problem}`).join('; ');
       if (round === config.maxReviewRounds) {
-        throw new TicketFailed(`The reviewer still objects: ${summary}`);
+        throw new TicketFailed(`The test or the review still fails: ${summary}`);
       }
-      enter(`Fixing ${findings.length} review findings on #${issue.number}`);
+      enter(`Fixing ${findings.length} findings on #${issue.number}`);
       const fixed = await greenBuild(
         issue,
         tree,
@@ -541,13 +635,97 @@ export function createDriver(options: DriverOptions) {
     }
   }
 
+  async function pushScreens(files: { path: string; file: string }[], note: string) {
+    const env = {
+      ...process.env,
+      ...SAFE_GIT,
+      GIT_INDEX_FILE: join(places.home, 'screens-index'),
+    };
+    const plumb = (...args: string[]) => mustRun('git', args, { cwd: places.repo, env });
+    rmSync(env.GIT_INDEX_FILE, { force: true });
+    await remoteGit('fetch', 'origin');
+    const branch = `origin/${SCREENS_BRANCH}`;
+    const parent = await tryGit(places.repo, 'rev-parse', '--verify', '--quiet', branch);
+    const last = parent.code === 0 ? parent.stdout.trim() : null;
+    if (last) await plumb('read-tree', last);
+    for (const { path, file } of files) {
+      const blob = await plumb('hash-object', '-w', file);
+      await plumb('update-index', '--add', '--cacheinfo', `100644,${blob},${path}`);
+    }
+    const tree = await plumb('write-tree');
+    const commit = await plumb('commit-tree', tree, ...(last ? ['-p', last] : []), '-m', note);
+    await remoteGit('push', 'origin', `${commit}:refs/heads/${SCREENS_BRANCH}`);
+    return commit;
+  }
+
+  async function makeLooks(issue: Issue, trial: Trial, sha: string): Promise<Look[]> {
+    if (trial.shots.length === 0) return [];
+    try {
+      const folder = join(places.shots, `issue-${issue.number}-before`);
+      const old = existsSync(baseDist) ? (await walk(baseDist, folder, trial.steps)).shots : [];
+      const pairs = trial.shots
+        .map((shot) => ({ shot, before: old.find((item) => item.name === shot.name) ?? null }))
+        .filter(
+          ({ shot, before }) =>
+            before === null || !readFileSync(before.file).equals(readFileSync(shot.file)),
+        );
+      if (pairs.length === 0) return [];
+      const at = (name: string, when: string) =>
+        `issue-${issue.number}/${sha.slice(0, 7)}/${name}-${when}.png`;
+      const commit = await pushScreens(
+        pairs.flatMap(({ shot, before }) => [
+          { path: at(shot.name, 'after'), file: shot.file },
+          ...(before ? [{ path: at(shot.name, 'before'), file: before.file }] : []),
+        ]),
+        `Screenshots for #${issue.number}`,
+      );
+      const url = (path: string) =>
+        `https://raw.githubusercontent.com/${config.repo}/${commit}/${path}`;
+      return pairs.map(({ shot, before }) => ({
+        caption: shot.caption,
+        before: before && url(at(shot.name, 'before')),
+        after: url(at(shot.name, 'after')),
+      }));
+    } catch (error) {
+      log(`The screenshots could not be posted: ${(error as Error).message.slice(0, 200)}`);
+      return [];
+    }
+  }
+
+  async function deskOf(label: string, title: string, body: string): Promise<Issue> {
+    const found = (await github.openIssues()).find((issue) => issue.labels.includes(label));
+    if (found) return found;
+    const { number } = await github.createIssue(title, body, [label]);
+    return {
+      number,
+      title,
+      body,
+      state: 'OPEN',
+      author: config.owner,
+      editor: null,
+      labels: [label],
+      comments: [],
+    };
+  }
+
+  async function showScreens(issue: Issue, pull: number, looks: Look[]): Promise<void> {
+    if (looks.length === 0) return;
+    try {
+      const desk = await deskOf(LABEL.screens, 'Screens to review', SCREENS_INTRO);
+      await github.comment(desk.number, screensComment(issue, pull, looks));
+    } catch (error) {
+      if (!(error instanceof InfraError)) throw error;
+      log(`The screens could not be shown: ${error.message.slice(0, 200)}`);
+    }
+  }
+
   async function landInTree(
     issue: Issue,
     tree: string,
     shots: string,
     answer: Answer,
     message?: string,
-  ): Promise<Built | null> {
+  ): Promise<Passed | null> {
     const first = await greenBuild(issue, tree, shots, answer);
     if (first.built.status !== 'built') {
       await settle(issue, first.built);
@@ -559,8 +737,10 @@ export function createDriver(options: DriverOptions) {
     const sha = await git(tree, 'rev-parse', 'HEAD');
     const { kind } = await inspect(tree, sha);
     const isDevice = kind === 'device' || issue.labels.includes(LABEL.device);
-    const body = pullBody(issue, passed.built, isDevice, sha);
-    state.current = { ...state.current!, stage: 'reviewed', isDevice, sha, body };
+    const looks = passed.trial ? await makeLooks(issue, passed.trial, sha) : [];
+    const results = passed.trial?.results ?? null;
+    const body = pullBody(issue, passed.built, results, looks, isDevice, sha);
+    state.current = { ...state.current!, stage: 'reviewed', isDevice, sha, body, looks };
     save();
     return passed;
   }
@@ -722,7 +902,7 @@ export function createDriver(options: DriverOptions) {
       else await mergePull(issue, number, sha);
     }
     await github.addLabels(issue.number, [LABEL.done]);
-    const { isDevice, branch } = state.current!;
+    const { isDevice, branch, looks = [] } = state.current!;
     state.finished.push({
       number: issue.number,
       title: issue.title,
@@ -734,12 +914,14 @@ export function createDriver(options: DriverOptions) {
     state.failuresInARow = 0;
     save();
     log(`Finished #${issue.number} with PR #${number}`);
+    await showScreens(issue, number, looks);
     if (isDevice) return;
     const shots = join(places.shots, `issue-${issue.number}`);
     if (existsSync(shots)) {
       rmSync(baseShots, { recursive: true, force: true });
       cpSync(shots, baseShots, { recursive: true });
     }
+    keepAsBase(join(tree, 'dist'));
     await tryGit(places.repo, 'push', 'origin', '--delete', branch);
     delete state.pushed[branch];
     save();
@@ -853,17 +1035,68 @@ export function createDriver(options: DriverOptions) {
     const answer = await askOrSkip('scout', prompt, SCOUT_SCHEMA);
     const found = (answer?.output as { tickets: Ticket[] } | undefined)?.tickets ?? [];
     const tickets = newTickets(found, titles, limit);
+    const ideas: Idea[] = [];
     for (const ticket of tickets) {
       const body = `${ticket.body}\n\nFound by the loop's ${lens} scout.`;
-      const created = await github.createIssue(ticket.title, body, ticketLabels(ticket));
+      const labels = ticketLabels(ticket);
+      const created = await github.createIssue(ticket.title, body, labels);
+      if (!labels.includes(LABEL.queue)) ideas.push({ ...ticket, number: created.number });
       state.filed.push({ number: created.number, title: ticket.title, lens });
       save();
     }
+    await offerIdeas(ideas);
     const runs = (state.scouts[lens]?.runs ?? 0) + 1;
     state.scouts[lens] = { runs, isDry: tickets.length === 0 };
     save();
     log(`The ${lens} scout filed ${tickets.length} tickets`);
     return 'worked';
+  }
+
+  async function offerIdeas(ideas: Idea[]): Promise<void> {
+    if (ideas.length === 0) return;
+    const desk = await deskOf(LABEL.ideas, 'Ideas: yes or no', ideasBody([]));
+    const kept = readIdeas(desk.body).map((entry) => entry.text);
+    await github.editIssue(desk.number, {
+      body: ideasBody([...kept, ...ideas.map((idea) => ideaEntry(idea))]),
+    });
+  }
+
+  async function takeIdeaAnswers(issues: Issue[]): Promise<boolean> {
+    const desk = issues.find((issue) => issue.labels.includes(LABEL.ideas));
+    if (!desk) return false;
+    const entries = readIdeas(desk.body);
+    const waiting = new Set(issues.map((issue) => issue.number));
+    for (const { number, answer } of entries) {
+      if (answer === null || !waiting.delete(number)) continue;
+      log(`#${number} got a ${answer}`);
+      if (answer === 'yes') {
+        await github.addLabels(number, ['ready-for-agent', LABEL.queue]);
+        await github.removeLabel(number, LABEL.triage);
+      } else {
+        await github.editIssue(number, { state: 'closed', state_reason: 'not_planned' });
+      }
+    }
+    const left = entries.filter((entry) => waiting.has(entry.number));
+    if (left.length === entries.length) return false;
+    await github.editIssue(desk.number, { body: ideasBody(left.map((entry) => entry.text)) });
+    return true;
+  }
+
+  async function takeScreenReplies(issues: Issue[]): Promise<boolean> {
+    const desk = issues.find((issue) => issue.labels.includes(LABEL.screens));
+    if (!desk) return false;
+    const replies = screenReplies(desk, state.handledReplies);
+    for (const reply of replies) {
+      if (!isApproval(reply.text)) {
+        const { title, body } = replyTicket(desk, reply);
+        const labels = ['ready-for-agent', LABEL.queue];
+        const { number } = await github.createIssue(title, body, labels);
+        await github.comment(desk.number, marked(`Queued as #${number}.`));
+      }
+      state.handledReplies.push(reply.at);
+      save();
+    }
+    return replies.length > 0;
   }
 
   async function takeBackAnswered(issues: Issue[]): Promise<void> {
@@ -889,6 +1122,9 @@ export function createDriver(options: DriverOptions) {
     }
     await takeBackAnswered(issues);
     await noteLandedDevicePulls();
+    const hasIdeaAnswers = await takeIdeaAnswers(issues);
+    const hasReplies = await takeScreenReplies(issues);
+    if (hasIdeaAnswers || hasReplies) return 'worked';
     const current = issues.find((issue) => issue.number === state.current?.number);
     const resume = {
       split: () => split(current!),

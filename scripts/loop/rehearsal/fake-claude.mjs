@@ -20,7 +20,7 @@ const seen = existsSync(store) ? JSON.parse(readFileSync(store, 'utf8')) : {};
 appendFileSync(`${store}.prompts`, `${JSON.stringify(prompt)}\n`);
 
 const schema = args[args.indexOf('--json-schema') + 1];
-const role = ['findings', 'tickets', 'hold', 'commitMessage'].find((key) =>
+const role = ['verdict', 'findings', 'tickets', 'hold', 'commitMessage'].find((key) =>
   schema.includes(`"${key}"`),
 );
 const resumed = args.includes('--resume') ? args[args.indexOf('--resume') + 1] : null;
@@ -95,6 +95,7 @@ if (role === 'tickets') {
     title,
     kind,
     needsDevice,
+    pitch: `${title}, in short.`,
     body: 'SCENARIO: clean-scouted',
   });
   answer({
@@ -102,14 +103,30 @@ if (role === 'tickets') {
       ticket('Scouted fix for the footer', 'bug'),
       ticket('Clean ticket goes straight through', 'bug'),
       ticket('A brand new idea', 'idea'),
+      ticket('Something nobody wants', 'idea'),
     ],
   });
+}
+if (role === 'verdict') {
+  const look = { do: 'shoot', text: 'The label' };
+  const step = (actions) => ({ what: 'Read the label', expect: 'It says Right', actions });
+  const verdict = (name) => ({ what: 'Read the label', expect: 'It says Right', verdict: name });
+  if (!prompt.includes('<report>'))
+    answer({ status: 'run', steps: [step([{ do: 'tap', target: 'No such button' }, look])] });
+  if (prompt.includes('could not run')) answer({ status: 'run', steps: [step([look])] });
+  if (prompt.includes('Label: Right'))
+    answer({ status: 'done', results: [{ ...verdict('pass'), seen: 'Label: Right' }] });
+  answer({ status: 'done', results: [{ ...verdict('fail'), seen: 'It says something else' }] });
 }
 if (role === 'findings') {
   const isFirst = scenario === 'review-finding' && count === 1;
   answer({ findings: isFirst ? [{ file: 'a', problem: 'wrong', scenario: 'tap it' }] : [] });
 }
 
+if (scenario === 'label') {
+  write('src/label.tsx', count === 1 ? 'Wrong' : 'Right');
+  built();
+}
 if (scenario === 'gate-red-once') {
   if (count === 1) write('BROKEN');
   else rmSync('BROKEN');

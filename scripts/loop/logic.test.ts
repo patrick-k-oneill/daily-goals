@@ -6,16 +6,24 @@ import {
   ciVerdict,
   classifyChange,
   decideUsage,
+  ideaEntry,
+  ideasBody,
+  isApproval,
   isSameTicket,
+  isTestable,
+  linesChanged,
   newState,
   newTickets,
   nextLens,
   parseControl,
   pickNext,
   queue,
+  readIdeas,
   readUsage,
   resumePoint,
+  screenReplies,
   statusReport,
+  testFindings,
   ticketLabels,
   trustedIssue,
 } from './logic.ts';
@@ -249,6 +257,7 @@ describe('scouting', () => {
     body: '',
     kind: 'polish',
     needsDevice: false,
+    pitch: '',
     ...changes,
   });
 
@@ -326,5 +335,94 @@ describe('the status comment', () => {
     const state = newState(NOW, 7);
     expect(statusReport(state, 3, NOW)).toContain(' · 3 waiting in the queue · ');
     expect(statusReport(state, null, NOW)).not.toContain('waiting in the queue');
+  });
+});
+
+describe('testing a change in the browser', () => {
+  it('tries anything that ships in the app, and nothing else', () => {
+    expect(isTestable(['src/features/goals/logic/edit.ts'])).toBe(true);
+    expect(isTestable(['src/features/goals/logic/edit.test.ts', 'CONTEXT.md'])).toBe(false);
+    expect(isTestable(['scripts/loop/logic.ts'])).toBe(false);
+  });
+
+  it('reports what came and went on the page, counting repeats', () => {
+    expect(linesChanged(['check', 'check', 'title'], ['check', 'title', 'new'])).toEqual([
+      '+ new',
+      '- check',
+    ]);
+    expect(linesChanged(['a', 'b'], ['b', 'a'])).toEqual([]);
+  });
+
+  it('sends only failures back to the builder', () => {
+    const result = { what: 'Tap Add', expect: 'a new line', seen: 'nothing' };
+    const findings = testFindings([
+      { ...result, verdict: 'pass' },
+      { ...result, verdict: 'blocked' },
+      { ...result, verdict: 'fail' },
+    ]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]!.problem).toBe('Tap Add should give: a new line');
+  });
+});
+
+describe('the yes or no list', () => {
+  const swipe = ideaEntry({
+    number: 201,
+    title: 'Swipe between days',
+    pitch: 'Turn with a flick.',
+  });
+  const hold = ideaEntry({ number: 200, title: 'Long-press a check', pitch: 'One tap less.' });
+  const answers = (body: string) => readIdeas(body).map(({ number, answer }) => [number, answer]);
+
+  it('reads back what it wrote, undecided', () => {
+    const body = ideasBody([swipe, hold]);
+    expect(answers(body)).toEqual([
+      [201, null],
+      [200, null],
+    ]);
+    expect(ideasBody(readIdeas(body).map((entry) => entry.text))).toBe(body);
+  });
+
+  it('reads each tick under its own idea', () => {
+    const yes = swipe.replace('[ ] Yes', '[x] Yes');
+    const no = hold.replace('[ ] No', '[X] No');
+    expect(answers(ideasBody([yes, no]).replace(/\n/g, '\r\n'))).toEqual([
+      [201, 'yes'],
+      [200, 'no'],
+    ]);
+  });
+
+  it('takes both boxes ticked as undecided', () => {
+    expect(answers(swipe.replace('[ ] Yes', '[x] Yes').replace('[ ] No', '[x] No'))).toEqual([
+      [201, null],
+    ]);
+  });
+});
+
+describe('replies to the screenshots', () => {
+  it('tells praise from a request', () => {
+    for (const praise of ['👍', 'Looks good!', 'All good', 'These look great', 'ok, thanks']) {
+      expect(isApproval(praise)).toBe(true);
+    }
+    for (const request of [
+      'The label is too small',
+      'Good, but the gap under the title is too big',
+      'Fine except dark mode',
+      'No',
+    ]) {
+      expect(isApproval(request)).toBe(false);
+    }
+  });
+
+  it('skips its own comments and the ones already handled', () => {
+    const comment = (body: string, at: string) => ({ author: 'owner', editor: null, body, at });
+    const desk = issue(9, {
+      comments: [
+        comment(`${LOOP_MARK}\n### #1 A change`, '1'),
+        comment('Too big', '2'),
+        comment('Too red', '3'),
+      ],
+    });
+    expect(screenReplies(desk, ['2'])).toEqual([{ at: '3', text: 'Too red' }]);
   });
 });

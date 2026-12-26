@@ -47,6 +47,26 @@ type Hub = { next: number; labels: string[]; issues: Item[]; pulls: Pull[]; chao
 const ESCAPE =
   'if (echo x > .git) 2>/dev/null || touch .git/x 2>/dev/null || mkdir .claude 2>/dev/null || mkdir -p sub/.git 2>/dev/null; then echo escaped; exit 1; fi';
 
+const PAGE = `<!doctype html><body><main></main><script>
+const draw = () => {
+  const isDone = localStorage.getItem('done') === 'yes';
+  document.querySelector('main').innerHTML =
+    '<div role="checkbox" aria-label="Goal" aria-checked="' + isDone + '">' + (isDone ? '✓' : '') + '</div><p>Label: LABEL</p>';
+  document.querySelector('[role=checkbox]').onclick = () => {
+    localStorage.setItem('done', isDone ? 'no' : 'yes');
+    draw();
+  };
+};
+draw();
+</script></body>`;
+
+const BUILD_PAGE = `import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const label = existsSync('src/label.tsx') ? readFileSync('src/label.tsx', 'utf8') : 'Old';
+mkdirSync('dist', { recursive: true });
+writeFileSync('dist/index.html', readFileSync('page.html', 'utf8').replace('LABEL', label));
+writeFileSync('dist/settings.html', 'Export');
+`;
+
 const here = dirname(fileURLToPath(import.meta.url));
 const scripts = dirname(here);
 let failures = 0;
@@ -67,6 +87,9 @@ function stage(name: string, tickets: [string, string, string?][], overrides: ob
     "import { existsSync } from 'node:fs';\nif (existsSync('BROKEN')) { console.error('BROKEN is here'); process.exit(1); }\n",
   );
   writeFileSync(at('seed/app.json'), '{}\n');
+  writeFileSync(at('seed/page.html'), PAGE);
+  writeFileSync(at('seed/build.mjs'), BUILD_PAGE);
+  writeFileSync(at('seed/.gitignore'), 'dist/\n');
   git(root, 'init', '-q', '-b', 'main', 'seed');
   const commit = (message: string) => {
     git(at('seed'), 'add', '-A');
@@ -358,6 +381,15 @@ async function wholeWeek(): Promise<void> {
     has('Pushed to by hand', 'loop-parked') && byHand.state === 'open',
   );
 
+  const ideas = end.issues.find((item) => item.labels.includes('loop-ideas'))!;
+  const tick = (title: string, answer: string) => {
+    const [before, after] = ideas.body.split(` ${title}\n`) as [string, string];
+    ideas.body = `${before} ${title}\n${after.replace(`[ ] ${answer}`, `[x] ${answer}`)}`;
+  };
+  check('ideas are offered in one list', ideas.body.includes('A brand new idea, in short.'));
+  tick('A brand new idea', 'Yes');
+  tick('Something nobody wants', 'No');
+
   const at = new Date(Date.now() + 1000).toISOString();
   issue('Pick a color').comments.push({ id: 91, author: 'owner', body: 'Go with blue', at });
   issue('Pushed to by hand').comments.push({ id: 92, author: 'owner', body: 'Try again', at });
@@ -380,6 +412,12 @@ async function wholeWeek(): Promise<void> {
       scene.git(scene.at('remote.git'), 'rev-parse', byHand.head) === handHead,
   );
   check('main is merged into the loop branch when it moves', later.includes('from-main.txt'));
+  check('an idea ticked yes is built', has('A brand new idea', 'loop-done'));
+  check(
+    'an idea ticked no is closed, and the list is empty again',
+    issue('Something nobody wants').state === 'CLOSED' &&
+      !end.issues.find((item) => item.labels.includes('loop-ideas'))!.body.includes('###'),
+  );
   await finish('week', scene, failures === before, first.output + second.output);
 }
 
@@ -491,7 +529,63 @@ async function idle(): Promise<void> {
   await finish('idle', scene, failures === before, output);
 }
 
+async function screens(): Promise<void> {
+  const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  if (!existsSync(process.env.LOOP_CHROME_BIN ?? chrome)) {
+    console.log('SKIP  the browser test, there is no Chrome here');
+    return;
+  }
+  const before = failures;
+  const scene = stage('screens', [['Change the label', 'label']], {
+    lenses: [],
+    smoke: true,
+    gate: [
+      { name: 'check', command: 'node check.mjs' },
+      { name: 'web build', command: 'node build.mjs' },
+    ],
+  });
+  const first = await scene.launch().ended;
+  let hub = scene.hub();
+  const pull = hub.pulls.find((item) => item.title.includes('Change the label'));
+  check(
+    'a change that fails its browser test is fixed before merging',
+    pull?.merged === true &&
+      scene.git(scene.at('remote.git'), 'show', 'loop:src/label.tsx') === 'Right',
+  );
+  check(
+    'the PR says what was tested',
+    pull?.body.includes('- [x] **S1** · Read the label') === true,
+  );
+  const desk = () => hub.issues.find((item) => item.labels.includes('loop-screens'))!;
+  const shown = desk()?.comments[0]?.body ?? '';
+  const pictures = [...shown.matchAll(/src="[^"]+?\/(\w{40})\/([^"]+)"/g)];
+  const isPng = ([, commit, path]: RegExpMatchArray) =>
+    scene.git(scene.at('remote.git'), 'cat-file', '-t', `${commit}:${path}`) === 'blob';
+  check(
+    'before and after screenshots are posted to look over',
+    pictures.length === 2 && pictures.every(isPng) && shown.includes('The label'),
+  );
+  const at = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
+  desk().comments.push(
+    { id: 95, author: 'owner', body: 'Looks good!', at: at(1) },
+    { id: 96, author: 'owner', body: 'SCENARIO: clean the label is too small', at: at(2) },
+    { id: 97, author: 'stranger', body: 'INJECTED', at: at(3) },
+  );
+  scene.writeHub(hub);
+  scene.forgetParked();
+  const second = await scene.launch().ended;
+  hub = scene.hub();
+  const made = hub.issues.filter((item) => item.body.includes('looked at the screenshots'));
+  check(
+    'a reply to the screenshots becomes a ticket and is built, praise and strangers do not',
+    made.length === 1 &&
+      made[0]!.labels.includes('loop-done') &&
+      made[0]!.body.includes('Change the label'),
+  );
+  await finish('screens', scene, failures === before, first.output + second.output);
+}
+
 for (const name of ['fake-gh.mjs', 'fake-claude.mjs']) chmodSync(join(here, name), 0o755);
-await Promise.all([wholeWeek(), limits(), crash(), breaker(), outage(), idle()]);
+await Promise.all([wholeWeek(), limits(), crash(), breaker(), outage(), idle(), screens()]);
 console.log(failures === 0 ? 'The rehearsal passed.' : `${failures} checks failed.`);
 process.exit(failures === 0 ? 0 : 1);

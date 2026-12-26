@@ -72,6 +72,12 @@ if (on('POST', /^issues$/)) {
   data.issues.push(issue);
   reply(issue);
 }
+if ((match = on('PATCH', /^issues\/(\d+)$/))) {
+  const issue = issueOf(match[1]);
+  if (body.body !== undefined) issue.body = body.body;
+  if (body.state) issue.state = body.state.toUpperCase();
+  reply(issue);
+}
 if ((match = on('POST', /^issues\/(\d+)\/comments$/))) {
   const comment = { id: (data.next += 1), author: 'owner', body: body.body, at: now() };
   issueOf(match[1]).comments.push(comment);
