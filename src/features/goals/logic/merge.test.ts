@@ -598,6 +598,33 @@ describe("a check count's own stamp", () => {
     expect(mergeGoals(merged, tapped)).toEqual(merged);
   });
 
+  it("fits a renamed template's labels to the count the other copy set since", () => {
+    const renamed = template({
+      title: 'Renamed',
+      targetCount: 3,
+      checkLabels: ['a', 'b', 'c'],
+      countAt: '2026-08-21T08:00:00.000Z',
+      updatedAt: LATER,
+    });
+    const lowered = template({
+      targetCount: 2,
+      checkLabels: ['a', 'b'],
+      countAt: NOW,
+      updatedAt: NOW,
+    });
+
+    for (const merged of [
+      mergeGoals(goals({ templates: [renamed] }), goals({ templates: [lowered] })),
+      mergeGoals(goals({ templates: [lowered] }), goals({ templates: [renamed] })),
+    ]) {
+      expect(merged.templates[0]).toMatchObject({
+        title: 'Renamed',
+        targetCount: 2,
+        checkLabels: ['a', 'b'],
+      });
+    }
+  });
+
   it("leaves the later write's own count where neither copy set one since", () => {
     const [phone, ipad] = [written(), written()];
     const merged = mergeGoals(cycleCheck(phone, TODAY_LINE, 0, NOW), ipad);
