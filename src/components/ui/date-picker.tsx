@@ -157,10 +157,9 @@ function DayCell({
 
   return (
     <Tappable
-      disabled={!isPickable}
+      isDisabled={!isPickable}
       accessibilityLabel={`${formatDayLong(day)}${isToday ? ', today' : ''}`}
       aria-selected={isSelected}
-      aria-disabled={!isPickable}
       onPress={onPress}
       style={[styles.dayCell, { minHeight: DAY_CELL_HEIGHT * scale }]}>
       {({ hovered }) => (

@@ -46,28 +46,24 @@ export function TextButton({
     <Tappable
       ref={ref}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: isDisabled }}
-      disabled={isDisabled}
+      isDisabled={isDisabled}
       onPress={onPress}
       style={[shrinks && styles.shrinks, style, inset]}>
-      {({ hovered }) => {
-        const isHovered = hovered && !isDisabled;
-        return (
-          <View ref={textRef} onLayout={onContentLayout} style={shrinks && styles.shrinks}>
-            <ThemedText
-              type={type}
-              themeColor={isHovered && isQuiet ? 'text' : themeColor}
-              aria-live={isLabelLive ? 'polite' : undefined}
-              style={[
-                shrinks && styles.shrinks,
-                isHovered && !isQuiet && styles.underlined,
-                isDisabled && styles.disabled,
-              ]}>
-              {label}
-            </ThemedText>
-          </View>
-        );
-      }}
+      {({ hovered }) => (
+        <View ref={textRef} onLayout={onContentLayout} style={shrinks && styles.shrinks}>
+          <ThemedText
+            type={type}
+            themeColor={hovered && isQuiet ? 'text' : themeColor}
+            aria-live={isLabelLive ? 'polite' : undefined}
+            style={[
+              shrinks && styles.shrinks,
+              hovered && !isQuiet && styles.underlined,
+              isDisabled && styles.disabled,
+            ]}>
+            {label}
+          </ThemedText>
+        </View>
+      )}
     </Tappable>
   );
 }

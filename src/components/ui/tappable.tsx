@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   type PressableProps,
@@ -15,26 +16,44 @@ export interface TapState {
   pressed: boolean;
 }
 
-type TappableProps = Omit<PressableProps, 'children' | 'style' | 'onHoverIn' | 'onHoverOut'> & {
+type TappableProps = Omit<
+  PressableProps,
+  | 'children'
+  | 'style'
+  | 'onHoverIn'
+  | 'onHoverOut'
+  | 'disabled'
+  | 'accessibilityState'
+  | 'aria-disabled'
+> & {
   style?: StyleProp<ViewStyle> | ((state: TapState) => StyleProp<ViewStyle>);
   children?: ReactNode | ((state: TapState) => ReactNode);
+  isDisabled?: boolean;
   ref?: Ref<View>;
 };
 
-export function Tappable({ style, children, ...props }: TappableProps) {
+export function Tappable({ style, children, isDisabled = false, ...props }: TappableProps) {
   const { hovered, hoverProps } = useHover();
+  const tapState = (pressed: boolean): TapState => ({
+    hovered: hovered && !isDisabled,
+    pressed: pressed && !isDisabled,
+  });
   return (
     <Pressable
       accessibilityRole="button"
+      {...Platform.select({ web: { tabIndex: 0 as const }, default: {} })}
       {...props}
       {...hoverProps}
-      style={({ pressed }) => [
-        pressed && styles.pressed,
-        typeof style === 'function' ? style({ hovered, pressed }) : style,
-      ]}>
-      {({ pressed }) =>
-        typeof children === 'function' ? children({ hovered, pressed }) : children
-      }
+      disabled={isDisabled}
+      aria-disabled={isDisabled}
+      style={({ pressed }) => {
+        const state = tapState(pressed);
+        return [
+          state.pressed && styles.pressed,
+          typeof style === 'function' ? style(state) : style,
+        ];
+      }}>
+      {({ pressed }) => (typeof children === 'function' ? children(tapState(pressed)) : children)}
     </Pressable>
   );
 }
