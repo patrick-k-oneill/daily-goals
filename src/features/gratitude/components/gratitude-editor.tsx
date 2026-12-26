@@ -1,10 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ListTextInput } from '@/components/ui/list-text-input';
-import { streakHeadingLabel, streakLabel } from '@/components/ui/streak';
-import { StreakLine } from '@/components/ui/streak-line';
+import { streakLabel } from '@/components/ui/streak';
+import { StreakHeading } from '@/components/ui/streak-heading';
 import { Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTextType } from '@/hooks/use-text-type';
@@ -44,16 +44,7 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
 
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
-      <View>
-        {streak && <StreakLine label={streak} />}
-        <ThemedText
-          type="hand"
-          role="heading"
-          aria-level={2}
-          accessibilityLabel={streakHeadingLabel(GRATITUDE_HEADING, streak)}>
-          {GRATITUDE_HEADING}
-        </ThemedText>
-      </View>
+      <StreakHeading title={GRATITUDE_HEADING} streak={streak} align="start" />
 
       <ThemedText type="small" themeColor="textSecondary">
         Reflecting on {formatDayLong(reflectionDate)}
