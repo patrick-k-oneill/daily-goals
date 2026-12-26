@@ -150,7 +150,7 @@ function SuggestionRow({
         <SuggestionAction
           label="+"
           themeColor="text"
-          accessibilityLabel="Add this goal"
+          accessibilityLabel={`Add ${suggestion.title}`}
           onPress={() => {
             selectionTap();
             acceptSuggestion(suggestion, periodKey);
@@ -160,13 +160,13 @@ function SuggestionRow({
           label="Later"
           type="small"
           themeColor="textSecondary"
-          accessibilityLabel="Suggest this goal later"
+          accessibilityLabel={`Suggest ${suggestion.title} later`}
           onPress={() => putOffSuggestion(sourceId, periodKey)}
         />
         <SuggestionAction
           label="×"
           themeColor="textSecondary"
-          accessibilityLabel="Decline this suggestion"
+          accessibilityLabel={`Decline ${suggestion.title}`}
           onPress={() => {
             holdDecline(sourceId);
             void focusForAccessibility(undo).then(() =>

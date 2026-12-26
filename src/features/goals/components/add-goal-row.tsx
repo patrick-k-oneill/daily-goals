@@ -7,7 +7,7 @@ import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 
-import { BLANK_GOAL_DRAFT, waitingGoalLabel, waitingGoals } from '../logic';
+import { BLANK_GOAL_DRAFT, sectionTitle, waitingGoalLabel, waitingGoals } from '../logic';
 import { useGoalsStore } from '../store';
 import type { Cadence } from '../types';
 
@@ -29,7 +29,12 @@ export function AddGoalRow({
 
   if (!isOpen) {
     return (
-      <LineButton ref={lineRef} label="+ Add goal" accessibilityLabel="Add a goal" onPress={open} />
+      <LineButton
+        ref={lineRef}
+        label="+ Add goal"
+        accessibilityLabel={`Add a goal to ${sectionTitle(cadence, 'open')}`}
+        onPress={open}
+      />
     );
   }
 
