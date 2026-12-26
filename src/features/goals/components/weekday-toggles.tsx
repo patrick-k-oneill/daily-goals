@@ -4,10 +4,10 @@ import { ThemedText } from '@/components/themed-text';
 import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
 import { Layout, Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { WEEKDAYS } from '@/lib/dates';
 import { selectionTap } from '@/lib/haptics';
+import { useTextScale } from '@/lib/text-size-store';
 
 /** The toggle's diameter at 100%; it grows with the text size. */
 const TOGGLE_SIZE = 30;

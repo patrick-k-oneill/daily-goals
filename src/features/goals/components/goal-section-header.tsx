@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { Easing, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { SectionHeader } from '@/components/ui/section-header';
-import { useTextScale } from '@/features/text-size/store';
 import { announce } from '@/lib/announce';
 import { nowStamp } from '@/lib/clock';
 import type { DayKey } from '@/lib/dates';
 import { successBuzz } from '@/lib/haptics';
+import { useTextScale } from '@/lib/text-size-store';
 
 import {
   goalStreak,

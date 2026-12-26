@@ -5,8 +5,8 @@ import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-r
 import { ThemedText } from '@/components/themed-text';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { Spacing, type ThemeColor } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
+import { useTextScale } from '@/lib/text-size-store';
 
 const ROW_HEIGHT = 52;
 const MIN_LABEL_WIDTH = 160;
