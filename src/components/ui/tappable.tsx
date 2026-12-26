@@ -32,7 +32,7 @@ type TappableProps = Omit<
   ref?: Ref<View>;
 };
 
-export function Tappable({ style, children, isDisabled = false, ...props }: TappableProps) {
+export function Tappable({ style, children, isDisabled = false, ref, ...props }: TappableProps) {
   const { hovered, hoverProps } = useHover();
   const tapState = (pressed: boolean): TapState => ({
     hovered: hovered && !isDisabled,
@@ -41,15 +41,25 @@ export function Tappable({ style, children, isDisabled = false, ...props }: Tapp
   return (
     <Pressable
       accessibilityRole="button"
-      {...Platform.select({ web: { tabIndex: 0 as const }, default: {} })}
       {...props}
       {...hoverProps}
-      disabled={isDisabled}
-      aria-disabled={isDisabled}
+      {...(isWeb
+        ? isDisabled && ignoredPresses
+        : { disabled: isDisabled, 'aria-disabled': isDisabled })}
+      ref={
+        isWeb
+          ? (node: View | null) => {
+              markDisabled(node, isDisabled);
+              if (typeof ref === 'function') return ref(node);
+              if (ref) ref.current = node;
+            }
+          : ref
+      }
       style={({ pressed }) => {
         const state = tapState(pressed);
         return [
           state.pressed && styles.pressed,
+          isDisabled && styles.disabled,
           typeof style === 'function' ? style(state) : style,
         ];
       }}>
@@ -58,8 +68,26 @@ export function Tappable({ style, children, isDisabled = false, ...props }: Tapp
   );
 }
 
+const isWeb = Platform.OS === 'web';
+
+const ignoredPresses = {
+  onPress: undefined,
+  onPressIn: undefined,
+  onPressOut: undefined,
+  onLongPress: undefined,
+};
+
+function markDisabled(node: View | null, isDisabled: boolean) {
+  const element = node as unknown as HTMLElement | null;
+  if (isDisabled) element?.setAttribute('aria-disabled', 'true');
+  else element?.removeAttribute('aria-disabled');
+}
+
 const styles = StyleSheet.create({
   pressed: {
     opacity: 0.6,
+  },
+  disabled: {
+    cursor: 'auto',
   },
 });
