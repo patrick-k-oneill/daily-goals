@@ -1,39 +1,20 @@
-import { Alert, Linking } from 'react-native';
-
-import { SettingsGroup, SettingsRow } from '@/components/ui/settings-list';
-import { ToggleSwitch } from '@/components/ui/toggle-switch';
+import { SettingsGroup, SettingsSwitchRow } from '@/components/ui/settings-list';
+import { explainRefusal, type RefusalWords } from '@/lib/explain-refusal';
 
 import { hasReminders } from '../reminders';
-import {
-  disableReminders,
-  enableReminders,
-  useRemindersStore,
-  type EnableOutcome,
-} from '../reminders-store';
+import { disableReminders, enableReminders, useRemindersStore } from '../reminders-store';
 
-const SWITCH_LABEL = 'Suggest iOS Reminders due Today';
-
-/** What to say when turning the switch on was refused. */
-function explain(outcome: EnableOutcome) {
-  switch (outcome) {
-    case 'on':
-      return;
-    case 'denied':
-      return Alert.alert(
-        'Reminders access is off',
-        'Allow Daily Goals to read Reminders in Settings, then turn this on again.',
-        [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Open Settings', onPress: () => void Linking.openSettings() },
-        ],
-      );
-    case 'unavailable':
-      return Alert.alert(
-        'Reminders can’t be read',
-        'This build of Daily Goals has no access to Reminders. Update the app, then turn this on again.',
-      );
-  }
-}
+const REFUSAL: RefusalWords = {
+  denied: {
+    title: 'Reminders access is off',
+    message: 'Allow Daily Goals to read Reminders in Settings, then turn this on again.',
+  },
+  unavailable: {
+    title: 'Reminders can’t be read',
+    message:
+      'This build of Daily Goals has no access to Reminders. Update the app, then turn this on again.',
+  },
+};
 
 /**
  * The switch that lets due reminders suggest goals on today's
@@ -44,19 +25,17 @@ export function RemindersSetting() {
   if (!hasReminders) return null;
 
   const toggle = async (isOn: boolean) => {
-    if (isOn) explain(await enableReminders());
+    if (isOn) explainRefusal(await enableReminders(), REFUSAL);
     else disableReminders();
   };
 
   return (
     <SettingsGroup title="Suggestions">
-      <SettingsRow label={SWITCH_LABEL}>
-        <ToggleSwitch
-          value={isEnabled}
-          onValueChange={(isOn) => void toggle(isOn)}
-          accessibilityLabel={SWITCH_LABEL}
-        />
-      </SettingsRow>
+      <SettingsSwitchRow
+        label="Suggest iOS Reminders due Today"
+        value={isEnabled}
+        onValueChange={(isOn) => void toggle(isOn)}
+      />
     </SettingsGroup>
   );
 }
