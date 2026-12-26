@@ -87,6 +87,15 @@ describe('mergeKeyed', () => {
     expect(fromLocal.items[0].text).toBe('banana');
   });
 
+  it('merges two tied copies of the same content to one item equal to both', () => {
+    const local = { id: 'a', text: 'same', updatedAt: T1, label: undefined };
+    const remote = { updatedAt: T1, text: 'same', id: 'a' };
+    const merged = mergeKeyed(keyed([local]), keyed([remote]), by);
+    expect(merged.items).toEqual([local]);
+    expect(merged.items).toEqual([remote]);
+    expect(mergeKeyed(keyed([remote]), keyed([local]), by).items).toEqual([local]);
+  });
+
   it('ranks a legacy item after an untouched one and before any real write or removal', () => {
     const untouched = keyed([note('a', 'untouched', EPOCH)]);
     const legacy = keyed([note('a', 'before stamps', LEGACY), note('b', 'before stamps', LEGACY)]);
