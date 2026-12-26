@@ -5,9 +5,10 @@ import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { confirmAction } from '@/lib/confirm';
 
+import type { GoalDraft } from '../logic';
 import type { Cadence } from '../types';
 
-import { GoalForm, type GoalDraft } from './goal-form';
+import { GoalForm } from './goal-form';
 
 interface GoalRemoval {
   label: string;

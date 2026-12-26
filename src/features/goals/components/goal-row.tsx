@@ -12,7 +12,7 @@ import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 
-import { canSaveForLater, EVERY_WEEKDAY, hasCheckLabels, isRecurring, managesGoal } from '../logic';
+import { hasCheckLabels, lineEditForm } from '../logic';
 import { useGoalsStore } from '../store';
 import type { GoalEntry } from '../types';
 
@@ -156,32 +156,21 @@ function GoalRowEditor({
   const saveForLater = useGoalsStore((s) => s.saveForLater);
   const templates = useGoalsStore((s) => s.templates);
   const entries = useGoalsStore((s) => s.entries);
-  const goals = { templates, entries };
-  const recurring = isRecurring(goals, entry);
-  const managing = managesGoal(goals, entry, today);
-  const stopsGoal = managing && recurring;
-  const template = templates.find((t) => t.id === entry.templateId);
-  const canSave = canSaveForLater(goals, entry, today);
+  const form = lineEditForm({ templates, entries }, entry, today);
 
   return (
     <GoalEditor
-      initial={{
-        title: entry.title,
-        targetCount: entry.checks.length,
-        checkLabels: entry.checkLabels ?? [],
-        weekdays: template?.weekdays ?? [...EVERY_WEEKDAY],
-        repeats: recurring,
-      }}
+      initial={form.draft}
       cadence={entry.cadence}
-      canRepeat={managing}
+      canRepeat={form.canRepeat}
       onSubmit={(draft) => {
         updateGoal(entry.id, draft);
         onDone();
       }}
       onCancel={onDone}
       remove={{
-        label: stopsGoal ? 'Remove & stop repeating' : 'Remove',
-        message: stopsGoal
+        label: form.stopsGoal ? 'Remove & stop repeating' : 'Remove',
+        message: form.stopsGoal
           ? `Remove “${entry.title}” from this page and stop it repeating in future periods?`
           : `Remove “${entry.title}” from this page?`,
         onConfirm: () => {
@@ -190,7 +179,7 @@ function GoalRowEditor({
         },
       }}
       extraAction={(draft) =>
-        canSave &&
+        form.canSaveForLater &&
         !draft.repeats && (
           <TextButton
             label="Save For Later"

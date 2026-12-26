@@ -2,7 +2,8 @@ import { addDays, formatDayWithWeekday, weekKeyOf, yearKeyOf, type DayKey } from
 import { EPOCH } from '@/lib/merge';
 
 import { CADENCES, type Cadence, type GoalEntry, type GoalTemplate, type Goals } from '../types';
-import { emptyChecks, repeatsOn } from './checks';
+import { emptyChecks, EVERY_WEEKDAY, repeatsOn } from './checks';
+import type { GoalDraft } from './edit';
 import { isCountedLater, recounted } from './counts';
 import { carriedEntryId, materializedEntryId, seedTemplateId, startedFrom } from './ids';
 
@@ -141,6 +142,7 @@ export interface WaitingGoal {
   title: string;
   /** The first day after today the template repeats on, where its first line is written. */
   startsOn: DayKey;
+  draft: GoalDraft;
 }
 
 /**
@@ -155,7 +157,18 @@ export function waitingGoals(
   return goals.templates
     .filter((t) => isWaiting(t, written, today))
     .sort(bySortOrder)
-    .map((t) => ({ templateId: t.id, title: t.title, startsOn: nextDayOn(t, today) }));
+    .map((t) => ({
+      templateId: t.id,
+      title: t.title,
+      startsOn: nextDayOn(t, today),
+      draft: {
+        title: t.title,
+        targetCount: t.targetCount,
+        checkLabels: t.checkLabels ?? [],
+        weekdays: t.weekdays ?? EVERY_WEEKDAY,
+        repeats: true,
+      },
+    }));
 }
 
 /** Whether a template is waiting: live, daily, skipping today, and with no line on any page yet. */
@@ -177,7 +190,7 @@ export function writtenTemplateIds(goals: Pick<Goals, 'entries'>): Set<string | 
 }
 
 /** "Gym · starts Mon 8/24" */
-export function waitingGoalLabel(goal: WaitingGoal): string {
+export function waitingGoalLabel(goal: Pick<WaitingGoal, 'title' | 'startsOn'>): string {
   return `${goal.title} · starts ${formatDayWithWeekday(goal.startsOn)}`;
 }
 

@@ -7,7 +7,7 @@ import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 
-import { EVERY_WEEKDAY, waitingGoalLabel, waitingGoals } from '../logic';
+import { BLANK_GOAL_DRAFT, waitingGoalLabel, waitingGoals } from '../logic';
 import { useGoalsStore } from '../store';
 import type { Cadence } from '../types';
 
@@ -35,13 +35,7 @@ export function AddGoalRow({
 
   return (
     <GoalForm
-      initial={{
-        title: '',
-        targetCount: 1,
-        checkLabels: [],
-        weekdays: [...EVERY_WEEKDAY],
-        repeats: false,
-      }}
+      initial={BLANK_GOAL_DRAFT}
       placeholder="Write a goal…"
       submitLabel="Add"
       style={styles.form}

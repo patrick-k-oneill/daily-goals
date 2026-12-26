@@ -7,9 +7,11 @@ export {
 } from './checks';
 export {
   addGoal,
+  BLANK_GOAL_DRAFT,
   canSaveForLater,
   cycleCheck,
   isRecurring,
+  lineEditForm,
   managesGoal,
   removeGoal,
   removeWaitingGoal,
@@ -19,7 +21,9 @@ export {
   updateGoal,
   updateWaitingGoal,
   type AddGoalInput,
+  type GoalDraft,
   type GoalEditPatch,
+  type LineEditForm,
 } from './edit';
 export { carriedEntryId, materializedEntryId, startedTemplateId } from './ids';
 export { mergeGoals } from './merge';
