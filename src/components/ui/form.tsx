@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
 import { TextButton } from '@/components/ui/text-button';
 import { Layout, Spacing } from '@/constants/theme';
@@ -159,28 +158,6 @@ export function FormActions({ submitLabel, canSubmit, onSubmit, onCancel }: Form
   );
 }
 
-interface AddLineProps {
-  label: string;
-  accessibilityLabel: string;
-  onPress: () => void;
-  ref?: Ref<View>;
-}
-
-/** The next blank line on the page — "+ Add …" — that opens a form when tapped. */
-export function AddLine({ label, accessibilityLabel, onPress, ref }: AddLineProps) {
-  return (
-    <Tappable
-      ref={ref}
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={styles.addLine}>
-      {({ hovered }) => (
-        <ThemedText themeColor={hovered ? 'text' : 'textSecondary'}>{label}</ThemedText>
-      )}
-    </Tappable>
-  );
-}
-
 const styles = StyleSheet.create({
   form: {
     gap: Spacing.three,
@@ -210,10 +187,5 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.4,
-  },
-  addLine: {
-    minHeight: MIN_TAP_TARGET,
-    justifyContent: 'center',
-    paddingVertical: Spacing.two,
   },
 });

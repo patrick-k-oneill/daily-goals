@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, type View } from 'react-native';
 
-import { AddLine } from '@/components/ui/form';
+import { LineButton } from '@/components/ui/line-button';
 import { Spacing } from '@/constants/theme';
 import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { announce } from '@/lib/announce';
@@ -27,7 +27,7 @@ export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey
 
   if (!open) {
     return (
-      <AddLine
+      <LineButton
         ref={addLine}
         label="+ Add goal"
         accessibilityLabel="Add a goal"
