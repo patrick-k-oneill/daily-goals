@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
 import { SwitchTrack } from '@/components/ui/toggle-switch';
+import { useTapTarget } from '@/components/ui/use-tap-target';
 import { Spacing } from '@/constants/theme';
-import { useTapTarget } from '@/hooks/use-tap-target';
 import { selectionTap } from '@/lib/haptics';
 
 interface LabeledSwitchProps {

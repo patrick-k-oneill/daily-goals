@@ -5,9 +5,9 @@ import { persist } from 'zustand/middleware';
 import { persistOptions } from '@/lib/persisted-store';
 import { useSystemFontScale } from '@/lib/system-font-scale';
 
-import ZoomMenu from '../../../modules/zoom-menu';
+import ZoomMenu from '../../modules/zoom-menu';
 
-import * as logic from './logic';
+import * as logic from './text-size';
 
 interface TextSizeState {
   zoom: number;

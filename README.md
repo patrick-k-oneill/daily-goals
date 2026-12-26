@@ -102,9 +102,10 @@ src/
     backup/            # the pad file (export / import) and the storage footprint
     sync/              # the cloud pad layout and the pull / push engine over iCloud Drive
     feedback/          # a note from Settings, filed as a GitHub issue
-    text-size/         # the text size: the system's font scale times the Mac's zoom
   hooks/               # color scheme / theme / scaled text type
-  lib/                 # dates & period keys, live clock (useToday), persistence config, merge, platform shims
+  lib/                 # dates & period keys, live clock (useToday), persistence config, merge, text size, platform shims
 ```
+
+Imports run one way, and lint (`import/no-restricted-paths` in `eslint.config.js`) holds them to it: `lib` and `constants`, then `hooks` and `components`, then `features`, then `app`; a feature imports another only along the paths listed there (backup from goals and gratitude; sync from backup, goals and gratitude; widget from goals).
 
 Each feature owns its `types.ts`, a pure `logic.ts` core (every transition and query, unit-tested at that interface; the goals core is a `logic/` folder split by job behind its `index.ts`), a thin zustand `store.ts` (one action per transition, persisted via AsyncStorage), and `components/`. Persistence is configured in one file (`src/lib/persisted-store.ts`), and the root layout waits for every store to rehydrate before the first paint; a pad that can't be read opens to a page that saves a copy of it or starts a new pad. The domain language lives in `CONTEXT.md`; decisions in `docs/adr/`.

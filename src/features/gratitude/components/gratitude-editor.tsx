@@ -6,11 +6,11 @@ import { ListTextInput } from '@/components/ui/list-text-input';
 import { streakLabel } from '@/components/ui/streak';
 import { StreakLine } from '@/components/ui/streak-line';
 import { Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useTextType } from '@/hooks/use-text-type';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 import { formatDayLong, type DayKey } from '@/lib/dates';
+import { useTextScale } from '@/lib/text-size-store';
 
 import { currentStreak, hasEntry, reflectionDateFor } from '../logic';
 import { useGratitudeStore } from '../store';

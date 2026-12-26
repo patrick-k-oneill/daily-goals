@@ -3,9 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing, TextTypes } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { selectionTap } from '@/lib/haptics';
+import { useTextScale } from '@/lib/text-size-store';
 
 import type { CheckState } from '../types';
 

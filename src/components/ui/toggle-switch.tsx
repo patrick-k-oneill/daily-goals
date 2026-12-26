@@ -4,10 +4,10 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { Tappable } from '@/components/ui/tappable';
 import { Layout } from '@/constants/theme';
-import { scaleLengths } from '@/features/text-size/logic';
-import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { selectionTap } from '@/lib/haptics';
+import { scaleLengths } from '@/lib/text-size';
+import { useTextScale } from '@/lib/text-size-store';
 
 const TRACK = { width: 50, height: 30 };
 const KNOB_INSET = 3;

@@ -11,10 +11,10 @@ import {
 
 import { ThemedText } from '@/components/themed-text';
 import { FormActions, FormInput, InlineForm } from '@/components/ui/form';
-import { TextButton } from '@/components/ui/text-button';
 import { LabeledSwitch } from '@/components/ui/labeled-switch';
+import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
+import { useTextScale } from '@/lib/text-size-store';
 
 import { clampChecks, hasCheckLabels, MAX_CHECK_LABEL_LENGTH, MAX_CHECKS } from '../logic';
 import type { Cadence } from '../types';

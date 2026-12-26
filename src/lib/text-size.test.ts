@@ -9,7 +9,7 @@ import {
   ZOOM_STEPS,
   zoomedIn,
   zoomedOut,
-} from './logic';
+} from './text-size';
 
 describe('zoom steps', () => {
   it('starts at 100% and climbs to 200%', () => {

@@ -3,14 +3,14 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { ThemedText } from '@/components/themed-text';
-import { TextButton } from '@/components/ui/text-button';
 import { useReorderHandle } from '@/components/ui/reorderable';
 import { Tappable } from '@/components/ui/tappable';
+import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { useToday } from '@/lib/clock';
+import { useTextScale } from '@/lib/text-size-store';
 
 import { canSaveForLater, EVERY_WEEKDAY, hasCheckLabels, isRecurring, managesGoal } from '../logic';
 import { useGoalsStore } from '../store';

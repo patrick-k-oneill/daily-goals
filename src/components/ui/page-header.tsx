@@ -6,9 +6,9 @@ import { HeaderBar } from '@/components/ui/header-bar';
 import { Popover } from '@/components/ui/popover';
 import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { addDays, formatPadDate, type DayKey } from '@/lib/dates';
+import { useTextScale } from '@/lib/text-size-store';
 
 interface PageHeaderProps {
   day: DayKey;

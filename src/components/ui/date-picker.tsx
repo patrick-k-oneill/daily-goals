@@ -7,7 +7,6 @@ import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
 import { TextButton } from '@/components/ui/text-button';
 import { Layout, Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { announce } from '@/lib/announce';
@@ -21,6 +20,7 @@ import {
   WEEKDAYS,
   type DayKey,
 } from '@/lib/dates';
+import { useTextScale } from '@/lib/text-size-store';
 
 /** A day cell's height at 100%: a full tap target. It grows with the text size. */
 const DAY_CELL_HEIGHT = MIN_TAP_TARGET;
