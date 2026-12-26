@@ -32,6 +32,11 @@ const LABEL_INPUT_WIDTH = 56;
 
 const STEPPER_SLOT_WIDTH = 28;
 
+export interface GoalFormState {
+  draft: GoalDraft;
+  canSubmit: boolean;
+}
+
 interface GoalFormProps {
   initial: GoalDraft;
   placeholder: string;
@@ -41,8 +46,8 @@ interface GoalFormProps {
   cadence: Cadence;
   /** Offers the Repeats switch beside the check stepper; the actions then drop to their own row. */
   canRepeat: boolean;
-  /** Rendered under the actions from the draft as it stands, e.g. the remove link. */
-  footer?: (draft: GoalDraft) => ReactNode;
+  /** Rendered under the actions from the form as it stands, e.g. the remove link. */
+  footer?: (state: GoalFormState) => ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -145,7 +150,7 @@ export function GoalForm({
       )}
 
       {actionsBelow && actions}
-      {footer?.(draft)}
+      {footer?.({ draft, canSubmit })}
     </InlineForm>
   );
 }

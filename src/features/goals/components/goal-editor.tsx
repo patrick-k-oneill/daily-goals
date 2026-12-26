@@ -8,7 +8,7 @@ import { confirmAction } from '@/lib/confirm';
 import type { GoalDraft } from '../logic';
 import type { Cadence } from '../types';
 
-import { GoalForm } from './goal-form';
+import { GoalForm, type GoalFormState } from './goal-form';
 
 interface GoalRemoval {
   label: string;
@@ -23,7 +23,7 @@ interface GoalEditorProps {
   onSubmit: (draft: GoalDraft) => void;
   onCancel: () => void;
   remove: GoalRemoval;
-  extraAction?: (draft: GoalDraft) => ReactNode;
+  extraAction?: (state: GoalFormState) => ReactNode;
 }
 
 export function GoalEditor({
@@ -47,10 +47,10 @@ export function GoalEditor({
       canRepeat={canRepeat}
       onSubmit={onSubmit}
       onCancel={onCancel}
-      footer={(draft) => (
+      footer={(state) => (
         <View style={styles.footer}>
           <TextButton label={remove.label} themeColor="missed" onPress={confirmRemove} />
-          {extraAction?.(draft)}
+          {extraAction?.(state)}
         </View>
       )}
     />

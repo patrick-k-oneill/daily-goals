@@ -178,11 +178,12 @@ function GoalRowEditor({
           onLeavePage(`Removed ${entry.title}`);
         },
       }}
-      extraAction={(draft) =>
+      extraAction={({ draft, canSubmit }) =>
         form.canSaveForLater &&
         !draft.repeats && (
           <TextButton
             label="Save For Later"
+            isDisabled={!canSubmit}
             onPress={() => {
               saveForLater(entry.id, draft);
               const saved = useGoalsStore.getState().entries.find((e) => e.id === entry.id);
