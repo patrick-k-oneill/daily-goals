@@ -23,7 +23,7 @@ interface TextButtonProps {
 
 /**
  * A control drawn as text alone. Under the pointer a grey one darkens, like
- * the add line; one whose color carries meaning keeps it and underlines.
+ * a line button; one whose color carries meaning keeps it and underlines.
  */
 export function TextButton({
   label,

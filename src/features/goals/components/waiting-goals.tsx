@@ -1,11 +1,7 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, type View } from 'react-native';
+import type { View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Tappable } from '@/components/ui/tappable';
-import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { LineButton } from '@/components/ui/line-button';
 import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { useToday } from '@/lib/clock';
 import { formatDayWithWeekday, type DayKey } from '@/lib/dates';
@@ -36,7 +32,6 @@ export function WaitingGoals({ cadence, day }: { cadence: Cadence; day: DayKey }
 }
 
 function WaitingGoalLine({ goal, template }: { goal: WaitingGoal; template: GoalTemplate }) {
-  const theme = useTheme();
   const [editing, setEditing] = useState(false);
   const line = useRef<View>(null);
   const label = waitingGoalLabel(goal);
@@ -51,19 +46,14 @@ function WaitingGoalLine({ goal, template }: { goal: WaitingGoal; template: Goal
   }
 
   return (
-    <Tappable
+    <LineButton
       ref={line}
-      style={({ hovered }) => [
-        styles.line,
-        hovered && { backgroundColor: theme.backgroundElement },
-      ]}
+      label={label}
+      type="small"
       accessibilityLabel={`Edit ${goal.title}, starts ${formatDayWithWeekday(goal.startsOn)}`}
-      accessibilityLiveRegion="polite"
-      onPress={() => setEditing(true)}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-    </Tappable>
+      isLive
+      onPress={() => setEditing(true)}
+    />
   );
 }
 
@@ -95,13 +85,3 @@ function WaitingGoalEditor({ template, onDone }: { template: GoalTemplate; onDon
     />
   );
 }
-
-const styles = StyleSheet.create({
-  line: {
-    minHeight: MIN_TAP_TARGET,
-    justifyContent: 'center',
-    borderRadius: Spacing.one,
-    paddingHorizontal: Spacing.one,
-    marginHorizontal: -Spacing.one,
-  },
-});

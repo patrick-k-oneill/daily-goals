@@ -1,8 +1,4 @@
-import { StyleSheet } from 'react-native';
-
-import { ThemedText } from '@/components/themed-text';
-import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
-import { Tappable } from '@/components/ui/tappable';
+import { LineButton } from '@/components/ui/line-button';
 import { useHour } from '@/lib/clock';
 import { addDays, type DayKey } from '@/lib/dates';
 
@@ -26,23 +22,12 @@ export function YesterdayLine({ day, today, onShowDay }: YesterdayLineProps) {
   const label = yesterdayLineLabel(emptyChecks);
 
   return (
-    <Tappable
+    <LineButton
+      label={`${label} ›`}
+      type="small"
       accessibilityLabel={label}
       accessibilityHint="Turns to yesterday's page"
       onPress={() => onShowDay(addDays(today, -1))}
-      style={styles.line}>
-      {({ hovered }) => (
-        <ThemedText type="small" themeColor={hovered ? 'text' : 'textSecondary'}>
-          {`${label} ›`}
-        </ThemedText>
-      )}
-    </Tappable>
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  line: {
-    minHeight: MIN_TAP_TARGET,
-    justifyContent: 'center',
-  },
-});
