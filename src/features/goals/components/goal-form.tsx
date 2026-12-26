@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { FormActions, FormInput, InlineForm, TextButton } from '@/components/ui/form';
+import { FormActions, FormInput, InlineForm } from '@/components/ui/form';
+import { TextButton } from '@/components/ui/text-button';
 import { LabeledSwitch } from '@/components/ui/labeled-switch';
 import { Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';

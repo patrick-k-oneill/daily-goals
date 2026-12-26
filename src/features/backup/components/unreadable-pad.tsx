@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { PrimaryButton, TextButton } from '@/components/ui/form';
+import { PrimaryButton } from '@/components/ui/form';
+import { TextButton } from '@/components/ui/text-button';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SettingsNotice, type Notice } from '@/components/ui/settings-list';
