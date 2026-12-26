@@ -18,7 +18,6 @@ import type { GoalEntry } from '../types';
 import { CheckBox } from './check-box';
 import { GoalForm } from './goal-form';
 import { CHECK_BOX_GAP, MIN_INLINE_TITLE_WIDTH, type GoalRowLayout } from './goal-row-layout';
-import { RepeatsToggle } from './repeats-toggle';
 
 /**
  * One ruled line of the pad: the goal's checkboxes at the margin edge, then
@@ -124,9 +123,7 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
   const managing = managesGoal(goals, entry, today);
   const stopsGoal = managing && recurring;
   const template = templates.find((t) => t.id === entry.templateId);
-  const [repeatsChoice, setRepeatsChoice] = useState<boolean>();
-  const repeats = repeatsChoice ?? recurring;
-  const isSavable = canSaveForLater(goals, entry, today) && !repeats;
+  const canSave = canSaveForLater(goals, entry, today);
 
   const remove = () => {
     confirmAction(
@@ -145,19 +142,18 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
         targetCount: entry.checks.length,
         checkLabels: entry.checkLabels ?? [],
         weekdays: template?.weekdays ?? [...EVERY_WEEKDAY],
+        repeats: recurring,
       }}
       placeholder="Goal title…"
       submitLabel="Save"
       style={styles.editor}
-      showWeekdays={managing && repeats && entry.cadence === 'daily'}
+      cadence={entry.cadence}
+      canRepeat={managing}
       onSubmit={(draft) => {
-        updateGoal(entry.id, managing ? { ...draft, repeats } : draft);
+        updateGoal(entry.id, draft);
         onDone();
       }}
       onCancel={onDone}
-      accessory={
-        managing ? <RepeatsToggle value={repeats} onValueChange={setRepeatsChoice} /> : undefined
-      }
       footer={(draft) => (
         <View style={styles.footer}>
           <TextButton
@@ -165,7 +161,7 @@ function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void
             themeColor="missed"
             onPress={remove}
           />
-          {isSavable && (
+          {canSave && !draft.repeats && (
             <TextButton label="Save For Later" onPress={() => saveForLater(entry.id, draft)} />
           )}
         </View>

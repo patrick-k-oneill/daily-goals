@@ -11,19 +11,14 @@ import { useGoalsStore } from '../store';
 import type { Cadence } from '../types';
 
 import { GoalForm } from './goal-form';
-import { RepeatsToggle } from './repeats-toggle';
 
 /** The blank next line on the pad — tap to write a new goal on this page. */
 export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey: string }) {
   const addGoal = useGoalsStore((s) => s.addGoal);
   const today = useToday();
   const [open, setOpen] = useState(false);
-  const [repeats, setRepeats] = useState(false);
 
-  const close = () => {
-    setOpen(false);
-    setRepeats(false);
-  };
+  const close = () => setOpen(false);
 
   if (!open) {
     return (
@@ -33,16 +28,23 @@ export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey
 
   return (
     <GoalForm
-      initial={{ title: '', targetCount: 1, checkLabels: [], weekdays: [...EVERY_WEEKDAY] }}
+      initial={{
+        title: '',
+        targetCount: 1,
+        checkLabels: [],
+        weekdays: [...EVERY_WEEKDAY],
+        repeats: false,
+      }}
       placeholder="Write a goal…"
       submitLabel="Add"
       style={styles.form}
-      showWeekdays={cadence === 'daily' && repeats}
+      cadence={cadence}
+      canRepeat
       onSubmit={(draft) => {
         const waitingBefore = new Set(
           waitingGoals(useGoalsStore.getState(), today).map((goal) => goal.templateId),
         );
-        addGoal({ cadence, periodKey, ...draft, repeats });
+        addGoal({ cadence, periodKey, ...draft });
         const waiting = waitingGoals(useGoalsStore.getState(), today).find(
           (goal) => !waitingBefore.has(goal.templateId),
         );
@@ -50,7 +52,6 @@ export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey
         close();
       }}
       onCancel={close}
-      accessory={<RepeatsToggle value={repeats} onValueChange={setRepeats} />}
     />
   );
 }
