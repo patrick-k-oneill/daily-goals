@@ -62,7 +62,7 @@ function withDueReminders(
     const i = unclaimed.findIndex((r) => titleKey(r.title) === titleKey(carryover.title));
     if (i === -1) return carryover;
     const [reminder] = unclaimed.splice(i, 1);
-    return { ...carryover, reminderId: reminder.sourceReminderId };
+    return { ...carryover, dueReminderId: reminder.sourceReminderId };
   });
   const carriedTitles = new Set(carryovers.map((c) => titleKey(c.title)));
   return [...linked, ...reminders.filter((r) => !carriedTitles.has(titleKey(r.title)))];
@@ -206,7 +206,9 @@ export function acceptSuggestion(
   if (written === goals) return goals;
 
   const reminderId =
-    suggestion.kind === 'carryover' ? suggestion.reminderId : suggestion.sourceReminderId;
+    suggestion.kind === 'carryover'
+      ? (suggestion.reminderId ?? suggestion.dueReminderId)
+      : suggestion.sourceReminderId;
   const line: GoalEntry = {
     ...written.entries[written.entries.length - 1],
     id: carriedEntryId(suggestionSourceId(suggestion), periodKey),
@@ -230,7 +232,7 @@ export const DECLINE_UNDO_MS = 8000;
 
 export function holdDecline(held: HeldDeclines, suggestion: Suggestion, now: Stamp): HeldDeclines {
   const sourceId = suggestionSourceId(suggestion);
-  const reminderId = suggestion.kind === 'carryover' ? suggestion.reminderId : undefined;
+  const reminderId = suggestion.kind === 'carryover' ? suggestion.dueReminderId : undefined;
   return {
     ...held,
     [sourceId]: { since: now, sourceIds: reminderId ? [sourceId, reminderId] : [sourceId] },

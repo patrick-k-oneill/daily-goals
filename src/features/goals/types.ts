@@ -116,8 +116,10 @@ export interface CarryoverSuggestion extends SuggestedGoal {
   sourceEntryId: string;
   /** The period the source entry is written on. */
   sourcePeriodKey: string;
-  /** The source's linked reminder, or else a due one of its title: the carried line is linked to it, and declining declines it. */
+  /** The reminder the source entry is linked to; the carried line stays linked to it. */
   reminderId?: string;
+  /** A due reminder of its title held back behind it when the source is linked to none: accepting links it, declining declines it. */
+  dueReminderId?: string;
 }
 
 /** An unfinished reminder due today or earlier that no entry is linked to. */

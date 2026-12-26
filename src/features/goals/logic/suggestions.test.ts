@@ -643,7 +643,7 @@ describe('suggestions', () => {
     it('offers a goal both sources hold under one title once, as the carryover', () => {
       const state = goals({ entries: [left({ id: 'a', title: 'Buy Stamps' })] });
       expect(offered(state, [reminder()])).toEqual([
-        carryover({ sourceEntryId: 'a', title: 'Buy Stamps', reminderId: 'r1' }),
+        carryover({ sourceEntryId: 'a', title: 'Buy Stamps', dueReminderId: 'r1' }),
       ]);
     });
 
@@ -671,11 +671,13 @@ describe('suggestions', () => {
       expect(heldSourceIds(undone, Object.keys(undone))).toEqual([]);
     });
 
-    it('keeps the reminder a carryover is already linked to', () => {
+    it('keeps the reminder a carryover is already linked to, and declines only the carryover', () => {
       const state = goals({ entries: [left({ id: 'a', title: 'Buy stamps', reminderId: 'r0' })] });
-      expect(offered(state, [reminder()])).toEqual([
+      const [suggestion] = offered(state, [reminder()]);
+      expect(suggestion).toEqual(
         carryover({ sourceEntryId: 'a', title: 'Buy stamps', reminderId: 'r0' }),
-      ]);
+      );
+      expect(heldSourceIds(holdDecline({}, suggestion, NOW), ['a'])).toEqual(['a']);
     });
 
     it('never offers a declined reminder again', () => {
