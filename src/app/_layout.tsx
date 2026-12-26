@@ -1,10 +1,17 @@
 import { Caveat_700Bold, useFonts } from '@expo-google-fonts/caveat';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { PageCrashed } from '@/features/backup/components/page-crashed';
 import { UnreadablePad } from '@/features/backup/components/unreadable-pad';
 import { useRemindersRefresh, useRemindersStore } from '@/features/goals/reminders-store';
 import { useGoalsStore, useMaterializeToday } from '@/features/goals/store';
@@ -31,6 +38,10 @@ const deviceStores = [
   useMorningReminderStore,
   useYesterdayStore,
 ];
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return <PageCrashed stores={padStores} onTryAgain={() => void retry()} />;
+}
 
 export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
