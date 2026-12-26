@@ -137,7 +137,6 @@ export function PrimaryButton({
           backgroundColor: pressed || hovered ? theme.primaryPressed : theme.primary,
           borderColor: theme.primaryEdge,
         },
-        isDisabled && styles.disabled,
       ]}>
       <ThemedText type="smallBold" themeColor="onPrimary">
         {label}
@@ -187,8 +186,5 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     borderRadius: Spacing.five,
     borderWidth: Layout.primaryEdgeWidth,
-  },
-  disabled: {
-    opacity: 0.4,
   },
 });
