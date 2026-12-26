@@ -14,7 +14,6 @@ import { FormActions, FormInput, InlineForm } from '@/components/ui/form';
 import { TextButton } from '@/components/ui/text-button';
 import { LabeledSwitch } from '@/components/ui/labeled-switch';
 import { Spacing } from '@/constants/theme';
-import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 
 import { clampChecks, hasCheckLabels, MAX_CHECK_LABEL_LENGTH, MAX_CHECKS } from '../logic';
@@ -234,10 +233,7 @@ function CheckLabelInputs({
 }) {
   const inputs = useRef<(TextInput | null)[]>([]);
   const scale = useTextScale();
-  const labelInput = [
-    scaleTextStyle(styles.labelInput, scale),
-    { width: LABEL_INPUT_WIDTH * scale },
-  ];
+  const labelInput = [styles.labelInput, { width: LABEL_INPUT_WIDTH * scale }];
 
   const setLabel = (index: number, text: string) => {
     const next = Array.from({ length: Math.max(labels.length, index + 1) }, (_, i) =>
@@ -269,6 +265,7 @@ function CheckLabelInputs({
             onSubmitEditing={last ? onSubmit : () => inputs.current[i + 1]?.focus()}
             onEscape={onEscape}
             accessibilityLabel={`Label for check ${i + 1}`}
+            type="checkLabelInput"
             style={labelInput}
           />
         );
@@ -304,8 +301,6 @@ const styles = StyleSheet.create({
   },
   // Centered like the label over its box.
   labelInput: {
-    fontSize: 14,
-    lineHeight: 20,
     textAlign: 'center',
   },
 });

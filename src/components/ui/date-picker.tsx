@@ -6,7 +6,6 @@ import { PrimaryButton } from '@/components/ui/form';
 import { Tappable } from '@/components/ui/tappable';
 import { TextButton } from '@/components/ui/text-button';
 import { Layout, Spacing } from '@/constants/theme';
-import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
@@ -75,9 +74,9 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
             // Fixed weekday header — position is the identity.
             // react-doctor-disable-next-line react-doctor/no-array-index-as-key
             key={i}
-            type="small"
+            type="weekdayLetter"
             themeColor="textSecondary"
-            style={scaleTextStyle(styles.weekdayLabel, scale)}>
+            style={styles.weekdayLabel}>
             {initial}
           </ThemedText>
         ))}
@@ -198,7 +197,6 @@ const styles = StyleSheet.create({
   weekdayLabel: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 11,
   },
   dayCell: {
     flex: 1,

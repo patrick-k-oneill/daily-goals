@@ -95,7 +95,7 @@ public/                # copied as-is into the web export: manifest.json, PWA ic
 src/
   app/                 # expo-router routes (thin) and the static HTML shell (+html.tsx)
   components/ui/       # design-system primitives (Screen, page header, popover, settings list, inline form kit)
-  constants/theme.ts   # design tokens — paper palette, spacing
+  constants/theme.ts   # design tokens — paper palette, spacing, type scale
   features/
     goals/             # templates, per-period entries, check transitions, row geometry
     gratitude/         # journal entries, streaks
@@ -103,7 +103,7 @@ src/
     sync/              # the cloud pad layout and the pull / push engine over iCloud Drive
     feedback/          # a note from Settings, filed as a GitHub issue
     text-size/         # the text size: the system's font scale times the Mac's zoom
-  hooks/               # color scheme / theme
+  hooks/               # color scheme / theme / scaled text type
   lib/                 # dates & period keys, live clock (useToday), persistence config, merge, platform shims
 ```
 
