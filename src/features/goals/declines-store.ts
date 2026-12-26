@@ -8,11 +8,11 @@ import type { DayKey } from '@/lib/dates';
 
 import * as logic from './logic';
 import { useGoalsStore } from './store';
-import type { HeldDeclines } from './types';
+import type { HeldDeclines, Suggestion } from './types';
 
 interface DeclinesState {
   held: HeldDeclines;
-  holdDecline: (sourceId: string) => void;
+  holdDecline: (suggestion: Suggestion) => void;
   undoDecline: (sourceId: string) => void;
   writeHeldDeclines: () => void;
 }
@@ -22,7 +22,7 @@ let dueTimer: ReturnType<typeof setTimeout> | undefined;
 export const useDeclinesStore = create<DeclinesState>()((set, get) => {
   const write = (sourceIds: string[]) => {
     if (sourceIds.length === 0) return;
-    useGoalsStore.getState().declineSuggestions(sourceIds);
+    useGoalsStore.getState().declineSuggestions(logic.heldSourceIds(get().held, sourceIds));
     set(({ held }) => ({ held: sourceIds.reduce(logic.undoDecline, held) }));
   };
 
@@ -39,8 +39,8 @@ export const useDeclinesStore = create<DeclinesState>()((set, get) => {
 
   return {
     held: {},
-    holdDecline: (sourceId) => {
-      set(({ held }) => ({ held: logic.holdDecline(held, sourceId, nowStamp()) }));
+    holdDecline: (suggestion) => {
+      set(({ held }) => ({ held: logic.holdDecline(held, suggestion, nowStamp()) }));
       armDueTimer();
     },
     undoDecline: (sourceId) => {

@@ -57,7 +57,7 @@ Taking a one-off entry off the current period's page with Save For Later in its 
 _Avoid_: archive, backlog, defer
 
 **Due reminders**:
-The unfinished reminders in the device's Reminders app that are due today or were due earlier, in any list: what Reminders shows under Today. While the "Suggest iOS Reminders due Today" switch in Settings is on, they are the second kind of suggestion: offered on today's Daily section, the longest due first, marked "from Reminders". A reminder with no due date, or one due later, is not offered. A goal both sources hold under one title is offered once, as the carryover. They are read at launch, on each return to the foreground and every minute in front, and are never saved; only iOS has them.
+The unfinished reminders in the device's Reminders app that are due today or were due earlier, in any list: what Reminders shows under Today. While the "Suggest iOS Reminders due Today" switch in Settings is on, they are the second kind of suggestion: offered on today's Daily section, the longest due first, marked "from Reminders". A reminder with no due date, or one due later, is not offered. A goal both sources hold under one title is offered once, as the carryover, and accepting or declining it answers the reminder too. They are read at launch, on each return to the foreground and every minute in front, and are never saved; only iOS has them.
 _Avoid_: Today list, Reminders sync, inbox, import
 
 **Linked reminder**:

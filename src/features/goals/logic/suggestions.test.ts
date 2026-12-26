@@ -7,6 +7,7 @@ import {
   declineSuggestion,
   entriesForPeriod,
   goalStreak,
+  heldSourceIds,
   holdDecline,
   isSectionComplete,
   materializeToday,
@@ -306,9 +307,10 @@ describe('suggestions', () => {
 
   describe('a decline held for undo', () => {
     const at = (ms: number) => new Date(Date.parse(NOW) + ms).toISOString();
+    const of = (sourceEntryId: string) => carryover({ sourceEntryId });
 
     it('waits the undo time before it is due, and writes nothing until then', () => {
-      const held = holdDecline({}, 'a', NOW);
+      const held = holdDecline({}, of('a'), NOW);
       expect(declinesDue(held, at(DECLINE_UNDO_MS - 1))).toEqual([]);
       expect(msUntilNextDecline(held, at(1000))).toBe(DECLINE_UNDO_MS - 1000);
       expect(declinesDue(held, at(DECLINE_UNDO_MS))).toEqual(['a']);
@@ -316,14 +318,14 @@ describe('suggestions', () => {
     });
 
     it('keeps two held declines apart, each on its own time', () => {
-      const held = holdDecline(holdDecline({}, 'a', NOW), 'b', at(3000));
+      const held = holdDecline(holdDecline({}, of('a'), NOW), of('b'), at(3000));
       expect(declinesDue(held, at(DECLINE_UNDO_MS))).toEqual(['a']);
       expect(msUntilNextDecline(undoDecline(held, 'a'), at(DECLINE_UNDO_MS))).toBe(3000);
       expect(declinesDue(held, at(DECLINE_UNDO_MS + 3000))).toEqual(['a', 'b']);
     });
 
     it('is gone once undone, and nothing waits', () => {
-      const held = holdDecline({}, 'a', NOW);
+      const held = holdDecline({}, of('a'), NOW);
       expect(undoDecline(held, 'a')).toEqual({});
       expect(msUntilNextDecline(undoDecline(held, 'a'), NOW)).toBeUndefined();
       expect(undoDecline(held, 'b')).toBe(held);
@@ -641,8 +643,41 @@ describe('suggestions', () => {
     it('offers a goal both sources hold under one title once, as the carryover', () => {
       const state = goals({ entries: [left({ id: 'a', title: 'Buy Stamps' })] });
       expect(offered(state, [reminder()])).toEqual([
-        carryover({ sourceEntryId: 'a', title: 'Buy Stamps' }),
+        carryover({ sourceEntryId: 'a', title: 'Buy Stamps', dueReminderId: 'r1' }),
       ]);
+    });
+
+    it('links the line carried from a goal both sources hold, so the reminder is not offered after', () => {
+      const start = goals({ entries: [left({ id: 'a', title: 'Buy stamps' })] });
+      const [suggestion] = offered(start, [reminder()]);
+      const state = acceptSuggestion(start, suggestion, TODAY, NOW);
+      expect(byId(state, 'a>2026-08-21')?.reminderId).toBe('r1');
+
+      const done = cycleCheck(state, 'a>2026-08-21', 0, LATER);
+      expect(offered(done, [reminder()], '2026-08-22')).toEqual([]);
+    });
+
+    it('declines the reminder with the carryover of its title, and undoing declines neither', () => {
+      const start = goals({ entries: [left({ id: 'a', title: 'Buy stamps' })] });
+      const [suggestion] = offered(start, [reminder()]);
+      const held = holdDecline({}, suggestion, NOW);
+      const due = declinesDue(held, new Date(Date.parse(NOW) + DECLINE_UNDO_MS).toISOString());
+
+      const declined = writeDeclines(start, heldSourceIds(held, due));
+      expect(declined.declinedSuggestions).toEqual(['a', 'r1']);
+      expect(offered(declined, [reminder()])).toEqual([]);
+
+      const undone = undoDecline(held, suggestionSourceId(suggestion));
+      expect(heldSourceIds(undone, Object.keys(undone))).toEqual([]);
+    });
+
+    it('keeps the reminder a carryover is already linked to, and declines only the carryover', () => {
+      const state = goals({ entries: [left({ id: 'a', title: 'Buy stamps', reminderId: 'r0' })] });
+      const [suggestion] = offered(state, [reminder()]);
+      expect(suggestion).toEqual(
+        carryover({ sourceEntryId: 'a', title: 'Buy stamps', reminderId: 'r0' }),
+      );
+      expect(heldSourceIds(holdDecline({}, suggestion, NOW), ['a'])).toEqual(['a']);
     });
 
     it('never offers a declined reminder again', () => {
