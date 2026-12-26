@@ -18,6 +18,9 @@ interface GoalsState extends Goals {
   /** Save a line's edit; a goal it starts repeating lands with today written. */
   updateGoal: (entryId: string, patch: logic.GoalEditPatch) => void;
   removeGoal: (entryId: string) => void;
+  /** Save a waiting goal's edit; one its weekdays now start today lands with today written. */
+  updateWaitingGoal: (templateId: string, patch: logic.GoalEditPatch) => void;
+  removeWaitingGoal: (templateId: string) => void;
   saveForLater: (entryId: string, patch: logic.GoalEditPatch) => void;
   acceptSuggestion: (suggestion: Suggestion, periodKey: string) => void;
   declineSuggestion: (sourceId: string) => void;
@@ -57,6 +60,20 @@ export const useGoalsStore = create<GoalsState>()(
         ),
       removeGoal: (entryId) =>
         set((goals) => logic.removeGoal(goals, entryId, todayKey(), nowStamp())),
+      updateWaitingGoal: (templateId, patch) =>
+        set((goals) =>
+          logic.materializeToday(
+            logic.updateWaitingGoal(goals, templateId, patch, todayKey(), nowStamp()),
+            todayKey(),
+          ),
+        ),
+      removeWaitingGoal: (templateId) =>
+        set((goals) =>
+          logic.materializeToday(
+            logic.removeWaitingGoal(goals, templateId, todayKey(), nowStamp()),
+            todayKey(),
+          ),
+        ),
       saveForLater: (entryId, patch) =>
         set((goals) => logic.saveForLater(goals, entryId, patch, todayKey(), nowStamp())),
       acceptSuggestion: (suggestion, periodKey) =>

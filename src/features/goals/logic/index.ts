@@ -12,10 +12,12 @@ export {
   isRecurring,
   managesGoal,
   removeGoal,
+  removeWaitingGoal,
   saveForLater,
   startRepeating,
   stopRepeating,
   updateGoal,
+  updateWaitingGoal,
   type AddGoalInput,
   type GoalEditPatch,
 } from './edit';

@@ -14,10 +14,13 @@ import {
   MAX_CHECK_LABEL_LENGTH,
   MAX_CHECKS,
   removeGoal,
+  removeWaitingGoal,
   startedTemplateId,
   startRepeating,
   stopRepeating,
   updateGoal,
+  updateWaitingGoal,
+  waitingGoals,
 } from '.';
 import type { GoalEntry, Goals } from '../types';
 import { byId, entry, goals, LATER, NOW, template, titlesOn, TODAY } from './test-fixtures';
@@ -703,6 +706,83 @@ describe('startRepeating', () => {
     const start = materializeToday(goals({ templates: [template()] }), TODAY);
     expect(startRepeating(start, 't1:2026-08-21', undefined, NOW)).toBe(start);
     expect(startRepeating(start, 'missing', undefined, NOW)).toBe(start);
+  });
+});
+
+describe('a waiting goal', () => {
+  /** A Monday goal added on Friday: a template with no line on any page. */
+  const gym = template({ id: 'gym', title: 'Gym', targetCount: 1, weekdays: [1] });
+  const waiting = goals({ templates: [gym] });
+
+  it('renames, recounts and relabels the template, stamping it', () => {
+    const state = updateWaitingGoal(
+      waiting,
+      'gym',
+      { title: '  Lift  ', targetCount: 3, checkLabels: ['Legs', 'Push', 'Pull'] },
+      TODAY,
+      NOW,
+    );
+    expect(state.templates[0]).toMatchObject({
+      title: 'Lift',
+      targetCount: 3,
+      countAt: NOW,
+      checkLabels: ['Legs', 'Push', 'Pull'],
+      weekdays: [1],
+      updatedAt: NOW,
+    });
+    expect(state.entries).toEqual([]);
+    expect(waitingGoals(state, TODAY).map((w) => w.title)).toEqual(['Lift']);
+  });
+
+  it('keeps the title for a blank one and the count unstamped when it is unchanged', () => {
+    const state = updateWaitingGoal(waiting, 'gym', { title: ' ', weekdays: [2] }, TODAY, NOW);
+    expect(state.templates[0]).toMatchObject({ title: 'Gym', weekdays: [2], updatedAt: NOW });
+    expect(state.templates[0].countAt).toBeUndefined();
+  });
+
+  it('leaves an edit that changes nothing unstamped', () => {
+    const patch = { title: 'Gym', targetCount: 1, checkLabels: [], weekdays: [1], repeats: true };
+    expect(updateWaitingGoal(waiting, 'gym', patch, TODAY, NOW)).toBe(waiting);
+  });
+
+  it("writes today's line once its weekdays name today", () => {
+    const state = materializeToday(
+      updateWaitingGoal(waiting, 'gym', { weekdays: [1, 5] }, TODAY, NOW),
+      TODAY,
+    );
+    expect(titlesOn(state, TODAY)).toEqual(['Gym']);
+    expect(waitingGoals(state, TODAY)).toEqual([]);
+  });
+
+  it.each([
+    [
+      'turning Repeats off',
+      (g: Goals) => updateWaitingGoal(g, 'gym', { repeats: false }, TODAY, NOW),
+    ],
+    ['removing it', (g: Goals) => removeWaitingGoal(g, 'gym', TODAY, NOW)],
+  ])('retires the template on %s, so no later day writes it', (_, stop) => {
+    const state = stop(waiting);
+    expect(state.templates[0]).toMatchObject({ retiredAt: NOW, retiredOn: TODAY, updatedAt: NOW });
+    expect(waitingGoals(state, TODAY)).toEqual([]);
+
+    const nextWeek = ['2026-08-24', '2026-08-25', '2026-08-31'];
+    const later = nextWeek.reduce((s, day) => materializeToday(s, day), state);
+    expect(later.entries).toEqual([]);
+  });
+
+  it('changes nothing for a template with a line, a retired one, or an unknown one', () => {
+    const written = goals({
+      templates: [gym],
+      entries: [entry({ id: 'gym:2026-08-17', templateId: 'gym', periodKey: '2026-08-17' })],
+    });
+    const retired = goals({ templates: [{ ...gym, retiredAt: NOW, retiredOn: TODAY }] });
+    for (const start of [written, retired, waiting]) {
+      const id = start === waiting ? 'missing' : 'gym';
+      expect(updateWaitingGoal(start, id, { title: 'Lift', repeats: false }, TODAY, LATER)).toBe(
+        start,
+      );
+      expect(removeWaitingGoal(start, id, TODAY, LATER)).toBe(start);
+    }
   });
 });
 
