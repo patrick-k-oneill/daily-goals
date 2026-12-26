@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
-import type { TapTargetGrowth } from '@/components/ui/tap-target';
+import { MIN_TAP_TARGET, type TapTargetGrowth } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
 import { Layout, Spacing, type ThemeColor } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
@@ -247,6 +247,8 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   addLine: {
+    minHeight: MIN_TAP_TARGET,
+    justifyContent: 'center',
     paddingVertical: Spacing.two,
   },
   underlined: {
