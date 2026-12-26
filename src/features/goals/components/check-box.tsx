@@ -2,8 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
-import { Spacing } from '@/constants/theme';
-import { scaleTextStyle } from '@/features/text-size/logic';
+import { Spacing, TextTypes } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { selectionTap } from '@/lib/haptics';
@@ -11,9 +10,6 @@ import { selectionTap } from '@/lib/haptics';
 import type { CheckState } from '../types';
 
 import { CHECK_BOX_GAP, CHECK_BOX_SIZE, type CheckTapReach } from './goal-row-layout';
-
-/** The label's line box at 100%; a labelless box in a labeled row reserves the same. */
-const LABEL_LINE_HEIGHT = 12;
 
 interface CheckBoxProps {
   state: CheckState;
@@ -48,20 +44,17 @@ export function CheckBox({
     paddingHorizontal: CHECK_BOX_GAP / 2,
     marginHorizontal: -CHECK_BOX_GAP / 2,
   };
-  const mark = scaleTextStyle(styles.mark, scale);
 
   return (
     <View style={styles.wrap}>
       {label ? (
-        <ThemedText
-          aria-hidden
-          type="small"
-          themeColor="textSecondary"
-          style={scaleTextStyle(styles.label, scale)}>
+        <ThemedText aria-hidden type="checkLabel" themeColor="textSecondary">
           {label}
         </ThemedText>
       ) : null}
-      {!label && reserveLabelLine ? <View style={{ height: LABEL_LINE_HEIGHT * scale }} /> : null}
+      {!label && reserveLabelLine ? (
+        <View style={{ height: TextTypes.checkLabel.lineHeight * scale }} />
+      ) : null}
       <Tappable
         accessibilityRole="checkbox"
         aria-checked={state === 'done'}
@@ -81,9 +74,9 @@ export function CheckBox({
               { borderColor: hovered ? theme.text : theme.textSecondary },
               hovered && { backgroundColor: theme.backgroundElement },
             ]}>
-            {state === 'done' && <ThemedText style={mark}>✓</ThemedText>}
+            {state === 'done' && <ThemedText type="checkMark">✓</ThemedText>}
             {state === 'missed' && (
-              <ThemedText style={mark} themeColor="missed">
+              <ThemedText type="checkMark" themeColor="missed">
                 ✕
               </ThemedText>
             )}
@@ -99,19 +92,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.half,
   },
-  label: {
-    fontSize: 10,
-    lineHeight: LABEL_LINE_HEIGHT,
-  },
   box: {
     borderWidth: 1.5,
     borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  mark: {
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: 700,
   },
 });

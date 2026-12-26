@@ -13,11 +13,11 @@ import {
 import { ThemedText } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
 import { TextButton } from '@/components/ui/text-button';
-import { Layout, Spacing } from '@/constants/theme';
-import { scaleTextStyle } from '@/features/text-size/logic';
+import { Layout, Spacing, type TextType } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useKeyboardReveal } from '@/hooks/use-keyboard-reveal';
 import { useNativeText } from '@/hooks/use-native-text';
+import { useTextType } from '@/hooks/use-text-type';
 import { useTheme } from '@/hooks/use-theme';
 
 /** The bordered card a pad line turns into while it's being written or edited. */
@@ -57,6 +57,7 @@ type FormInputProps = TextInputProps & {
   onEscape?: () => void;
   /** Reaches the underlying TextInput, e.g. to move focus between inputs. */
   ref?: Ref<TextInput>;
+  type?: TextType;
 };
 
 /** One ruled input line: ink text over a blue rule, grey placeholder. */
@@ -67,14 +68,17 @@ export function FormInput({
   value,
   onChangeText,
   multiline,
+  type = 'input',
   ...props
 }: FormInputProps) {
   const theme = useTheme();
   const scale = useTextScale();
+  const textType = useTextType(type);
   const { seed, report } = useNativeText(value, `${theme.text} ${scale}`);
   const isNativeHeld = Platform.OS === 'ios' && !multiline;
   const inputStyle = [
-    scaleTextStyle(styles.input, scale),
+    textType,
+    styles.input,
     { color: theme.text, borderBottomColor: theme.rule },
     style,
   ];
@@ -169,8 +173,6 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   input: {
-    fontSize: 16,
-    lineHeight: 22,
     paddingVertical: Spacing.one,
     borderBottomWidth: 1,
   },
