@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
@@ -10,7 +11,7 @@ import { selectionTap } from '@/lib/haptics';
 
 import type { CheckState } from '../types';
 
-import { CHECK_BOX_SIZE } from './goal-row-layout';
+import { CHECK_BOX_GAP, CHECK_BOX_SIZE } from './goal-row-layout';
 
 /** The label's line box at 100%; a labelless box in a labeled row reserves the same. */
 const LABEL_LINE_HEIGHT = 12;
@@ -36,7 +37,15 @@ export function CheckBox({
   const theme = useTheme();
   const scale = useTextScale();
   // The box grows with its mark so the glyph never spills past the border.
-  const boxSize = { width: CHECK_BOX_SIZE * scale, height: CHECK_BOX_SIZE * scale };
+  const boxSide = CHECK_BOX_SIZE * scale;
+  const boxSize = { width: boxSide, height: boxSide };
+  const tapTall = Math.max(0, (MIN_TAP_TARGET - boxSide) / 2);
+  const tapArea = {
+    paddingVertical: tapTall,
+    marginVertical: -tapTall,
+    paddingHorizontal: CHECK_BOX_GAP / 2,
+    marginHorizontal: -CHECK_BOX_GAP / 2,
+  };
   const mark = scaleTextStyle(styles.mark, scale);
 
   return (
@@ -56,22 +65,26 @@ export function CheckBox({
         accessibilityLabel={
           state === 'missed' ? `${accessibilityLabel}, missed` : accessibilityLabel
         }
-        hitSlop={6}
         onPress={() => {
           selectionTap();
           onCycle();
         }}
-        style={({ hovered }) => [
-          styles.box,
-          boxSize,
-          { borderColor: hovered ? theme.text : theme.textSecondary },
-          hovered && { backgroundColor: theme.backgroundElement },
-        ]}>
-        {state === 'done' && <ThemedText style={mark}>✓</ThemedText>}
-        {state === 'missed' && (
-          <ThemedText style={mark} themeColor="missed">
-            ✕
-          </ThemedText>
+        style={tapArea}>
+        {({ hovered }) => (
+          <View
+            style={[
+              styles.box,
+              boxSize,
+              { borderColor: hovered ? theme.text : theme.textSecondary },
+              hovered && { backgroundColor: theme.backgroundElement },
+            ]}>
+            {state === 'done' && <ThemedText style={mark}>✓</ThemedText>}
+            {state === 'missed' && (
+              <ThemedText style={mark} themeColor="missed">
+                ✕
+              </ThemedText>
+            )}
+          </View>
         )}
       </Tappable>
     </View>
