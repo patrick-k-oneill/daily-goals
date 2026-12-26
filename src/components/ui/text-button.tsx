@@ -16,6 +16,7 @@ interface TextButtonProps {
   targetGrowth?: TapTargetGrowth;
   isDisabled?: boolean;
   isLabelLive?: boolean;
+  shrinks?: boolean;
   style?: StyleProp<ViewStyle>;
   ref?: Ref<View>;
   textRef?: Ref<View>;
@@ -34,6 +35,7 @@ export function TextButton({
   targetGrowth,
   isDisabled = false,
   isLabelLive = false,
+  shrinks = false,
   style,
   ref,
   textRef,
@@ -47,16 +49,20 @@ export function TextButton({
       accessibilityState={{ disabled: isDisabled }}
       disabled={isDisabled}
       onPress={onPress}
-      style={[style, inset]}>
+      style={[shrinks && styles.shrinks, style, inset]}>
       {({ hovered }) => {
         const isHovered = hovered && !isDisabled;
         return (
-          <View ref={textRef} onLayout={onContentLayout}>
+          <View ref={textRef} onLayout={onContentLayout} style={shrinks && styles.shrinks}>
             <ThemedText
               type={type}
               themeColor={isHovered && isQuiet ? 'text' : themeColor}
               aria-live={isLabelLive ? 'polite' : undefined}
-              style={[isHovered && !isQuiet && styles.underlined, isDisabled && styles.disabled]}>
+              style={[
+                shrinks && styles.shrinks,
+                isHovered && !isQuiet && styles.underlined,
+                isDisabled && styles.disabled,
+              ]}>
               {label}
             </ThemedText>
           </View>
@@ -69,6 +75,9 @@ export function TextButton({
 const styles = StyleSheet.create({
   disabled: {
     opacity: 0.4,
+  },
+  shrinks: {
+    flexShrink: 1,
   },
   underlined: {
     textDecorationLine: 'underline',
