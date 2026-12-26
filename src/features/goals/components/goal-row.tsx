@@ -47,7 +47,7 @@ export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLa
     return (
       <View style={[styles.row, styles.rowStacked, { borderBottomColor: theme.rule }]}>
         <View style={styles.stackedBody}>
-          <TitleButton entry={entry} onEdit={() => setEditing(true)} />
+          <TitleButton entry={entry} onEdit={() => setEditing(true)} style={styles.titleStacked} />
           <ChecksGroup entry={entry} underTitle />
         </View>
       </View>
@@ -220,6 +220,14 @@ const styles = StyleSheet.create({
   titlePress: {
     flex: 1,
     minWidth: MIN_INLINE_TITLE_WIDTH,
+    alignSelf: 'stretch',
+    justifyContent: 'center',
+    paddingVertical: Spacing.two,
+    marginVertical: -Spacing.two,
+  },
+  titleStacked: {
+    paddingTop: Spacing.two,
+    marginTop: -Spacing.two,
   },
   editor: {
     marginVertical: Spacing.one,
