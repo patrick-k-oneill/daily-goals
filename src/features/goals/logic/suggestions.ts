@@ -27,7 +27,8 @@ type SuggestionSource = Pick<
  * one, then, on the daily section, the unfinished reminders due today or
  * earlier. Only the period containing `today` gets suggestions. Nothing is
  * offered while its title is written on this period or while it is put off,
- * and a goal that both sources hold is offered once, as a carryover.
+ * and a goal that both sources hold is offered once, as a carryover that
+ * names the reminder, so accepting or declining it answers both.
  */
 export function suggestionsFor(
   goals: SuggestionSource,
@@ -43,12 +44,28 @@ export function suggestionsFor(
     if (e.periodKey === periodKey) taken.add(titleKey(e.title));
   }
 
-  const suggestions: Suggestion[] = carryoverSuggestions(goals, cadence, periodKey, taken);
-  if (cadence === 'daily') {
-    for (const carryover of suggestions) taken.add(titleKey(carryover.title));
-    suggestions.push(...reminderSuggestions(goals, reminders, periodKey, taken));
-  }
+  const carryovers = carryoverSuggestions(goals, cadence, periodKey, taken);
+  const suggestions =
+    cadence === 'daily'
+      ? withDueReminders(carryovers, reminderSuggestions(goals, reminders, periodKey, taken))
+      : carryovers;
   return suggestions.filter((s) => !isPutOff(goals, suggestionSourceId(s), periodKey));
+}
+
+function withDueReminders(
+  carryovers: CarryoverSuggestion[],
+  reminders: ReminderSuggestion[],
+): Suggestion[] {
+  const unclaimed = [...reminders];
+  const linked = carryovers.map((carryover) => {
+    if (carryover.reminderId) return carryover;
+    const i = unclaimed.findIndex((r) => titleKey(r.title) === titleKey(carryover.title));
+    if (i === -1) return carryover;
+    const [reminder] = unclaimed.splice(i, 1);
+    return { ...carryover, reminderId: reminder.sourceReminderId };
+  });
+  const carriedTitles = new Set(carryovers.map((c) => titleKey(c.title)));
+  return [...linked, ...reminders.filter((r) => !carriedTitles.has(titleKey(r.title)))];
 }
 
 function isPutOff(goals: SuggestionSource, sourceId: string, periodKey: string): boolean {
@@ -211,8 +228,13 @@ export function declineSuggestion(goals: Goals, sourceId: string): Goals {
 
 export const DECLINE_UNDO_MS = 8000;
 
-export function holdDecline(held: HeldDeclines, sourceId: string, now: Stamp): HeldDeclines {
-  return { ...held, [sourceId]: now };
+export function holdDecline(held: HeldDeclines, suggestion: Suggestion, now: Stamp): HeldDeclines {
+  const sourceId = suggestionSourceId(suggestion);
+  const reminderId = suggestion.kind === 'carryover' ? suggestion.reminderId : undefined;
+  return {
+    ...held,
+    [sourceId]: { since: now, sourceIds: reminderId ? [sourceId, reminderId] : [sourceId] },
+  };
 }
 
 export function undoDecline(held: HeldDeclines, sourceId: string): HeldDeclines {
@@ -223,12 +245,16 @@ export function undoDecline(held: HeldDeclines, sourceId: string): HeldDeclines 
 
 export function declinesDue(held: HeldDeclines, now: Stamp): string[] {
   return Object.keys(held)
-    .filter((sourceId) => msUntilDeclineDue(held[sourceId], now) === 0)
+    .filter((sourceId) => msUntilDeclineDue(held[sourceId].since, now) === 0)
     .sort();
 }
 
+export function heldSourceIds(held: HeldDeclines, sourceIds: string[]): string[] {
+  return sourceIds.flatMap((sourceId) => held[sourceId]?.sourceIds ?? []);
+}
+
 export function msUntilNextDecline(held: HeldDeclines, now: Stamp): number | undefined {
-  const waits = Object.values(held).map((since) => msUntilDeclineDue(since, now));
+  const waits = Object.values(held).map(({ since }) => msUntilDeclineDue(since, now));
   return waits.length > 0 ? Math.min(...waits) : undefined;
 }
 

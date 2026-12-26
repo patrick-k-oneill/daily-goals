@@ -65,6 +65,7 @@ export {
   DECLINE_UNDO_MS,
   declinesDue,
   declineSuggestion,
+  heldSourceIds,
   holdDecline,
   msUntilNextDecline,
   putOffSuggestion,

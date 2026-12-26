@@ -116,7 +116,7 @@ export interface CarryoverSuggestion extends SuggestedGoal {
   sourceEntryId: string;
   /** The period the source entry is written on. */
   sourcePeriodKey: string;
-  /** The reminder the source entry is linked to; the carried line stays linked to it. */
+  /** The source's linked reminder, or else a due one of its title: the carried line is linked to it, and declining declines it. */
   reminderId?: string;
 }
 
@@ -126,7 +126,7 @@ export interface ReminderSuggestion extends SuggestedGoal {
   sourceReminderId: string;
 }
 
-export type HeldDeclines = Record<string, Stamp>;
+export type HeldDeclines = Record<string, { since: Stamp; sourceIds: string[] }>;
 
 /** How a section reads: open, settling after the check tap that completed it, or achieved. */
 export type SectionStatus = 'open' | 'settling' | 'achieved';

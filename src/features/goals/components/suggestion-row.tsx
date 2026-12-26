@@ -186,7 +186,7 @@ function SuggestionRow({
           themeColor="textSecondary"
           accessibilityLabel={`Decline ${suggestion.title}`}
           onPress={() => {
-            holdDecline(sourceId);
+            holdDecline(suggestion);
             void focusForAccessibility(undo).then(() =>
               announce(`Declined ${suggestion.title}. You can undo this.`),
             );
