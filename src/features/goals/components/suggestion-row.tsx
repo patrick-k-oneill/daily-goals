@@ -33,6 +33,12 @@ import {
 /** Ink at this opacity reads as pencil beside a written line, and stays legible on both papers. */
 const SUGGESTION_OPACITY = 0.65;
 
+const NEXT_PERIOD: Record<Cadence, string> = {
+  daily: 'tomorrow',
+  weekly: 'next week',
+  annual: 'next year',
+};
+
 /**
  * A section's suggestions, one row each, between its last line and the next
  * blank one. Renders nothing on a past page.
@@ -41,10 +47,12 @@ export function SuggestionRows({
   cadence,
   periodKey,
   rowWidth,
+  onLeavePage,
 }: {
   cadence: Cadence;
   periodKey: string;
   rowWidth: number;
+  onLeavePage: (announcement: string) => void;
 }) {
   const today = useToday();
   const layout = suggestionRowLayout(rowWidth, useTextScale());
@@ -60,9 +68,11 @@ export function SuggestionRows({
     <SuggestionRow
       key={suggestionSourceId(suggestion)}
       suggestion={suggestion}
+      cadence={cadence}
       periodKey={periodKey}
       note={suggestionNote(suggestion, today)}
       layout={layout}
+      onLeavePage={onLeavePage}
     />
   ));
 }
@@ -73,14 +83,18 @@ export function SuggestionRows({
  */
 function SuggestionRow({
   suggestion,
+  cadence,
   periodKey,
   note,
   layout,
+  onLeavePage,
 }: {
   suggestion: Suggestion;
+  cadence: Cadence;
   periodKey: string;
   note: string;
   layout: SuggestionRowLayout;
+  onLeavePage: (announcement: string) => void;
 }) {
   const theme = useTheme();
   const acceptSuggestion = useGoalsStore((s) => s.acceptSuggestion);
@@ -154,6 +168,7 @@ function SuggestionRow({
           onPress={() => {
             selectionTap();
             acceptSuggestion(suggestion, periodKey);
+            onLeavePage(`Added ${suggestion.title}`);
           }}
         />
         <SuggestionAction
@@ -161,7 +176,10 @@ function SuggestionRow({
           type="small"
           themeColor="textSecondary"
           accessibilityLabel={`Suggest ${suggestion.title} later`}
-          onPress={() => putOffSuggestion(sourceId, periodKey)}
+          onPress={() => {
+            putOffSuggestion(sourceId, periodKey);
+            onLeavePage(`${suggestion.title}, suggested again ${NEXT_PERIOD[cadence]}`);
+          }}
         />
         <SuggestionAction
           label="×"
