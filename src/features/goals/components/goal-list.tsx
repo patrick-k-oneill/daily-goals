@@ -53,7 +53,12 @@ export function GoalList({ cadence, day }: { cadence: Cadence; day: DayKey }) {
           <GoalRow entry={entry} layout={layouts[i]} onLeavePage={leaveForAddLine} />
         </ReorderableRow>
       ))}
-      <SuggestionRows cadence={cadence} periodKey={periodKey} rowWidth={listWidth} />
+      <SuggestionRows
+        cadence={cadence}
+        periodKey={periodKey}
+        rowWidth={listWidth}
+        onLeavePage={leaveForAddLine}
+      />
       <WaitingGoals cadence={cadence} day={day} onLeavePage={leaveForAddLine} />
       <AddGoalRow key={periodKey} ref={addLine} cadence={cadence} periodKey={periodKey} />
     </View>
