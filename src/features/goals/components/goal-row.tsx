@@ -3,7 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { ThemedText } from '@/components/themed-text';
-import { TextButton } from '@/components/ui/form';
+import { TextButton } from '@/components/ui/text-button';
 import { useReorderHandle } from '@/components/ui/reorderable';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing } from '@/constants/theme';

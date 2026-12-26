@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { DATE_PICKER_WIDTH, DatePicker } from '@/components/ui/date-picker';
-import { HeaderBar, HeaderButton } from '@/components/ui/header-bar';
+import { HeaderBar } from '@/components/ui/header-bar';
 import { Popover } from '@/components/ui/popover';
+import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { focusForAccessibility } from '@/lib/accessibility-focus';
@@ -33,25 +34,32 @@ export function PageHeader({ day, today, onShowDay, onOpenSettings }: PageHeader
   return (
     <HeaderBar>
       <View style={styles.pageTurns}>
-        <HeaderButton
+        <TextButton
           label="‹"
+          type="handSmall"
           accessibilityLabel="Previous page"
           onPress={() => onShowDay(addDays(day, -1))}
         />
-        <HeaderButton
-          ref={date}
-          buttonRef={dateButton}
+        <TextButton
+          ref={dateButton}
+          textRef={date}
           isLabelLive
           label={padDate}
+          type="handSmall"
           accessibilityLabel={`${padDate} — choose a day`}
           themeColor={isToday ? 'textSecondary' : 'accent'}
           onPress={() => setIsPickingDay(true)}
         />
         {!isToday && (
-          <HeaderButton label="›" accessibilityLabel="Next page" onPress={showNextDay} />
+          <TextButton
+            label="›"
+            type="handSmall"
+            accessibilityLabel="Next page"
+            onPress={showNextDay}
+          />
         )}
       </View>
-      <HeaderButton
+      <TextButton
         label="⚙︎"
         type="handGlyph"
         accessibilityLabel="Settings"

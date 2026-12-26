@@ -1,7 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Alert, Linking, Platform } from 'react-native';
 
-import { TextButton } from '@/components/ui/form';
+import { TextButton } from '@/components/ui/text-button';
 import { SettingsGroup, SettingsRow } from '@/components/ui/settings-list';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { useColorScheme } from '@/hooks/use-color-scheme';

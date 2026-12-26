@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View, type TextInput } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { FormActions, FormField, FormInput, InlineForm, TextButton } from '@/components/ui/form';
+import { FormActions, FormField, FormInput, InlineForm } from '@/components/ui/form';
+import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { useToday } from '@/lib/clock';
 import { confirmAction } from '@/lib/confirm';

@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { PrimaryButton, TextButton } from '@/components/ui/form';
+import { PrimaryButton } from '@/components/ui/form';
 import { Tappable } from '@/components/ui/tappable';
+import { TextButton } from '@/components/ui/text-button';
 import { Layout, Spacing } from '@/constants/theme';
 import { scaleTextStyle } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
@@ -113,29 +114,24 @@ const GO_TO_TODAY_LABEL = 'Go to today’s page';
 
 function GoToToday({ onPress }: { onPress: () => void }) {
   const isYellowReadableOnPage = useColorScheme() === 'dark';
-
-  if (!isYellowReadableOnPage) {
-    return (
-      <View style={styles.goToTodayPill}>
+  return (
+    <View style={isYellowReadableOnPage ? styles.goToToday : styles.goToTodayPill}>
+      {isYellowReadableOnPage ? (
+        <TextButton
+          label={GO_TO_TODAY}
+          type="smallBold"
+          themeColor="primary"
+          accessibilityLabel={GO_TO_TODAY_LABEL}
+          onPress={onPress}
+        />
+      ) : (
         <PrimaryButton
           label={GO_TO_TODAY}
           accessibilityLabel={GO_TO_TODAY_LABEL}
           onPress={onPress}
         />
-      </View>
-    );
-  }
-
-  return (
-    <Tappable
-      accessibilityLabel={GO_TO_TODAY_LABEL}
-      hitSlop={8}
-      onPress={onPress}
-      style={({ hovered }) => [styles.goToToday, hovered && styles.goToTodayHovered]}>
-      <ThemedText type="smallBold" themeColor="primary">
-        {GO_TO_TODAY}
-      </ThemedText>
-    </Tappable>
+      )}
+    </View>
   );
 }
 
@@ -216,10 +212,6 @@ const styles = StyleSheet.create({
   goToToday: {
     alignSelf: 'center',
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-  },
-  goToTodayHovered: {
-    opacity: 0.6,
   },
   goToTodayPill: {
     alignSelf: 'center',
