@@ -858,6 +858,18 @@ describe('startRepeating', () => {
     expect(titlesOn(materializeToday(state, SATURDAY), SATURDAY)).toEqual(['One-off']);
   });
 
+  it('rewrites a live started goal in place when its line lost the link, leaving others alone', () => {
+    const live = template({ id: STARTED, title: 'Stale', sortOrder: 4 });
+    const other = template({ id: 'read', title: 'Read', sortOrder: 2 });
+    const start = goals({ templates: [live, other], entries: [entry()] });
+    const state = startRepeating(start, 'e1', undefined, LATER);
+
+    expect(state.templates.map((t) => t.id)).toEqual([STARTED, 'read']);
+    expect(state.templates[0]).toMatchObject({ title: 'One-off', sortOrder: 4, updatedAt: LATER });
+    expect(state.templates[1]).toBe(other);
+    expect(byId(state, 'e1')?.templateId).toBe(STARTED);
+  });
+
   it('ignores a line that already repeats and an unknown entry', () => {
     const start = materializeToday(goals({ templates: [template()] }), TODAY);
     expect(startRepeating(start, 't1:2026-08-21', undefined, NOW)).toBe(start);
@@ -934,6 +946,25 @@ describe('a waiting goal', () => {
     const nextWeek = ['2026-08-24', '2026-08-25', '2026-08-31'];
     const later = nextWeek.reduce((s, day) => materializeToday(s, day), state);
     expect(later.entries).toEqual([]);
+  });
+
+  it.each([
+    [
+      'an edit',
+      (g: Goals) => updateWaitingGoal(g, 'gym', { title: 'Lift', targetCount: 3 }, TODAY, NOW),
+    ],
+    [
+      'turning Repeats off',
+      (g: Goals) => updateWaitingGoal(g, 'gym', { repeats: false }, TODAY, NOW),
+    ],
+    ['removing it', (g: Goals) => removeWaitingGoal(g, 'gym', TODAY, NOW)],
+  ])("leaves the pad's other goals alone on %s", (_, write) => {
+    const read = template({ id: 'read', title: 'Read', sortOrder: 2 });
+    const state = write(goals({ templates: [gym, read] }));
+
+    expect(state.templates.map((t) => t.id)).toEqual(['gym', 'read']);
+    expect(state.templates[0]).not.toBe(gym);
+    expect(state.templates[1]).toBe(read);
   });
 
   it('changes nothing for a template with a line, a retired one, or an unknown one', () => {
