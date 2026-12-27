@@ -1,12 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  TextInput,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -20,14 +13,18 @@ import { ThemedView } from '@/components/themed-view';
 import { Layout, Spacing } from '@/constants/theme';
 import { useKeyboardDock } from '@/hooks/use-keyboard-dock';
 import { useTheme } from '@/hooks/use-theme';
+import { isTextInputFocused } from '@/lib/focused-input';
 
 import { PageContentContext, PageScrollContext } from './page-scroll';
+import { PageTurnSwipe } from './page-turn-swipe';
 
 const MARGIN_LINE_WIDTH = 2;
 const HEADER_SHADOW_FADE_DISTANCE = 12;
 
 interface ScreenProps {
   header?: ReactNode;
+  onTurnBack?: () => void;
+  onTurnForward?: () => void;
   children: ReactNode;
 }
 
@@ -36,7 +33,7 @@ interface ScreenProps {
  * page column capped at pad width and centered on wider paper. The page
  * scrolls under the bottom safe area and its last row ends clear of it.
  */
-export function Screen({ header, children }: ScreenProps) {
+export function Screen({ header, onTurnBack, onTurnForward, children }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const keyboardDock = useKeyboardDock();
@@ -62,7 +59,7 @@ export function Screen({ header, children }: ScreenProps) {
 
   const letGoUnlessBlurred = () => {
     queueMicrotask(() => {
-      if (TextInput.State.currentlyFocusedInput()) keyboardDock.letGo();
+      if (isTextInputFocused()) keyboardDock.letGo();
     });
   };
 
@@ -110,24 +107,28 @@ export function Screen({ header, children }: ScreenProps) {
               scrollEventThrottle={16}
               onScroll={(e) => scrollOffset.set(e.nativeEvent.contentOffset.y)}
               onContentSizeChange={(_width, height) => contentHeight.set(height)}>
-              <View
-                ref={pageRef}
-                style={[
-                  styles.column,
-                  styles.columnPadding,
-                  styles.page,
-                  { paddingBottom: insets.bottom + Spacing.five },
-                ]}>
-                <PageScrollContext
-                  value={{
-                    ref: scrollRef,
-                    offset: scrollOffset,
-                    contentHeight,
-                    insetBottom: insets.bottom,
-                  }}>
-                  <PageContentContext value={pageRef}>{children}</PageContentContext>
-                </PageScrollContext>
-              </View>
+              <PageTurnSwipe
+                onTurnBack={onTurnBack}
+                onTurnForward={onTurnForward}
+                style={[styles.column, styles.turnable]}>
+                <View
+                  ref={pageRef}
+                  style={[
+                    styles.columnPadding,
+                    styles.page,
+                    { paddingBottom: insets.bottom + Spacing.five },
+                  ]}>
+                  <PageScrollContext
+                    value={{
+                      ref: scrollRef,
+                      offset: scrollOffset,
+                      contentHeight,
+                      insetBottom: insets.bottom,
+                    }}>
+                    <PageContentContext value={pageRef}>{children}</PageContentContext>
+                  </PageScrollContext>
+                </View>
+              </PageTurnSwipe>
             </Animated.ScrollView>
           </KeyboardAvoidingView>
         </View>
@@ -175,6 +176,9 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingVertical: Spacing.one,
+  },
+  turnable: {
+    flexGrow: 1,
   },
   page: {
     flexGrow: 1,
