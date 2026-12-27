@@ -1,5 +1,6 @@
 import {
   acceptSuggestion,
+  acceptSuggestions,
   canSaveForLater,
   cycleCheck,
   DECLINE_UNDO_MS,
@@ -280,6 +281,43 @@ describe('suggestions', () => {
       );
       expect(sourcesFor(crossedOff)).toEqual([]);
       expect(acceptSuggestion(crossedOff, suggestion, TODAY, LATER)).toBe(crossedOff);
+    });
+  });
+
+  describe('acceptSuggestions', () => {
+    const reminder: Reminder = {
+      id: 'r1',
+      title: 'Renew passport',
+      completed: false,
+      dueDay: TODAY,
+    };
+    const start = materializeToday(
+      goals({
+        templates: [template()],
+        entries: [left({ id: 'a', title: 'Call the bank' }), left({ id: 'b', title: 'Post' })],
+      }),
+      TODAY,
+    );
+
+    it('gives the same pad as accepting each suggestion in turn', () => {
+      const suggestions = suggestionsFor(start, 'daily', TODAY, TODAY, [reminder]);
+      const oneByOne = suggestions.reduce(
+        (state, suggestion) => acceptSuggestion(state, suggestion, TODAY, NOW),
+        start,
+      );
+      expect(acceptSuggestions(start, suggestions, TODAY, NOW)).toEqual(oneByOne);
+    });
+
+    it('writes every line at the bottom of the section, in the order they were offered', () => {
+      const suggestions = suggestionsFor(start, 'daily', TODAY, TODAY, [reminder]);
+      const state = acceptSuggestions(start, suggestions, TODAY, NOW);
+      expect(titlesOn(state, TODAY)).toEqual([
+        'Daily Prod',
+        'Call the bank',
+        'Post',
+        'Renew passport',
+      ]);
+      expect(suggestionsFor(state, 'daily', TODAY, TODAY, [reminder])).toEqual([]);
     });
   });
 

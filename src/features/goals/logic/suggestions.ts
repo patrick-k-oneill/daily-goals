@@ -218,6 +218,19 @@ export function acceptSuggestion(
   return { ...written, entries: [...goals.entries, line] };
 }
 
+/** Accept each suggestion in turn: their lines land at the bottom of the section in this order. */
+export function acceptSuggestions(
+  goals: Goals,
+  suggestions: readonly Suggestion[],
+  periodKey: string,
+  now: Stamp,
+): Goals {
+  return suggestions.reduce(
+    (state, suggestion) => acceptSuggestion(state, suggestion, periodKey, now),
+    goals,
+  );
+}
+
 /**
  * Decline a suggestion: its source, an entry or a reminder, is never offered
  * again, and is itself untouched.

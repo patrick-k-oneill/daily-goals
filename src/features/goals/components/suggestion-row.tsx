@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
+import { LineButton } from '@/components/ui/line-button';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
@@ -41,7 +42,8 @@ const NEXT_PERIOD: Record<Cadence, string> = {
 
 /**
  * A section's suggestions, one row each, between its last line and the next
- * blank one. Renders nothing on a past page.
+ * blank one, under "+ Add all" when two or more are offered. Renders nothing
+ * on a past page.
  */
 export function SuggestionRows({
   cadence,
@@ -61,20 +63,39 @@ export function SuggestionRows({
   const declinedSuggestions = useGoalsStore((s) => s.declinedSuggestions);
   const putOffSuggestions = useGoalsStore((s) => s.putOffSuggestions);
   const reminders = useRemindersStore((s) => s.reminders);
+  const held = useDeclinesStore((s) => s.held);
+  const acceptSuggestions = useGoalsStore((s) => s.acceptSuggestions);
 
   const pad = { entries, tombstones, declinedSuggestions, putOffSuggestions };
   const suggestions = suggestionsFor(pad, cadence, periodKey, today, reminders);
-  return suggestions.map((suggestion) => (
-    <SuggestionRow
-      key={suggestionSourceId(suggestion)}
-      suggestion={suggestion}
-      cadence={cadence}
-      periodKey={periodKey}
-      note={suggestionNote(suggestion, today)}
-      layout={layout}
-      onLeavePage={onLeavePage}
-    />
-  ));
+  const offered = suggestions.filter((suggestion) => !(suggestionSourceId(suggestion) in held));
+
+  return (
+    <>
+      {offered.length >= 2 && (
+        <LineButton
+          label={`+ Add all ${offered.length}`}
+          accessibilityLabel={`Add all ${offered.length} suggested goals`}
+          onPress={() => {
+            selectionTap();
+            acceptSuggestions(offered, periodKey);
+            onLeavePage(`Added ${offered.length} goals`);
+          }}
+        />
+      )}
+      {suggestions.map((suggestion) => (
+        <SuggestionRow
+          key={suggestionSourceId(suggestion)}
+          suggestion={suggestion}
+          cadence={cadence}
+          periodKey={periodKey}
+          note={suggestionNote(suggestion, today)}
+          layout={layout}
+          onLeavePage={onLeavePage}
+        />
+      ))}
+    </>
+  );
 }
 
 /**
