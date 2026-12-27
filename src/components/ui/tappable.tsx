@@ -51,7 +51,7 @@ export function Tappable({ style, children, isDisabled = false, ref, ...props }:
       {...props}
       {...hoverProps}
       {...(isWeb
-        ? isDisabled && ignoredPresses
+        ? { ...(isDisabled && ignoredPresses), ...(props.focusable === false && pointerOnly) }
         : { disabled: isDisabled, 'aria-disabled': isDisabled })}
       {...(isWeb &&
         isToggleRole(props.role ?? props.accessibilityRole) && {
@@ -86,6 +86,14 @@ const ignoredPresses = {
   onPressIn: undefined,
   onPressOut: undefined,
   onLongPress: undefined,
+};
+
+const pointerOnly = {
+  role: undefined,
+  accessibilityRole: undefined,
+  focusable: undefined,
+  tabIndex: null as unknown as undefined,
+  'aria-hidden': true,
 };
 
 function isToggleRole(role: PressableProps['role'] | PressableProps['accessibilityRole']) {
