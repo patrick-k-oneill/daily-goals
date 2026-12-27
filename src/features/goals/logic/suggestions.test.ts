@@ -711,10 +711,11 @@ describe('suggestions', () => {
 
     it('keeps the reminder a carryover is already linked to, and declines only the carryover', () => {
       const state = goals({ entries: [left({ id: 'a', title: 'Buy stamps', reminderId: 'r0' })] });
-      const [suggestion] = offered(state, [reminder()]);
-      expect(suggestion).toEqual(
+      const suggestions = offered(state, [reminder()]);
+      expect(suggestions).toEqual([
         carryover({ sourceEntryId: 'a', title: 'Buy stamps', reminderId: 'r0' }),
-      );
+      ]);
+      const [suggestion] = suggestions;
       expect(heldSourceIds(holdDecline({}, suggestion, NOW), ['a'])).toEqual(['a']);
     });
 
