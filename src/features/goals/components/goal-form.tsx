@@ -43,6 +43,7 @@ interface GoalFormProps {
   submitLabel: string;
   onSubmit: (draft: GoalDraft) => void;
   onCancel: () => void;
+  onContinue?: (draft: GoalDraft) => void;
   cadence: Cadence;
   /** Offers the Repeats switch beside the check stepper; the actions then drop to their own row. */
   canRepeat: boolean;
@@ -63,6 +64,7 @@ export function GoalForm({
   submitLabel,
   onSubmit,
   onCancel,
+  onContinue,
   cadence,
   canRepeat,
   footer,
@@ -83,6 +85,15 @@ export function GoalForm({
   const submit = () => {
     if (canSubmit) onSubmit(draft);
   };
+  const continueWriting = onContinue && (() => onContinue(draft));
+  const returnBehavior = onContinue ? 'submit' : undefined;
+  const submitOnReturn = () => {
+    if (canSubmit) (onContinue ?? onSubmit)(draft);
+  };
+  const submitTitleOnReturn = () => {
+    if (canSubmit || !onContinue) submitOnReturn();
+    else onCancel();
+  };
 
   const actions = (
     <FormActions
@@ -90,6 +101,7 @@ export function GoalForm({
       canSubmit={canSubmit}
       onSubmit={submit}
       onCancel={onCancel}
+      onContinue={continueWriting}
     />
   );
   // Under the label inputs, the actions end the Return flow: title → labels → save.
@@ -103,7 +115,8 @@ export function GoalForm({
         autoFocus
         selectTextOnFocus={initial.title.length > 0}
         returnKeyType="done"
-        onSubmitEditing={submit}
+        submitBehavior={returnBehavior}
+        onSubmitEditing={submitTitleOnReturn}
         onEscape={onCancel}
         placeholder={placeholder}
         accessibilityLabel="Goal title"
@@ -144,7 +157,8 @@ export function GoalForm({
           labels={draft.checkLabels}
           autoFocus={!initialLabeled}
           onChange={(checkLabels) => setDraft((d) => ({ ...d, checkLabels }))}
-          onSubmit={submit}
+          onSubmit={submitOnReturn}
+          lastSubmitBehavior={returnBehavior}
           onEscape={onCancel}
         />
       )}
@@ -222,6 +236,7 @@ function CheckLabelInputs({
   autoFocus,
   onChange,
   onSubmit,
+  lastSubmitBehavior,
   onEscape,
 }: {
   count: number;
@@ -229,6 +244,7 @@ function CheckLabelInputs({
   autoFocus: boolean;
   onChange: (labels: string[]) => void;
   onSubmit: () => void;
+  lastSubmitBehavior?: 'submit';
   onEscape: () => void;
 }) {
   const inputs = useRef<(TextInput | null)[]>([]);
@@ -261,7 +277,7 @@ function CheckLabelInputs({
             autoFocus={autoFocus && i === 0}
             autoCorrect={false}
             returnKeyType={last ? 'done' : 'next'}
-            submitBehavior={last ? undefined : 'submit'}
+            submitBehavior={last ? lastSubmitBehavior : 'submit'}
             onSubmitEditing={last ? onSubmit : () => inputs.current[i + 1]?.focus()}
             onEscape={onEscape}
             accessibilityLabel={`Label for check ${i + 1}`}

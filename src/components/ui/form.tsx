@@ -157,12 +157,28 @@ interface FormActionsProps {
   canSubmit: boolean;
   onSubmit: () => void;
   onCancel: () => void;
+  onContinue?: () => void;
 }
 
-/** The yellow submit pill and a quiet Cancel. */
-export function FormActions({ submitLabel, canSubmit, onSubmit, onCancel }: FormActionsProps) {
+/** The yellow submit pill and a quiet Cancel, with an optional Continue before them. */
+export function FormActions({
+  submitLabel,
+  canSubmit,
+  onSubmit,
+  onCancel,
+  onContinue,
+}: FormActionsProps) {
   return (
     <View style={styles.actions}>
+      {onContinue && (
+        <TextButton
+          label="Continue"
+          type="smallBold"
+          themeColor="text"
+          isDisabled={!canSubmit}
+          onPress={onContinue}
+        />
+      )}
       <PrimaryButton label={submitLabel} isDisabled={!canSubmit} onPress={onSubmit} />
       <TextButton label="Cancel" onPress={onCancel} />
     </View>
@@ -185,8 +201,10 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: Spacing.four,
+    rowGap: Spacing.three,
+    columnGap: Spacing.four,
   },
   primaryButton: {
     paddingHorizontal: Spacing.four,

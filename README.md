@@ -43,7 +43,7 @@ Supported:
 - **Window.** Resizes from the narrowest window to full screen; the page stays a pad-width column, centred.
 - **Appearance.** Follows the macOS Light and Dark setting as it changes, with no relaunch.
 - **Pointer.** Goal lines, checks, switches, buttons and text controls respond under the pointer.
-- **Keyboard.** Return saves a form, or moves to the next check label. In the gratitude entry, Tab indents a bullet and Shift+Tab steps it back. **View → Zoom In** (⌘+) and **Zoom Out** (⌘−) set the text size from 100% to 200%, kept across launches.
+- **Keyboard.** Return saves a form, or moves to the next check label. In a new goal, Return adds the line and opens a blank one under it; Return on a blank line closes the form. In the gratitude entry, Tab indents a bullet and Shift+Tab steps it back. **View → Zoom In** (⌘+) and **Zoom Out** (⌘−) set the text size from 100% to 200%, kept across launches.
 - **Data.** iCloud sync, Reminders suggestions, export and import.
 
 Not supported:
