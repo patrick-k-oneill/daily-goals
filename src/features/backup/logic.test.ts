@@ -411,6 +411,26 @@ describe('parsePad', () => {
     expect(reasonOf(fileWith({ goals: [] }))).toMatch(/damaged: its goals/);
   });
 
+  it.each([
+    ['a template with a damaged stamp', 'templates', { updatedAt: 'soon' }],
+    ['a template with a damaged retirement time', 'templates', { retiredAt: 'soon' }],
+    [
+      'a template with a damaged retirement day',
+      'templates',
+      { retiredAt: NOW, retiredOn: 'Friday' },
+    ],
+    ['a template with a damaged count time', 'templates', { countAt: 7 }],
+    ['a template with a sort order in words', 'templates', { sortOrder: '1' }],
+    ['a template with a check label that is not text', 'templates', { checkLabels: [7] }],
+    ['an entry with a period that is not text', 'entries', { periodKey: 20260821 }],
+    ['an entry with a damaged count time', 'entries', { countAt: 'soon' }],
+  ] as const)('refuses %s', (_case, part, damage) => {
+    const goals = samplePad().goals;
+    const [first, ...rest] = goals[part];
+    const damaged = { ...goals, [part]: [{ ...first, ...damage }, ...rest] };
+    expect(reasonOf(fileWith({ goals: damaged }))).toMatch(/damaged: its goals/);
+  });
+
   it('refuses a schema 1 file whose goals are in the wrong shape', () => {
     const goals = legacyPad().goals;
     const stamped = { ...goals, templates: [{ ...goals.templates[0], active: undefined }] };
