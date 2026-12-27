@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Easing, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { SectionHeader } from '@/components/ui/section-header';
@@ -28,6 +28,7 @@ const REWARD_MOMENT_MS = 1100;
 interface GoalSectionHeaderProps {
   cadence: Cadence;
   day: DayKey;
+  children?: ReactNode;
 }
 
 /**
@@ -37,7 +38,7 @@ interface GoalSectionHeaderProps {
  * completed is settling it keeps its plain name, then settles it: the header
  * changes, and the reward moment plays when one is due.
  */
-export function GoalSectionHeader({ cadence, day }: GoalSectionHeaderProps) {
+export function GoalSectionHeader({ cadence, day, children }: GoalSectionHeaderProps) {
   const periodKey = periodKeyFor(cadence, day);
   const entries = useGoalsStore((s) => s.entries);
   const settling = useRewardsStore((s) => s.settling);
@@ -86,7 +87,8 @@ export function GoalSectionHeader({ cadence, day }: GoalSectionHeaderProps) {
       title={sectionTitle(cadence, status)}
       streak={streak}
       titleFlourish={status === 'achieved' ? <AchievedFlourish moment={moment} /> : null}
-      titleInset={status === 'achieved' ? achievedFlourishInset(scale) : 0}
-    />
+      titleInset={status === 'achieved' ? achievedFlourishInset(scale) : 0}>
+      {children}
+    </SectionHeader>
   );
 }

@@ -103,6 +103,10 @@ _Avoid_: celebration, confetti
 The quiet line on today's page between the page header and the Daily section that says how many checks are still empty yesterday ("‹ 2 checks still empty yesterday") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only before noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad.
 _Avoid_: nudge, banner, reminder, notification
 
+**Week at a glance**:
+The seven small dots under the Weekly Goals title, Monday first, one for each day of the page's week: filled for a day whose Daily section is achieved, hollow for a past day whose section was not, faint for today until it is achieved and for the days after it. Every page of a week shows the same dots, read as one sentence ("4 of 6 days kept"), and a tap on any dot up to today's turns to that day's page.
+_Avoid_: week strip, calendar, progress bar
+
 ### Journal
 
 **Reflection date**:
