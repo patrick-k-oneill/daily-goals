@@ -1,12 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  TextInput,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -20,6 +13,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Layout, Spacing } from '@/constants/theme';
 import { useKeyboardDock } from '@/hooks/use-keyboard-dock';
 import { useTheme } from '@/hooks/use-theme';
+import { isTextInputFocused } from '@/lib/focused-input';
 
 import { PageContentContext, PageScrollContext } from './page-scroll';
 import { PageTurnSwipe } from './page-turn-swipe';
@@ -65,7 +59,7 @@ export function Screen({ header, onTurnBack, onTurnForward, children }: ScreenPr
 
   const letGoUnlessBlurred = () => {
     queueMicrotask(() => {
-      if (TextInput.State.currentlyFocusedInput()) keyboardDock.letGo();
+      if (isTextInputFocused()) keyboardDock.letGo();
     });
   };
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { TextInput, type StyleProp, type ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, PointerType } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
@@ -10,6 +10,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Spacing } from '@/constants/theme';
+import { isTextInputFocused } from '@/lib/focused-input';
 
 import { pageTurnOf, type PageTurn } from './page-turn';
 
@@ -50,7 +51,7 @@ export function PageTurnSwipe({ onTurnBack, onTurnForward, style, children }: Pa
 
   const turn = (to: PageTurn) => {
     const turner = turnerOf(to);
-    if (!turner || TextInput.State.currentlyFocusedInput()) return;
+    if (!turner || isTextInputFocused()) return;
     if (isMotionReduced) {
       turner();
       return;
