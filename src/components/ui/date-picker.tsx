@@ -70,7 +70,7 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
         />
       </View>
 
-      <View style={styles.weekRow}>
+      <View style={styles.weekRow} aria-hidden>
         {WEEKDAYS.map((weekday) => (
           <ThemedText
             key={weekday.day}
