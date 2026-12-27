@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
@@ -59,8 +59,9 @@ export function CheckBox({
         accessibilityRole="checkbox"
         aria-checked={state === 'done'}
         accessibilityLabel={
-          state === 'missed' ? `${accessibilityLabel}, missed` : accessibilityLabel
+          isWeb && state === 'missed' ? `${accessibilityLabel}, missed` : accessibilityLabel
         }
+        aria-valuetext={!isWeb && state === 'missed' ? 'missed' : undefined}
         onPress={() => {
           selectionTap();
           onCycle();
@@ -86,6 +87,8 @@ export function CheckBox({
     </View>
   );
 }
+
+const isWeb = Platform.OS === 'web';
 
 const styles = StyleSheet.create({
   wrap: {
