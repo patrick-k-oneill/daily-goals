@@ -1,5 +1,6 @@
 export {
   clampChecks,
+  cycleState,
   EVERY_WEEKDAY,
   hasCheckLabels,
   MAX_CHECK_LABEL_LENGTH,
