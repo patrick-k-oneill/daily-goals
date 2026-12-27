@@ -14,12 +14,12 @@ import { useMorningReminderTap } from '@/features/morning-reminder/store';
 import { useTodayWidgetTap } from '@/features/widget/store';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
-import { formatDayLong, shownDay, type DayKey, type TurnedPage } from '@/lib/dates';
+import { addDays, formatDayLong, shownDay, type DayKey, type TurnedPage } from '@/lib/dates';
 
 /**
  * The whole pad page, top to bottom, the way it's written every morning.
- * The ‹ chevron flips back to earlier pages and the date opens a date picker;
- * neither goes past today.
+ * The ‹ chevron or a swipe right flips back to earlier pages, a swipe left
+ * flips forward, and the date opens a date picker; none goes past today.
  */
 export default function TodayScreen() {
   const router = useRouter();
@@ -43,6 +43,8 @@ export default function TodayScreen() {
 
   return (
     <Screen
+      onTurnBack={() => showDay(addDays(day, -1))}
+      onTurnForward={isToday ? undefined : () => showDay(addDays(day, 1))}
       header={
         <PageHeader
           day={day}
