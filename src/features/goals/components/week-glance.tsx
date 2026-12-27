@@ -1,0 +1,104 @@
+import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
+import { Tappable } from '@/components/ui/tappable';
+import { Layout } from '@/constants/theme';
+import { useTextScale } from '@/features/text-size/store';
+import { useTheme } from '@/hooks/use-theme';
+import { WEEKDAYS, weekdayOf, type DayKey } from '@/lib/dates';
+
+import { weekGlance, weekGlanceLabel, type DayMark, type GlanceDay } from '../logic';
+import { useRewardsStore } from '../rewards-store';
+import { useGoalsStore } from '../store';
+
+const DOT_SIZE = 10;
+
+interface WeekGlanceProps {
+  day: DayKey;
+  today: DayKey;
+  onShowDay: (day: DayKey) => void;
+}
+
+export function WeekGlance({ day, today, onShowDay }: WeekGlanceProps) {
+  const entries = useGoalsStore((s) => s.entries);
+  const settling = useRewardsStore((s) => s.settling);
+
+  const glance = weekGlance(entries, settling, day, today);
+  const turnable = glance.filter((d) => d.mark !== 'ahead');
+  const turnTo = (e: AccessibilityActionEvent) => {
+    const target = turnable.find((d) => d.day === e.nativeEvent.actionName);
+    if (target) onShowDay(target.day);
+  };
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={weekGlanceLabel(glance)}
+      accessibilityActions={turnable.map((d) => ({
+        name: d.day,
+        label: `Turn to ${weekdayName(d.day)}`,
+      }))}
+      onAccessibilityAction={turnTo}
+      style={styles.row}>
+      {glance.map((d) => (
+        <GlanceDot key={d.day} glanceDay={d} onPress={() => onShowDay(d.day)} />
+      ))}
+    </View>
+  );
+}
+
+function GlanceDot({ glanceDay, onPress }: { glanceDay: GlanceDay; onPress: () => void }) {
+  const theme = useTheme();
+  const scale = useTextScale();
+  const diameter = DOT_SIZE * scale;
+  const isAhead = glanceDay.mark === 'ahead';
+
+  return (
+    <Tappable
+      accessibilityLabel={weekdayName(glanceDay.day)}
+      isDisabled={isAhead}
+      onPress={onPress}
+      style={styles.cell}>
+      <View
+        style={[
+          styles.dot,
+          { width: diameter, height: diameter, borderRadius: diameter / 2 },
+          dotColors(theme, glanceDay.mark),
+        ]}
+      />
+    </Tappable>
+  );
+}
+
+function dotColors(theme: ReturnType<typeof useTheme>, mark: DayMark) {
+  switch (mark) {
+    case 'kept':
+      return { backgroundColor: theme.text, borderColor: theme.text };
+    case 'open':
+      return { borderColor: theme.text };
+    case 'ahead':
+      return { borderColor: theme.textSecondary };
+  }
+}
+
+function weekdayName(day: DayKey): string {
+  return WEEKDAYS[weekdayOf(day) - 1].name;
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    width: MIN_TAP_TARGET * 7,
+    maxWidth: '100%',
+  },
+  cell: {
+    flex: 1,
+    minHeight: MIN_TAP_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: {
+    borderWidth: Layout.primaryEdgeWidth,
+  },
+});

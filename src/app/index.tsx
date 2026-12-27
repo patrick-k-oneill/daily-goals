@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Screen } from '@/components/ui/screen';
 import { GoalList } from '@/features/goals/components/goal-list';
 import { GoalSectionHeader } from '@/features/goals/components/goal-section-header';
+import { WeekGlance } from '@/features/goals/components/week-glance';
 import { YesterdayLine } from '@/features/goals/components/yesterday-line';
 import { useHeldDeclinesWrittenOnLeave } from '@/features/goals/declines-store';
 import { useYesterdayAnswered } from '@/features/goals/yesterday-store';
@@ -58,7 +59,9 @@ export default function TodayScreen() {
       <GoalSectionHeader cadence="daily" day={day} />
       <GoalList cadence="daily" day={day} />
 
-      <GoalSectionHeader cadence="weekly" day={day} />
+      <GoalSectionHeader cadence="weekly" day={day}>
+        <WeekGlance day={day} today={today} onShowDay={showDay} />
+      </GoalSectionHeader>
       <GoalList cadence="weekly" day={day} />
 
       <GoalSectionHeader cadence="annual" day={day} />
