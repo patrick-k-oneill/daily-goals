@@ -1,6 +1,13 @@
 import { MARKERS } from '@/components/ui/list-text';
 
-import { currentStreak, hasEntry, mergeGratitude, reflectionDateFor, saveEntry } from './logic';
+import {
+  currentStreak,
+  hasEntry,
+  mergeGratitude,
+  missedMorning,
+  reflectionDateFor,
+  saveEntry,
+} from './logic';
 import type { Gratitude, GratitudeEntry } from './types';
 
 const WRITTEN_AT = '2026-08-22T08:00:00.000Z';
@@ -131,5 +138,31 @@ describe('currentStreak', () => {
       WRITTEN_AT,
     );
     expect(currentStreak(entries, '2026-08-21')).toBe(1);
+  });
+});
+
+describe('missedMorning', () => {
+  const today = '2026-08-23';
+
+  it('is the morning before the current one when only it is missing', () => {
+    expect(missedMorning(byDate('2026-08-20'), today)).toBe('2026-08-21');
+    expect(missedMorning(byDate('2026-08-20', '2026-08-22'), today)).toBe('2026-08-21');
+  });
+
+  it('is undefined when that morning is written', () => {
+    expect(missedMorning(byDate('2026-08-20', '2026-08-21'), today)).toBeUndefined();
+  });
+
+  it('is undefined when two or more mornings in a row are missing', () => {
+    expect(missedMorning(byDate('2026-08-19'), today)).toBeUndefined();
+  });
+
+  it('is undefined on a pad with no entries', () => {
+    expect(missedMorning({}, today)).toBeUndefined();
+  });
+
+  it('counts a morning that holds only a bullet as missing', () => {
+    const { entries } = saveEntry(journal('2026-08-20'), '2026-08-21', MARKERS[0], WRITTEN_AT);
+    expect(missedMorning(entries, today)).toBe('2026-08-21');
   });
 });

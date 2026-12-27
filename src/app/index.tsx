@@ -62,7 +62,10 @@ export default function TodayScreen() {
       <GoalSectionHeader cadence="annual" day={day} />
       <GoalList cadence="annual" day={day} />
 
-      <GratitudeEditor reflectionDate={isToday ? reflectionDateFor(today) : day} />
+      <GratitudeEditor
+        reflectionDate={isToday ? reflectionDateFor(today) : day}
+        onShowDay={isToday ? showDay : undefined}
+      />
     </Screen>
   );
 }
