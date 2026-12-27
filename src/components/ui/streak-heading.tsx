@@ -28,10 +28,13 @@ export function StreakHeading({
       {streak && (
         <ThemedText
           type="smallBold"
-          themeColor="accent"
+          themeColor="textSecondary"
           style={isCentered && styles.centered}
           aria-hidden>
-          ★ {streak}
+          <ThemedText type="smallBold" themeColor="accent">
+            ★
+          </ThemedText>{' '}
+          {streak}
         </ThemedText>
       )}
       <View
