@@ -92,12 +92,23 @@ export function connect(repo: string, keepTrying: KeepTrying = patiently) {
       });
     },
 
+    async issueBody(number: number): Promise<string> {
+      return (await api<{ body: string | null }>('GET', at(`issues/${number}`))).body ?? '';
+    },
+
     comment(number: number, body: string): Promise<{ id: number; created_at: string }> {
       return api('POST', at(`issues/${number}/comments`), { body });
     },
 
     editComment(id: number, body: string): Promise<unknown> {
       return api('PATCH', at(`issues/comments/${id}`), { body });
+    },
+
+    editIssue(
+      number: number,
+      change: { body?: string; state?: 'closed'; state_reason?: 'not_planned' },
+    ): Promise<unknown> {
+      return api('PATCH', at(`issues/${number}`), change);
     },
 
     addLabels(number: number, labels: string[]): Promise<unknown> {

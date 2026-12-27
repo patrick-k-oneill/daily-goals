@@ -12,8 +12,8 @@ Read `CONTEXT.md`, `docs/vision.md` and `docs/adr/`, then the code your lens cov
 - `accessibility`: VoiceOver labels, state and order, text at 200%, contrast, targets under 44 points, reduced motion.
 - `performance`: work repeated per row or per keystroke, storage written more than needed. Give a measurement, not a guess.
 - `tests`: a rule in a `logic.ts` that could break without a test failing. Name the edit that would slip through.
-- `product`: friction in the daily ritual. These are `idea` tickets: a person decides on them, the loop never builds them.
+- `product`: friction in the daily ritual. These are `idea` tickets: the owner answers each one yes or no, and the loop builds the yes.
 
-**A ticket** has a plain-words title and a body with `## Problem`, `## Change` and `## Acceptance` (a checklist), a few lines each, naming the files. It fits one reviewable PR, and a stranger could build it without asking anything. Mark `needsDevice` when it touches `modules/`, app config, native packages, sync, haptics, notifications or the widget, since the loop cannot test those.
+**A ticket** has a plain-words title and a body with `## Problem`, `## Change` and `## Acceptance` (a checklist), a few lines each, naming the files. It fits one reviewable PR, and a stranger could build it without asking anything. `pitch` is one short sentence for the owner, who reads it on a phone and answers yes or no: what gets better for them, no file names. Mark `needsDevice` when it touches `modules/`, app config, native packages, sync, haptics, notifications or the widget, since the loop cannot test those.
 
 Do not repeat anything in the list of known titles, open or closed. Closed ones were built or turned down.

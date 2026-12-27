@@ -2,8 +2,11 @@ import type {
   Config,
   Control,
   Current,
+  Finding,
+  Idea,
   Issue,
   State,
+  TestResult,
   Ticket,
   Usage,
   UsageDecision,
@@ -17,6 +20,9 @@ export const LABEL = {
   device: 'needs-device-test',
   control: 'loop-control',
   paused: 'loop-paused',
+  screens: 'loop-screens',
+  ideas: 'loop-ideas',
+  triage: 'needs-triage',
 } as const;
 
 export const LOOP_MARK = '<!-- loop -->';
@@ -49,6 +55,8 @@ export function newState(now: number, runDays: number): State {
     costUsd: 0,
     statusCommentId: null,
     statusIssue: null,
+    pendingIdeas: [],
+    pendingScreens: [],
     stopReason: null,
   };
 }
@@ -263,11 +271,108 @@ export function newTickets(found: Ticket[], knownTitles: string[], limit: number
 }
 
 export function ticketLabels(ticket: Ticket): string[] {
-  if (ticket.kind === 'idea') return ['needs-triage'];
+  if (ticket.kind === 'idea') return [LABEL.triage];
   const kind = ticket.kind === 'bug' ? ['bug'] : [];
   return ticket.needsDevice
     ? ['ready-for-agent', ...kind]
     : ['ready-for-agent', LABEL.queue, ...kind];
+}
+
+export function isTestable(paths: string[]): boolean {
+  return paths.some((path) => /^src\/.*\.(ts|tsx|css)$/.test(path) && !/\.test\.tsx?$/.test(path));
+}
+
+export function linesChanged(before: string[], after: string[]): string[] {
+  const left = new Map<string, number>();
+  for (const line of before) left.set(line, (left.get(line) ?? 0) + 1);
+  const added = after.filter((line) => {
+    const count = left.get(line) ?? 0;
+    left.set(line, count - 1);
+    return count <= 0;
+  });
+  const removed = [...left].flatMap(([line, count]) =>
+    Array.from({ length: Math.max(0, count) }, () => line),
+  );
+  return [...added.map((line) => `+ ${line}`), ...removed.map((line) => `- ${line}`)];
+}
+
+export function testFindings(results: TestResult[]): Finding[] {
+  return results
+    .filter((result) => result.verdict === 'fail')
+    .map((result) => ({
+      file: 'the running app',
+      problem: `${result.what} should give: ${result.expect}`,
+      scenario: `What happened: ${result.seen}`,
+    }));
+}
+
+const IDEA_HEADING = /^### #(\d+) (.*)$/;
+
+export const IDEAS_INTRO =
+  'Tick **Yes** and the loop builds it. Tick **No** and the ticket closes. Leave both empty to decide later.';
+
+export function ideaEntry({ number, title, pitch }: Idea): string {
+  return [`### #${number} ${title}`, pitch, '- [ ] Yes\n- [ ] No'].join('\n\n');
+}
+
+type IdeaEntry = { number: number; text: string; answer: 'yes' | 'no' | null };
+
+export function readIdeas(body: string): IdeaEntry[] {
+  const entries: IdeaEntry[] = [];
+  for (const line of body.replace(/\r/g, '').split('\n')) {
+    const heading = line.match(IDEA_HEADING);
+    if (heading) {
+      entries.push({ number: Number(heading[1]), text: line, answer: null });
+      continue;
+    }
+    const entry = entries.at(-1);
+    if (!entry) continue;
+    entry.text += `\n${line}`;
+    const ticked = line.match(/^\s*[-*] \[[xX]\] (Yes|No)\s*$/);
+    if (!ticked) continue;
+    const answer = ticked[1] === 'Yes' ? 'yes' : 'no';
+    entry.answer = entry.answer === null || entry.answer === answer ? answer : null;
+  }
+  return entries.map((entry) => ({ ...entry, text: entry.text.trim() }));
+}
+
+export function ideasBody(entries: string[]): string {
+  const list = entries.length > 0 ? entries : ['Nothing to decide right now.'];
+  return [IDEAS_INTRO, ...list].join('\n\n');
+}
+
+const PRAISE = new Set(
+  'good great fine ok okay lgtm nice perfect love approved thanks awesome better'.split(' '),
+);
+const FILLER = new Set(
+  'all both everything it its this that these they the look looks is are very really so much to me you i yes work works'.split(
+    ' ',
+  ),
+);
+
+export function queuedNote(number: number, reply: { at: string }): string {
+  return `${LOOP_MARK}\n<!-- reply ${reply.at} -->\n\nQueued as #${number}.`;
+}
+
+export function screenReplies(issue: Issue): { at: string; text: string }[] {
+  const notes = issue.comments.filter((comment) => comment.body.includes(LOOP_MARK));
+  return issue.comments
+    .filter((comment) => !notes.includes(comment) && !isApproval(comment.body))
+    .filter(({ at }) => !notes.some((note) => note.body.includes(`<!-- reply ${at} -->`)))
+    .map((comment) => ({ at: comment.at, text: comment.body.trim() }));
+}
+
+export function isApproval(reply: string): boolean {
+  const words =
+    reply
+      .toLowerCase()
+      .replace(/(\bpr )?#\d+|['’]/g, '')
+      .match(/[\p{L}\d]+/gu) ?? [];
+  if (words.length === 0) return /[👍👌✅❤💯🎉]/u.test(reply);
+  return (
+    words.some((word) => PRAISE.has(word)) &&
+    words.every((word) => PRAISE.has(word) || FILLER.has(word))
+  );
 }
 
 export function resumePoint(
