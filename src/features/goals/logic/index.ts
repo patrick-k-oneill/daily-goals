@@ -76,5 +76,11 @@ export {
   undoDecline,
   writeDeclines,
 } from './suggestions';
-export { weekGlance, weekGlanceLabel, type DayMark, type GlanceDay } from './week-glance';
+export {
+  glanceDayLabel,
+  weekGlance,
+  weekGlanceLabel,
+  type DayMark,
+  type GlanceDay,
+} from './week-glance';
 export { retireStars, stampCounts, upgradeLegacyGoals } from './upgrade';

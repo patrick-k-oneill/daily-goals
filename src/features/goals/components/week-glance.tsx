@@ -1,17 +1,24 @@
-import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { Platform, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 
 import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
 import { Layout, Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
-import { WEEKDAYS, weekdayOf, type DayKey } from '@/lib/dates';
+import { weekdayName, type DayKey } from '@/lib/dates';
 
-import { weekGlance, weekGlanceLabel, type DayMark, type GlanceDay } from '../logic';
+import {
+  glanceDayLabel,
+  weekGlance,
+  weekGlanceLabel,
+  type DayMark,
+  type GlanceDay,
+} from '../logic';
 import { useRewardsStore } from '../rewards-store';
 import { useGoalsStore } from '../store';
 
 const DOT_SIZE = 10;
+const ROW_ROLE = Platform.select({ web: { role: 'group' as const }, default: {} });
 
 interface WeekGlanceProps {
   day: DayKey;
@@ -39,6 +46,7 @@ export function WeekGlance({ day, today, onShowDay }: WeekGlanceProps) {
         label: `Turn to ${weekdayName(d.day)}`,
       }))}
       onAccessibilityAction={turnTo}
+      {...ROW_ROLE}
       style={styles.row}>
       {glance.map((d) => (
         <GlanceDot
@@ -69,7 +77,7 @@ function GlanceDot({
 
   return (
     <Tappable
-      accessibilityLabel={weekdayName(glanceDay.day)}
+      accessibilityLabel={glanceDayLabel(glanceDay)}
       isDisabled={isDisabled}
       aria-current={isShown ? 'page' : undefined}
       onPress={onPress}
@@ -105,10 +113,6 @@ function dotColors(theme: ReturnType<typeof useTheme>, mark: DayMark) {
     case 'ahead':
       return { borderColor: theme.textSecondary };
   }
-}
-
-function weekdayName(day: DayKey): string {
-  return WEEKDAYS[weekdayOf(day) - 1].name;
 }
 
 const styles = StyleSheet.create({
