@@ -24,7 +24,7 @@ export function WeekGlance({ day, today, onShowDay }: WeekGlanceProps) {
   const settling = useRewardsStore((s) => s.settling);
 
   const glance = weekGlance(entries, settling, day, today);
-  const turnable = glance.filter((d) => d.mark !== 'ahead');
+  const turnable = glance.filter((d) => d.canTurnTo);
   const turnTo = (e: AccessibilityActionEvent) => {
     const target = turnable.find((d) => d.day === e.nativeEvent.actionName);
     if (target) onShowDay(target.day);
@@ -51,19 +51,20 @@ function GlanceDot({ glanceDay, onPress }: { glanceDay: GlanceDay; onPress: () =
   const theme = useTheme();
   const scale = useTextScale();
   const diameter = DOT_SIZE * scale;
-  const isAhead = glanceDay.mark === 'ahead';
+  const isDisabled = !glanceDay.canTurnTo;
 
   return (
     <Tappable
       accessibilityLabel={weekdayName(glanceDay.day)}
-      isDisabled={isAhead}
+      isDisabled={isDisabled}
       onPress={onPress}
-      style={styles.cell}>
+      style={[styles.cell, isDisabled && styles.undimmed]}>
       <View
         style={[
           styles.dot,
           { width: diameter, height: diameter, borderRadius: diameter / 2 },
           dotColors(theme, glanceDay.mark),
+          glanceDay.mark === 'ahead' && styles.faint,
         ]}
       />
     </Tappable>
@@ -98,7 +99,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  undimmed: {
+    opacity: 1,
+  },
   dot: {
     borderWidth: Layout.primaryEdgeWidth,
+  },
+  faint: {
+    opacity: 0.4,
   },
 });

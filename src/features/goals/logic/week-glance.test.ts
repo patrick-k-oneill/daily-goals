@@ -32,6 +32,11 @@ describe('weekGlance', () => {
     expect(marks(glance)).toEqual(['kept', 'open', 'kept', 'open', 'ahead', 'ahead', 'ahead']);
   });
 
+  it('turns to every day up to today, today too while it is not yet kept', () => {
+    const glance = weekGlance(entries, {}, '2026-08-17', TODAY);
+    expect(glance.map((d) => d.canTurnTo)).toEqual([true, true, true, true, true, false, false]);
+  });
+
   it('reads the same on every page of the week', () => {
     const onToday = weekGlance(entries, {}, TODAY, TODAY);
     for (const day of ['2026-08-17', '2026-08-19', '2026-08-23']) {

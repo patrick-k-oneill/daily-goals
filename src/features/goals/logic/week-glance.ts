@@ -8,6 +8,7 @@ export type DayMark = 'kept' | 'open' | 'ahead';
 export interface GlanceDay {
   day: DayKey;
   mark: DayMark;
+  canTurnTo: boolean;
 }
 
 export function weekGlance(
@@ -20,8 +21,8 @@ export function weekGlance(
   return Array.from({ length: 7 }, (_, i) => {
     const weekday = addDays(monday, i);
     const isAchieved = sectionStatus(settling, entries, weekday) === 'achieved';
-    if (isAchieved) return { day: weekday, mark: 'kept' };
-    return { day: weekday, mark: weekday < today ? 'open' : 'ahead' };
+    const mark = isAchieved ? 'kept' : weekday < today ? 'open' : 'ahead';
+    return { day: weekday, mark, canTurnTo: weekday <= today };
   });
 }
 
