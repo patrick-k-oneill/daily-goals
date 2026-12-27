@@ -3,6 +3,7 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  type GestureResponderEvent,
   type PressableProps,
   type StyleProp,
   type View,
@@ -14,6 +15,11 @@ import { useHover } from '@/hooks/use-hover';
 export interface TapState {
   hovered: boolean;
   pressed: boolean;
+}
+
+export interface KeyDown {
+  nativeEvent: { altKey: boolean; key: string; repeat?: boolean };
+  preventDefault: () => void;
 }
 
 type TappableProps = Omit<
@@ -30,6 +36,7 @@ type TappableProps = Omit<
   children?: ReactNode | ((state: TapState) => ReactNode);
   isDisabled?: boolean;
   ref?: Ref<View>;
+  onKeyDown?: (event: KeyDown) => void;
 };
 
 export function Tappable({ style, children, isDisabled = false, ref, ...props }: TappableProps) {
@@ -46,6 +53,10 @@ export function Tappable({ style, children, isDisabled = false, ref, ...props }:
       {...(isWeb
         ? isDisabled && ignoredPresses
         : { disabled: isDisabled, 'aria-disabled': isDisabled })}
+      {...(isWeb &&
+        isToggleRole(props.role ?? props.accessibilityRole) && {
+          onKeyDown: pressOnSpace(props, isDisabled),
+        })}
       ref={
         isWeb
           ? (node: View | null) => {
@@ -76,6 +87,23 @@ const ignoredPresses = {
   onPressOut: undefined,
   onLongPress: undefined,
 };
+
+function isToggleRole(role: PressableProps['role'] | PressableProps['accessibilityRole']) {
+  return role === 'checkbox' || role === 'switch';
+}
+
+function pressOnSpace(
+  { onKeyDown, onPress }: Pick<TappableProps, 'onKeyDown' | 'onPress'>,
+  isDisabled: boolean,
+) {
+  return (event: KeyDown) => {
+    onKeyDown?.(event);
+    const { key, repeat } = event.nativeEvent;
+    if (key !== ' ') return;
+    event.preventDefault();
+    if (!isDisabled && !repeat) onPress?.(event as unknown as GestureResponderEvent);
+  };
+}
 
 function markDisabled(node: View | null, isDisabled: boolean) {
   const element = node as unknown as HTMLElement | null;

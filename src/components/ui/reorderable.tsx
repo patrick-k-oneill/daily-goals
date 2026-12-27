@@ -26,6 +26,7 @@ import { dropTap, liftTap } from '@/lib/haptics';
 
 import { usePageScroll } from './page-scroll';
 import { dragSlots, edgeScrollSpeed, roomBeside, slotAt, type RowBox } from './reorder-geometry';
+import type { KeyDown } from './tappable';
 
 /** How long a press rests on a handle before its row lifts. */
 const LONG_PRESS_MS = 350;
@@ -360,12 +361,6 @@ export function ReorderableRow({
       </Animated.View>
     </RowContext>
   );
-}
-
-/** The part of a key-down event the handle reads; the same on web and native. */
-interface KeyDown {
-  nativeEvent: { altKey: boolean; key: string };
-  preventDefault: () => void;
 }
 
 export interface ReorderHandle {
