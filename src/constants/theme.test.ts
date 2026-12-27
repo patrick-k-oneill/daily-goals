@@ -56,6 +56,12 @@ describe.each(schemes)('%s secondary text', (_, scheme) => {
     expect(contrastRatio(scheme.textSecondary, scheme.background)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('reads at ≥4.5:1 on the card (backgroundElement)', () => {
+    expect(contrastRatio(scheme.textSecondary, scheme.backgroundElement)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
   it('stays quieter than the ink', () => {
     expect(contrastRatio(scheme.textSecondary, scheme.background)).toBeLessThan(
       contrastRatio(scheme.text, scheme.background),
