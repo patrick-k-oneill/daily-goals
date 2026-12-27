@@ -424,6 +424,15 @@ describe('parsePad', () => {
     ['a template with a check label that is not text', 'templates', { checkLabels: [7] }],
     ['an entry with a period that is not text', 'entries', { periodKey: 20260821 }],
     ['an entry with a damaged count time', 'entries', { countAt: 'soon' }],
+    ['an entry with an id that is not text', 'entries', { id: 7 }],
+    ['an entry with a template link that is not text', 'entries', { templateId: 7 }],
+    ['an entry with an unknown cadence', 'entries', { cadence: 'monthly' }],
+    ['an entry with no title', 'entries', { title: undefined }],
+    ['an entry with a place in words', 'entries', { sortOrder: '1' }],
+    ['an entry with a check label that is not text', 'entries', { checkLabels: [7] }],
+    ['a template with an id that is not text', 'templates', { id: 7 }],
+    ['a template with no title', 'templates', { title: undefined }],
+    ['a template with a count in words', 'templates', { targetCount: '3' }],
   ] as const)('refuses %s', (_case, part, damage) => {
     const goals = samplePad().goals;
     const [first, ...rest] = goals[part];
@@ -435,6 +444,8 @@ describe('parsePad', () => {
     const goals = legacyPad().goals;
     const stamped = { ...goals, templates: [{ ...goals.templates[0], active: undefined }] };
     expect(reasonOf(legacyFileWith({ goals: stamped }))).toMatch(/damaged: its goals/);
+    const badCheck = { ...goals, entries: [{ ...goals.entries[0], checks: ['ticked'] }] };
+    expect(reasonOf(legacyFileWith({ goals: badCheck }))).toMatch(/damaged: its goals/);
   });
 
   it('refuses gratitude entries in the wrong shape or filed under the wrong date', () => {
