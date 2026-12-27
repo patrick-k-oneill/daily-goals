@@ -41,6 +41,7 @@ export function FeedbackSettings() {
             <FeedbackForm
               draft={draft}
               onChangeDraft={writeDraft}
+              onSending={() => setNotice(null)}
               onSettled={settle}
               onCancel={() => setIsFormOpen(false)}
             />

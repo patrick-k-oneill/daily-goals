@@ -21,6 +21,7 @@ const SAVE_FAILED = 'Couldn’t save the token on this device.';
 interface FeedbackFormProps {
   draft: FeedbackDraft;
   onChangeDraft: (draft: FeedbackDraft) => void;
+  onSending: () => void;
   onSettled: (outcome: SendOutcome) => void;
   onCancel: () => void;
 }
@@ -30,7 +31,13 @@ interface FeedbackFormProps {
  * takes the form over until it is saved or cancelled. The draft belongs to
  * the caller, so it outlives Cancel, the token form and leaving Settings.
  */
-export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: FeedbackFormProps) {
+export function FeedbackForm({
+  draft,
+  onChangeDraft,
+  onSending,
+  onSettled,
+  onCancel,
+}: FeedbackFormProps) {
   const today = useToday();
   const description = useRef<TextInput>(null);
   const [hasToken, setHasToken] = useState(() => readToken() !== null);
@@ -40,6 +47,7 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
 
   const send = () => {
     setIsSending(true);
+    onSending();
     sendFeedback(draft, today)
       .then(onSettled)
       .finally(() => setIsSending(false));
