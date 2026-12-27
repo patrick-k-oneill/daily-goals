@@ -2,7 +2,7 @@ import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 
 import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
-import { Layout } from '@/constants/theme';
+import { Layout, Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { WEEKDAYS, weekdayOf, type DayKey } from '@/lib/dates';
@@ -41,32 +41,57 @@ export function WeekGlance({ day, today, onShowDay }: WeekGlanceProps) {
       onAccessibilityAction={turnTo}
       style={styles.row}>
       {glance.map((d) => (
-        <GlanceDot key={d.day} glanceDay={d} onPress={() => onShowDay(d.day)} />
+        <GlanceDot
+          key={d.day}
+          glanceDay={d}
+          isShown={d.day === day}
+          onPress={() => onShowDay(d.day)}
+        />
       ))}
     </View>
   );
 }
 
-function GlanceDot({ glanceDay, onPress }: { glanceDay: GlanceDay; onPress: () => void }) {
+function GlanceDot({
+  glanceDay,
+  isShown,
+  onPress,
+}: {
+  glanceDay: GlanceDay;
+  isShown: boolean;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   const scale = useTextScale();
   const diameter = DOT_SIZE * scale;
+  const discDiameter = (DOT_SIZE + 2 * Spacing.one) * scale;
   const isDisabled = !glanceDay.canTurnTo;
 
   return (
     <Tappable
       accessibilityLabel={weekdayName(glanceDay.day)}
       isDisabled={isDisabled}
+      aria-current={isShown ? 'page' : undefined}
       onPress={onPress}
       style={[styles.cell, isDisabled && styles.undimmed]}>
-      <View
-        style={[
-          styles.dot,
-          { width: diameter, height: diameter, borderRadius: diameter / 2 },
-          dotColors(theme, glanceDay.mark),
-          glanceDay.mark === 'ahead' && styles.faint,
-        ]}
-      />
+      {({ hovered }) => (
+        <View
+          style={[
+            styles.disc,
+            { width: discDiameter, height: discDiameter, borderRadius: discDiameter / 2 },
+            hovered && { backgroundColor: theme.backgroundElement },
+            isShown && { backgroundColor: theme.backgroundSelected },
+          ]}>
+          <View
+            style={[
+              styles.dot,
+              { width: diameter, height: diameter, borderRadius: diameter / 2 },
+              dotColors(theme, glanceDay.mark),
+              glanceDay.mark === 'ahead' && styles.faint,
+            ]}
+          />
+        </View>
+      )}
     </Tappable>
   );
 }
@@ -101,6 +126,10 @@ const styles = StyleSheet.create({
   },
   undimmed: {
     opacity: 1,
+  },
+  disc: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dot: {
     borderWidth: Layout.primaryEdgeWidth,
