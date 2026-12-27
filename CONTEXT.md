@@ -100,7 +100,7 @@ The reinforcement played when a check tap achieves a section: the header's red-p
 _Avoid_: celebration, confetti
 
 **Yesterday line**:
-The one quiet line on today's page, between the page header and the Daily section, that says how many checks are still empty yesterday ("2 checks still empty yesterday ›") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only before noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad.
+The one quiet line on today's page, between the page header and the Daily section, that says how many checks are still empty yesterday ("‹ 2 checks still empty yesterday") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only before noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad.
 _Avoid_: nudge, banner, reminder, notification
 
 ### Journal
