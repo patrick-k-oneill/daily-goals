@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { usePageCover } from '@/lib/page-cover';
 
 import { placePopover, type AnchorBox, type WindowSize } from './popover-placement';
 import { Tappable } from './tappable';
@@ -19,6 +20,7 @@ interface PopoverProps {
 export function Popover({ anchor, width, closeLabel, onClose, children }: PopoverProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  usePageCover();
   const [measured, setMeasured] = useState<{ anchor: AnchorBox; window: WindowSize } | null>(null);
   const placement = measured && placePopover(measured.anchor, width, measured.window, insets);
 

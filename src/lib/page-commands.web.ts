@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent } from 'react';
 
 import type { PageCommand } from '../../modules/page-menu';
 
+import { isPageCovered } from './page-cover';
+
 export type { PageCommand };
 
 const arrowCommands: Partial<Record<string, PageCommand>> = {
@@ -23,7 +25,7 @@ export function usePageCommand(command: PageCommand, run: () => void, isListenin
     if (!isListening) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || hasModifier(event) || isEditable(event.target)) return;
-      if (arrowCommands[event.key] === command) onCommand();
+      if (arrowCommands[event.key] === command && !isPageCovered()) onCommand();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
