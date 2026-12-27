@@ -83,6 +83,12 @@ export function currentStreak(entries: GratitudeEntries, reflectionDate: DayKey)
   return streak;
 }
 
+export function missedMorning(entries: GratitudeEntries, today: DayKey): DayKey | undefined {
+  const missed = addDays(reflectionDateFor(today), -1);
+  if (hasEntry(entries, missed) || !hasEntry(entries, addDays(missed, -1))) return undefined;
+  return missed;
+}
+
 function isWritten(entry: GratitudeEntry | undefined): entry is GratitudeEntry {
   return Boolean(entry && stripBullets(entry.text).trim());
 }

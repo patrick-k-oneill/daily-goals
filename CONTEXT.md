@@ -100,7 +100,7 @@ The reinforcement played when a check tap achieves a section: the header's red-p
 _Avoid_: celebration, confetti
 
 **Yesterday line**:
-The one quiet line on today's page, between the page header and the Daily section, that says how many checks are still empty yesterday ("‹ 2 checks still empty yesterday") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only before noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad.
+The quiet line on today's page between the page header and the Daily section that says how many checks are still empty yesterday ("‹ 2 checks still empty yesterday") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only before noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad.
 _Avoid_: nudge, banner, reminder, notification
 
 ### Journal
@@ -112,6 +112,10 @@ _Avoid_: entry date, journal date
 **Gratitude entry**:
 The morning's text about one reflection date, stored as plain text. Lines may be bullets: a medium filled circle and a space at the top tier, or a medium hollow circle indented two spaces for the one tier below (U+26AB and U+26AA, each followed by U+FE0E so it draws as text). Only text beyond bullets and whitespace counts as written; emptying the text removes the entry.
 _Avoid_: journal post, note
+
+**Missed morning line**:
+The quiet line under today's "Reflecting on …" line ("‹ Nothing written about Wed 8/19 yet") that turns to the page of the one morning before it left unwritten, where that morning can be caught up. It shows only on today's page, only when the morning before the missed one was written (a longer gap is not offered), and goes as soon as the missed morning is written.
+_Avoid_: nudge, reminder, overdue
 
 **Streak**:
 Periods in a row that were kept, counted back from the last finished one; the period still being written never breaks it. The gratitude streak counts reflection dates with a gratitude entry. The Daily and Weekly sections each keep their own (ADR 0014): a day is kept when every check on every daily entry is done, a week by its weekly entries alone; a missed mark breaks it, and a period with no entries neither breaks nor extends it. Today adds to it once its section is achieved. Each shows above its section's title from two up; the Annual section keeps none.

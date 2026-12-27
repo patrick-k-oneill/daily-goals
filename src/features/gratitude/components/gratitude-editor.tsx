@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { LineButton } from '@/components/ui/line-button';
 import { MARKERS } from '@/components/ui/list-text';
 import { ListTextInput } from '@/components/ui/list-text-input';
 import { streakLabel } from '@/components/ui/streak';
@@ -12,9 +13,9 @@ import { useTextScale } from '@/features/text-size/store';
 import { useTextType } from '@/hooks/use-text-type';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
-import { formatDayLong, type DayKey } from '@/lib/dates';
+import { formatDayLong, formatDayWithWeekday, type DayKey } from '@/lib/dates';
 
-import { currentStreak, hasEntry, reflectionDateFor } from '../logic';
+import { currentStreak, hasEntry, missedMorning, reflectionDateFor } from '../logic';
 import { useGratitudeStore } from '../store';
 
 const GRATITUDE_HEADING = 'I am Grateful for:';
@@ -22,12 +23,17 @@ const GRATITUDE_HEADING = 'I am Grateful for:';
 /** Room for five lines of the entry at 100%; it grows with the text size. */
 const INPUT_MIN_HEIGHT = 140;
 
+interface GratitudeEditorProps {
+  reflectionDate: DayKey;
+  onShowDay?: (day: DayKey) => void;
+}
+
 /**
  * The morning ritual card: written today, about yesterday — exactly like
  * writing on the previous day's pad page. Controlled by the store, which
  * saves each edit; the bullet an empty morning starts on is shown, not saved.
  */
-export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) {
+export function GratitudeEditor({ reflectionDate, onShowDay }: GratitudeEditorProps) {
   const theme = useTheme();
   const scale = useTextScale();
   const entryType = useTextType('gratitudeEntry');
@@ -41,10 +47,11 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
   const streak = streakLabel(currentStreak(entries, reflectionDate), 'day');
   // Only the current morning gets the example prompt; a catch-up editor must
   // never show placeholder text that could read as a written entry.
-  const placeholder =
-    reflectionDate === reflectionDateFor(today)
-      ? 'Good coffee, a long walk, a call with an old friend…'
-      : 'Nothing written for this morning yet…';
+  const isCurrentMorning = reflectionDate === reflectionDateFor(today);
+  const missed = isCurrentMorning ? missedMorning(entries, today) : undefined;
+  const placeholder = isCurrentMorning
+    ? 'Good coffee, a long walk, a call with an old friend…'
+    : 'Nothing written for this morning yet…';
 
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
@@ -53,6 +60,8 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
       <ThemedText type="small" themeColor="textSecondary">
         Reflecting on {formatDayLong(reflectionDate)}
       </ThemedText>
+
+      {missed && onShowDay && <MissedMorningLine day={missed} onPress={() => onShowDay(missed)} />}
 
       <ListTextInput
         value={shownText}
@@ -81,6 +90,19 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
         </ThemedText>
       )}
     </ThemedView>
+  );
+}
+
+function MissedMorningLine({ day, onPress }: { day: DayKey; onPress: () => void }) {
+  const label = `Nothing written about ${formatDayWithWeekday(day)} yet`;
+  return (
+    <LineButton
+      label={`‹ ${label}`}
+      type="small"
+      accessibilityLabel={label}
+      accessibilityHint="Turns to that day's page"
+      onPress={onPress}
+    />
   );
 }
 
