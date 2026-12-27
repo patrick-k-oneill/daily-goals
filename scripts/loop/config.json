@@ -7,23 +7,45 @@
   "pauseAtSessionPercent": 90,
   "maxAttempts": 2,
   "maxGateRepairs": 3,
-  "maxReviewRounds": 2,
+  "maxReviewRounds": 3,
+  "maxTestRuns": 4,
   "maxFailuresInARow": 3,
   "maxScoutsPerLens": 2,
   "maxTicketsPerScout": 4,
-  "maxTicketsPerRun": 40,
+  "maxTicketsPerRun": 100,
   "ciJobs": ["checks", "web-build"],
   "ciWaitMinutes": 30,
   "workers": {
-    "build": { "model": "opus", "effort": "high", "minutes": 60 },
-    "review": { "model": "opus", "effort": "medium", "minutes": 25 },
-    "scout": { "model": "opus", "effort": "high", "minutes": 30 },
-    "order": { "model": "sonnet", "effort": "low", "minutes": 5 }
+    "build": {
+      "model": "opus",
+      "effort": "high",
+      "minutes": 60
+    },
+    "test": {
+      "model": "opus",
+      "effort": "medium",
+      "minutes": 25
+    },
+    "review": {
+      "model": "opus",
+      "effort": "medium",
+      "minutes": 25
+    },
+    "scout": {
+      "model": "opus",
+      "effort": "high",
+      "minutes": 30
+    },
+    "order": {
+      "model": "sonnet",
+      "effort": "low",
+      "minutes": 5
+    }
   },
   "lenses": [
-    "bugs",
     "architecture",
     "components",
+    "bugs",
     "accessibility",
     "performance",
     "tests",
@@ -31,10 +53,22 @@
   ],
   "install": "npm ci --prefer-offline --no-audit --no-fund",
   "gate": [
-    { "name": "check", "command": "npm run check" },
-    { "name": "lint", "command": "npm run lint" },
-    { "name": "format", "command": "npm run format:check" },
-    { "name": "web build", "command": "npx expo export --platform web --output-dir dist" }
+    {
+      "name": "check",
+      "command": "npm run check"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint"
+    },
+    {
+      "name": "format",
+      "command": "npm run format:check"
+    },
+    {
+      "name": "web build",
+      "command": "npx expo export --platform web --output-dir dist"
+    }
   ],
   "smoke": true,
   "isIdleWhenDone": true,
