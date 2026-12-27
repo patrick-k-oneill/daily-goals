@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { StyleSheet, type View } from 'react-native';
 
 import { LineButton } from '@/components/ui/line-button';
@@ -7,7 +7,13 @@ import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 
-import { BLANK_GOAL_DRAFT, sectionTitle, waitingGoalLabel, waitingGoals } from '../logic';
+import {
+  BLANK_GOAL_DRAFT,
+  sectionTitle,
+  waitingGoalLabel,
+  waitingGoals,
+  type GoalDraft,
+} from '../logic';
 import { useGoalsStore } from '../store';
 import type { Cadence } from '../types';
 
@@ -26,6 +32,18 @@ export function AddGoalRow({
   const addGoal = useGoalsStore((s) => s.addGoal);
   const today = useToday();
   const { isOpen, open, close, lineRef } = useInlineEditor(ref);
+  const [linesWritten, setLinesWritten] = useState(0);
+
+  const writeLine = (draft: GoalDraft) => {
+    const waitingBefore = new Set(
+      waitingGoals(useGoalsStore.getState(), today).map((goal) => goal.templateId),
+    );
+    addGoal({ cadence, periodKey, ...draft });
+    setLinesWritten((n) => n + 1);
+    return waitingGoals(useGoalsStore.getState(), today).find(
+      (goal) => !waitingBefore.has(goal.templateId),
+    );
+  };
 
   if (!isOpen) {
     return (
@@ -40,6 +58,7 @@ export function AddGoalRow({
 
   return (
     <GoalForm
+      key={linesWritten}
       initial={BLANK_GOAL_DRAFT}
       placeholder="Write a goal…"
       submitLabel="Add"
@@ -47,16 +66,14 @@ export function AddGoalRow({
       cadence={cadence}
       canRepeat
       onSubmit={(draft) => {
-        const waitingBefore = new Set(
-          waitingGoals(useGoalsStore.getState(), today).map((goal) => goal.templateId),
-        );
-        addGoal({ cadence, periodKey, ...draft });
-        const waiting = waitingGoals(useGoalsStore.getState(), today).find(
-          (goal) => !waitingBefore.has(goal.templateId),
-        );
+        const waiting = writeLine(draft);
         void close().then(() => {
           if (waiting) announce(waitingGoalLabel(waiting));
         });
+      }}
+      onContinue={(draft) => {
+        const waiting = writeLine(draft);
+        if (waiting) announce(waitingGoalLabel(waiting));
       }}
       onCancel={close}
     />
