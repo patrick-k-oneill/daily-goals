@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
 
-import { addDays, dayKeyOf, dayStartOf, todayKey } from '@/lib/dates';
+import { addDays, dayStartOf, todayKey } from '@/lib/dates';
 
+import { reminderDueDay } from './logic';
 import type { Reminder } from './types';
 
 export type RemindersAccess = 'granted' | 'denied' | 'unavailable';
@@ -47,7 +48,7 @@ export async function readDueReminders(): Promise<Reminder[] | null> {
               id,
               title: title ?? '',
               completed: Boolean(completed),
-              ...(dueDate ? { dueDay: dayKeyOf(new Date(dueDate)) } : {}),
+              ...(dueDate ? { dueDay: reminderDueDay(new Date(dueDate)) } : {}),
             },
           ]
         : [],
