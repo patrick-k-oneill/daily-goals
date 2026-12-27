@@ -3,31 +3,30 @@ import { AppState } from 'react-native';
 
 import { todayKey, type DayKey } from './dates';
 
-/** Milliseconds from `now` until the next local midnight. */
-export function msUntilNextMidnight(now: Date): number {
-  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return nextMidnight.getTime() - now.getTime();
+export function msUntilNextHour(now: Date): number {
+  const nextHour = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1);
+  return nextHour.getTime() - now.getTime();
 }
 
 const listeners = new Set<() => void>();
-let midnightTimer: ReturnType<typeof setTimeout> | undefined;
+let hourTimer: ReturnType<typeof setTimeout> | undefined;
 let foregroundSubscription: { remove(): void } | undefined;
 
 function notify() {
-  armMidnightTimer();
+  armHourTimer();
   listeners.forEach((listener) => listener());
 }
 
-function armMidnightTimer() {
-  clearTimeout(midnightTimer);
-  // A few ms past midnight so the snapshot never lands on the old day.
-  midnightTimer = setTimeout(notify, msUntilNextMidnight(new Date()) + 50);
+function armHourTimer() {
+  clearTimeout(hourTimer);
+  // A few ms past the hour so the snapshot never lands on the old hour or day.
+  hourTimer = setTimeout(notify, msUntilNextHour(new Date()) + 50);
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (listeners.size === 1) {
-    armMidnightTimer();
+    armHourTimer();
     foregroundSubscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') notify();
     });
@@ -35,7 +34,7 @@ function subscribe(listener: () => void) {
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) {
-      clearTimeout(midnightTimer);
+      clearTimeout(hourTimer);
       foregroundSubscription?.remove();
     }
   };
@@ -47,6 +46,12 @@ function subscribe(listener: () => void) {
  */
 export function useToday(): DayKey {
   return useSyncExternalStore(subscribe, todayKey, todayKey);
+}
+
+const currentHour = () => new Date().getHours();
+
+export function useHour(): number {
+  return useSyncExternalStore(subscribe, currentHour, currentHour);
 }
 
 /** The current moment as an ISO stamp, for stamping a write; never read at render time. */

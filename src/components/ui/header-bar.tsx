@@ -1,10 +1,11 @@
 import type { ReactNode, Ref } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
+import { Tappable } from '@/components/ui/tappable';
 import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
-import { useHover } from '@/hooks/use-hover';
+import { useTapTarget } from '@/hooks/use-tap-target';
 
 const BAR_HEIGHT = 40;
 
@@ -30,20 +31,17 @@ export function HeaderButton({
   type = 'handSmall',
   ref,
 }: HeaderButtonProps) {
-  const { hovered, hoverProps } = useHover();
+  const { inset, onContentLayout } = useTapTarget();
   return (
-    <Pressable
-      {...hoverProps}
-      ref={ref}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      hitSlop={10}
-      onPress={onPress}
-      style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedText type={type} themeColor={hovered ? 'text' : themeColor}>
-        {label}
-      </ThemedText>
-    </Pressable>
+    <Tappable accessibilityLabel={accessibilityLabel} onPress={onPress} style={inset}>
+      {({ hovered }) => (
+        <View ref={ref} onLayout={onContentLayout}>
+          <ThemedText type={type} themeColor={hovered ? 'text' : themeColor}>
+            {label}
+          </ThemedText>
+        </View>
+      )}
+    </Tappable>
   );
 }
 
@@ -53,8 +51,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.three,
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

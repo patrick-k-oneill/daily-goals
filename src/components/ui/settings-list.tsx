@@ -21,7 +21,12 @@ export function SettingsGroup({ title, footer, children }: SettingsGroupProps) {
   const theme = useTheme();
   return (
     <View style={styles.group}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.title}>
+      <ThemedText
+        type="smallBold"
+        themeColor="textSecondary"
+        role="heading"
+        aria-level={3}
+        style={styles.title}>
         {title}
       </ThemedText>
       <View style={[styles.rows, { backgroundColor: theme.border, borderColor: theme.border }]}>

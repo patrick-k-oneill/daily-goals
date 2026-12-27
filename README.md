@@ -107,4 +107,4 @@ src/
   lib/                 # dates & period keys, live clock (useToday), persistence config, merge, platform shims
 ```
 
-Each feature owns its `types.ts`, a pure `logic.ts` core (every transition and query, unit-tested at that interface), a thin zustand `store.ts` (one action per transition, persisted via AsyncStorage), and `components/`. Persistence is configured in one file (`src/lib/persisted-store.ts`), and the root layout waits for every store to rehydrate before the first paint. The domain language lives in `CONTEXT.md`; decisions in `docs/adr/`.
+Each feature owns its `types.ts`, a pure `logic.ts` core (every transition and query, unit-tested at that interface; the goals core is a `logic/` folder split by job behind its `index.ts`), a thin zustand `store.ts` (one action per transition, persisted via AsyncStorage), and `components/`. Persistence is configured in one file (`src/lib/persisted-store.ts`), and the root layout waits for every store to rehydrate before the first paint; a pad that can't be read opens to a page that saves a copy of it or starts a new pad. The domain language lives in `CONTEXT.md`; decisions in `docs/adr/`.

@@ -2,8 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { addDays, todayKey } from '@/lib/dates';
 import { EPOCH, LEGACY } from '@/lib/merge';
+import { isUnreadable } from '@/lib/persisted-store';
 
-import { entriesForPeriod, seedGoals } from './logic';
+import { entriesForPeriod, seedGoals, suggestionsFor } from './logic';
 import { useGoalsStore } from './store';
 import type { GoalEntry, GoalTemplate, LegacyGoals, StarredGoalEntry } from './types';
 
@@ -31,7 +32,7 @@ async function rehydrateFrom(state: unknown, version: number) {
   await useGoalsStore.persist.rehydrate();
 }
 
-// The transitions are covered in logic.test.ts; this checks the React binding.
+// The transitions are covered in the logic/ tests; this checks the React binding.
 describe('useGoalsStore', () => {
   beforeEach(() => useGoalsStore.setState(seedGoals()));
 
@@ -129,6 +130,17 @@ describe('useGoalsStore', () => {
     expect(tombstones).toEqual({});
   });
 
+  it('holds a saved pad in the wrong shape unread, writing nothing over it', async () => {
+    const saved = JSON.stringify({
+      state: { templates: null, entries: [], tombstones: {} },
+      version: 5,
+    });
+    await AsyncStorage.setItem('daily-goals/goals', saved);
+    await useGoalsStore.persist.rehydrate();
+    expect(isUnreadable(useGoalsStore)).toBe(true);
+    expect(await AsyncStorage.getItem('daily-goals/goals')).toBe(saved);
+  });
+
   it("lands an imported pad with today's page written, never a past one", () => {
     const yesterday = addDays(todayKey(), -1);
     const line: GoalEntry = {
@@ -190,6 +202,22 @@ describe('useGoalsStore', () => {
     const place = (templateId?: string) =>
       useGoalsStore.getState().templates.find((t) => t.id === templateId)?.sortOrder ?? NaN;
     expect(place(second.templateId)).toBeLessThan(place(first.templateId));
+  });
+
+  it('pauses a goal off the page, and its suggestion unpauses it or retires it', () => {
+    const today = todayKey();
+    useGoalsStore.getState().materializeToday(today);
+    const [line] = entriesForPeriod(useGoalsStore.getState().entries, today);
+    useGoalsStore.getState().pauseGoal(line.id, {});
+    expect(titlesOn(today)).toEqual(['Daily Prod']);
+
+    const [suggestion] = suggestionsFor(useGoalsStore.getState(), 'daily', today, today);
+    useGoalsStore.getState().acceptSuggestion(suggestion, today);
+    expect(titlesOn(today)).toEqual(['Recurring Dailies', 'Daily Prod']);
+
+    useGoalsStore.getState().pauseGoal(line.id, {});
+    useGoalsStore.getState().retireGoal(line.templateId!);
+    expect(suggestionsFor(useGoalsStore.getState(), 'daily', today, today)).toEqual([]);
   });
 
   it("merges another device's copy and lands with today's page written", () => {

@@ -370,6 +370,7 @@ export interface ReorderHandle {
     onAccessibilityAction: (event: AccessibilityActionEvent) => void;
     onKeyDown: (event: KeyDown) => void;
   };
+  isLifted: boolean;
   /** Wraps the handle's `onPress` so the release that ends a lift is not also a tap. */
   unlessLifted: (onPress: () => void) => (event: GestureResponderEvent) => void;
 }
@@ -395,6 +396,7 @@ export function useReorderHandle(): ReorderHandle {
 
   return {
     gesture: row ? liftAndDrag(row, owns) : Gesture.Pan().enabled(false),
+    isLifted: !!row && row.reorder.drag?.token === row.token,
     pressableProps: {
       onPressIn: (event) => row?.reorder.pressIn(event),
       accessibilityActions,

@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { StreakLine } from '@/components/ui/streak-line';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface SectionHeaderProps {
   title: string;
-  supertext?: string;
+  streak?: string;
   /** Marks drawn over the title, in a box the size of its text. */
   titleFlourish?: ReactNode;
   /** Room kept clear either side of the title, for a flourish that overhangs it. */
@@ -16,7 +17,7 @@ export interface SectionHeaderProps {
 
 export function SectionHeader({
   title,
-  supertext,
+  streak,
   titleFlourish,
   titleInset = 0,
 }: SectionHeaderProps) {
@@ -24,14 +25,15 @@ export function SectionHeader({
 
   return (
     <View style={[styles.container, { borderBottomColor: theme.text }]}>
-      {supertext && (
-        <ThemedText type="smallBold" themeColor="accent" style={styles.supertext}>
-          {supertext}
-        </ThemedText>
-      )}
+      {streak && <StreakLine label={streak} style={styles.streak} />}
       <View style={[styles.titleRow, { paddingHorizontal: titleInset }]}>
         <View style={styles.titleBox}>
-          <ThemedText type="hand" style={styles.title} aria-live="polite">
+          <ThemedText
+            type="hand"
+            role="heading"
+            aria-level={2}
+            style={styles.title}
+            aria-live="polite">
             {title}
           </ThemedText>
           {titleFlourish}
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
   titleBox: {
     maxWidth: '100%',
   },
-  supertext: {
+  streak: {
     textAlign: 'center',
   },
   title: {

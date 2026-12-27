@@ -107,12 +107,13 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
             Send files the note on GitHub with the saved token.
           </ThemedText>
         )}
-        <TextButton
-          label={hasToken ? 'Remove token' : 'Add a GitHub token'}
-          themeColor="text"
-          onPress={hasToken ? confirmForget : () => setIsAddingToken(true)}
-          style={styles.tokenAction}
-        />
+        <View style={styles.tokenAction}>
+          <TextButton
+            label={hasToken ? 'Remove token' : 'Add a GitHub token'}
+            themeColor="text"
+            onPress={hasToken ? confirmForget : () => setIsAddingToken(true)}
+          />
+        </View>
       </View>
       {hasRemovalFailed && (
         <ThemedText type="small" themeColor="missed" accessibilityLiveRegion="polite">

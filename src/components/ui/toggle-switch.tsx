@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { Tappable } from '@/components/ui/tappable';
 import { Layout } from '@/constants/theme';
 import { scaleLengths } from '@/features/text-size/logic';
 import { useTextScale } from '@/features/text-size/store';
-import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
 import { selectionTap } from '@/lib/haptics';
 
@@ -21,7 +21,6 @@ interface ToggleSwitchProps {
 
 export function ToggleSwitch({ value, onValueChange, accessibilityLabel }: ToggleSwitchProps) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   const scale = useTextScale();
   const track = scaleLengths(TRACK, scale);
   const knobInset = KNOB_INSET * scale;
@@ -37,33 +36,32 @@ export function ToggleSwitch({ value, onValueChange, accessibilityLabel }: Toggl
     transform: [{ translateX: slide.get() * knobTravel }],
   }));
 
-  const trackColors = value
-    ? {
-        backgroundColor: hovered ? theme.primaryPressed : theme.primary,
-        borderColor: theme.primaryEdge,
-      }
-    : {
-        backgroundColor: theme.backgroundElement,
-        borderColor: hovered ? theme.textSecondary : theme.border,
-      };
+  const trackColors = (hovered: boolean) =>
+    value
+      ? {
+          backgroundColor: hovered ? theme.primaryPressed : theme.primary,
+          borderColor: theme.primaryEdge,
+        }
+      : {
+          backgroundColor: theme.backgroundElement,
+          borderColor: hovered ? theme.textSecondary : theme.border,
+        };
 
   return (
-    <Pressable
-      {...hoverProps}
+    <Tappable
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ checked: value }}
+      aria-checked={value}
       hitSlop={8}
       onPress={() => {
         selectionTap();
         onValueChange(!value);
       }}
-      style={({ pressed }) => [
+      style={({ hovered }) => [
         styles.track,
         track,
         { borderRadius: track.height / 2, padding: knobInset },
-        trackColors,
-        pressed && styles.pressed,
+        trackColors(hovered),
       ]}>
       <Animated.View
         style={[
@@ -76,7 +74,7 @@ export function ToggleSwitch({ value, onValueChange, accessibilityLabel }: Toggl
           knobPosition,
         ]}
       />
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -84,8 +82,5 @@ const styles = StyleSheet.create({
   track: {
     borderWidth: Layout.primaryEdgeWidth,
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

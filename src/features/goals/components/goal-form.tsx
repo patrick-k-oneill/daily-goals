@@ -14,6 +14,8 @@ import { WeekdayToggles } from './weekday-toggles';
 /** Room for six characters of small type at 100%. */
 const LABEL_INPUT_WIDTH = 56;
 
+const STEPPER_SLOT_WIDTH = 28;
+
 interface GoalDraft {
   title: string;
   targetCount: number;
@@ -114,7 +116,6 @@ export function GoalForm({
         <TextButton
           label="Label the checks"
           onPress={() => setLabelsOpen(true)}
-          hitSlop={4}
           style={styles.labelLink}
         />
       )}
@@ -138,23 +139,27 @@ export function GoalForm({
 function CheckCountStepper({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
     <View style={styles.stepper}>
-      <TextButton
-        label="−"
-        type="subtitle"
-        accessibilityLabel="Fewer checks"
-        style={styles.stepperButton}
-        onPress={() => onChange(clampChecks(value - 1))}
-      />
+      <View style={styles.stepperSlot}>
+        <TextButton
+          label="−"
+          type="subtitle"
+          accessibilityLabel="Fewer checks"
+          targetGrowth="up"
+          onPress={() => onChange(clampChecks(value - 1))}
+        />
+      </View>
       <ThemedText type="smallBold">
         {value} {value === 1 ? 'check' : 'checks'}
       </ThemedText>
-      <TextButton
-        label="+"
-        type="subtitle"
-        accessibilityLabel="More checks"
-        style={styles.stepperButton}
-        onPress={() => onChange(clampChecks(value + 1))}
-      />
+      <View style={styles.stepperSlot}>
+        <TextButton
+          label="+"
+          type="subtitle"
+          accessibilityLabel="More checks"
+          targetGrowth="up"
+          onPress={() => onChange(clampChecks(value + 1))}
+        />
+      </View>
     </View>
   );
 }
@@ -237,15 +242,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
   },
-  // A real 44×44pt box (hitSlop doesn't extend DOM hit areas on web); negative
-  // margins keep the visual footprint of the old 28×30pt glyph box.
-  stepperButton: {
-    minWidth: 44,
-    minHeight: 44,
+  stepperSlot: {
+    minWidth: STEPPER_SLOT_WIDTH,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: -7,
-    marginHorizontal: -8,
   },
   labelLink: {
     alignSelf: 'flex-start',

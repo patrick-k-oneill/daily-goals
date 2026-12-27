@@ -1,17 +1,11 @@
 import { useState, type ReactNode, type RefObject } from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { Modal, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { placePopover, type AnchorBox, type WindowSize } from './popover-placement';
+import { Tappable } from './tappable';
 
 interface PopoverProps {
   anchor: RefObject<View | null>;
@@ -45,9 +39,8 @@ export function Popover({ anchor, width, closeLabel, onClose, children }: Popove
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={onClose}>
-      <Pressable
+      <Tappable
         key={width}
-        accessibilityRole="button"
         accessibilityLabel={closeLabel}
         focusable={false}
         style={StyleSheet.absoluteFill}
