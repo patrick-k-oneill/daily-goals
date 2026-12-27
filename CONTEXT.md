@@ -10,6 +10,10 @@ A digital legal pad: each morning's page of goals and the gratitude entry writte
 Everything written for one day — its three goal sections and the gratitude entry. Today's page is the one being written; a past page reads exactly as it was left.
 _Avoid_: screen, view
 
+**Spread**:
+A page laid out on a wide window as two facing sides under one header, each with its own margin line: the goal sections on the left, the gratitude entry on the right. It opens from 1080 points of width at 100% text size, the width divided by the text size, so larger text keeps one column; narrower, the page is one column with the gratitude entry below the goals. The spread scrolls as one sheet.
+_Avoid_: two-column layout, split view
+
 **Section**:
 One cadence's block of goal lines on a page: Daily Goals, Weekly Goals, or Annual Goals. Its lines read in their stored order (`sortOrder`); a new line is written at the bottom. A section keeps one layout rhythm.
 _Avoid_: list, category, block
