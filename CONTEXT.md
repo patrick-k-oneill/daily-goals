@@ -7,7 +7,7 @@ A digital legal pad: each morning's page of goals and the gratitude entry writte
 ### The page
 
 **Page**:
-Everything written for one day — its three goal sections and the gratitude entry. Today's page is the one being written; a past page reads exactly as it was left.
+Everything written for one day — its three goal sections and the gratitude entry. Today's page is the one being written; it turns at 3 a.m., not at midnight, so a goal ticked late at night lands on the day still being lived. A past page reads exactly as it was left.
 _Avoid_: screen, view
 
 **Section**:
@@ -15,7 +15,7 @@ One cadence's block of goal lines on a page: Daily Goals, Weekly Goals, or Annua
 _Avoid_: list, category, block
 
 **Period**:
-The span a section covers — a day, an ISO week (Monday–Sunday), or a calendar year — identified by a period key (`2026-08-21`, `2026-W34`, `2026`).
+The span a section covers — a day, an ISO week (Monday–Sunday), or a calendar year — identified by a period key (`2026-08-21`, `2026-W34`, `2026`). A day runs from 3 a.m. to 3 a.m. the next morning, and the week and year a day falls in follow it: at 1 a.m. on a Monday the pad is still in the week before.
 _Avoid_: date range, bucket
 
 **Cadence**:

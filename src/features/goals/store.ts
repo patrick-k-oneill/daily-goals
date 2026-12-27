@@ -118,7 +118,7 @@ export const useGoalsStore = create<GoalsState>()(
   ),
 );
 
-/** Keep today's page written as the clock turns: midnight and each return to the foreground. */
+/** Keep today's page written as the clock turns: the day's turn and each return to the foreground. */
 export function useMaterializeToday() {
   const today = useToday();
   const materializeToday = useGoalsStore((s) => s.materializeToday);
