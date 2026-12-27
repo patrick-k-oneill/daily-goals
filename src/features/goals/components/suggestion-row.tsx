@@ -140,7 +140,6 @@ function SuggestionRow({
           <View
             accessible
             accessibilityLabel={`Declined suggestion: ${suggestion.title}`}
-            accessibilityLiveRegion="polite"
             style={styles.declinedNote}>
             <ThemedText type="small" themeColor="textSecondary">
               Declined

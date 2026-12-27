@@ -15,7 +15,6 @@ interface TextButtonProps {
   accessibilityLabel?: string;
   targetGrowth?: TapTargetGrowth;
   isDisabled?: boolean;
-  isLabelLive?: boolean;
   shrinks?: boolean;
   style?: StyleProp<ViewStyle>;
   ref?: Ref<View>;
@@ -34,7 +33,6 @@ export function TextButton({
   accessibilityLabel,
   targetGrowth,
   isDisabled = false,
-  isLabelLive = false,
   shrinks = false,
   style,
   ref,
@@ -54,7 +52,6 @@ export function TextButton({
           <ThemedText
             type={type}
             themeColor={hovered && isQuiet ? 'text' : themeColor}
-            aria-live={isLabelLive ? 'polite' : undefined}
             style={[shrinks && styles.shrinks, hovered && !isQuiet && styles.underlined]}>
             {label}
           </ThemedText>
