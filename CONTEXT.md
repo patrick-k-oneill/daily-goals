@@ -100,7 +100,7 @@ The reinforcement played when a check tap achieves a section: the header's red-p
 _Avoid_: celebration, confetti
 
 **Yesterday line**:
-The one quiet line on today's page, between the page header and the Daily section, that says how many checks are still empty yesterday ("‹ 2 checks still empty yesterday") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only before noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad.
+A quiet line on today's page, between the page header and the Daily section, that says how many checks are still empty yesterday ("‹ 2 checks still empty yesterday") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only before noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad. When the gratitude line is due too, the two sit together, this one first.
 _Avoid_: nudge, banner, reminder, notification
 
 ### Journal
@@ -112,6 +112,10 @@ _Avoid_: entry date, journal date
 **Gratitude entry**:
 The morning's text about one reflection date, stored as plain text. Lines may be bullets: a medium filled circle and a space at the top tier, or a medium hollow circle indented two spaces for the one tier below (U+26AB and U+26AA, each followed by U+FE0E so it draws as text). Only text beyond bullets and whitespace counts as written; emptying the text removes the entry.
 _Avoid_: journal post, note
+
+**Gratitude line**:
+A quiet line on today's page, between the page header and the Daily section and after the yesterday line, "Write about yesterday ⌄", that brings the gratitude entry into view and puts the caret in it when tapped. It shows only before noon, while the morning's entry is blank, and goes with its first written character; while the entry has the caret it keeps its room, unseen, so the page never moves under the caret.
+_Avoid_: prompt, nudge, shortcut
 
 **Streak**:
 Periods in a row that were kept, counted back from the last finished one; the period still being written never breaks it. The gratitude streak counts reflection dates with a gratitude entry. The Daily and Weekly sections each keep their own (ADR 0014): a day is kept when every check on every daily entry is done, a week by its weekly entries alone; a missed mark breaks it, and a period with no entries neither breaks nor extends it. Today adds to it once its section is achieved. Each shows above its section's title from two up; the Annual section keeps none.

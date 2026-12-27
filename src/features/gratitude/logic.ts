@@ -1,5 +1,5 @@
 import { stripBullets } from '@/components/ui/list-text';
-import { addDays, type DayKey } from '@/lib/dates';
+import { addDays, isTodaysMorning, type DayKey, type PageMoment } from '@/lib/dates';
 import { isRecord, isString, isTimestamp } from '@/lib/guards';
 import {
   isTombstones,
@@ -64,6 +64,10 @@ export function mergeGratitude(local: Gratitude, remote: Gratitude): Gratitude {
 /** Whether a morning was actually written about (not blank). */
 export function hasEntry(entries: GratitudeEntries, day: DayKey): boolean {
   return isWritten(entries[day]);
+}
+
+export function isGratitudeLineDue(entries: GratitudeEntries, moment: PageMoment): boolean {
+  return isTodaysMorning(moment) && !hasEntry(entries, reflectionDateFor(moment.today));
 }
 
 /**

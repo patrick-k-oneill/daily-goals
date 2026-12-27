@@ -1,6 +1,13 @@
 import { MARKERS } from '@/components/ui/list-text';
 
-import { currentStreak, hasEntry, mergeGratitude, reflectionDateFor, saveEntry } from './logic';
+import {
+  currentStreak,
+  hasEntry,
+  isGratitudeLineDue,
+  mergeGratitude,
+  reflectionDateFor,
+  saveEntry,
+} from './logic';
 import type { Gratitude, GratitudeEntry } from './types';
 
 const WRITTEN_AT = '2026-08-22T08:00:00.000Z';
@@ -131,5 +138,30 @@ describe('currentStreak', () => {
       WRITTEN_AT,
     );
     expect(currentStreak(entries, '2026-08-21')).toBe(1);
+  });
+});
+
+describe('isGratitudeLineDue', () => {
+  const TODAY = '2026-08-22';
+  const MORNING = { day: TODAY, today: TODAY, hour: 8 };
+
+  it("is due on today's page in the morning while the entry is blank", () => {
+    expect(isGratitudeLineDue({}, MORNING)).toBe(true);
+    expect(
+      isGratitudeLineDue({ '2026-08-21': entry('2026-08-21', `${MARKERS[0]} `) }, MORNING),
+    ).toBe(true);
+  });
+
+  it('is not due once the entry has text', () => {
+    expect(isGratitudeLineDue(byDate('2026-08-21'), MORNING)).toBe(false);
+  });
+
+  it('is not due from noon on, or on a past page', () => {
+    expect(isGratitudeLineDue({}, { ...MORNING, hour: 12 })).toBe(false);
+    expect(isGratitudeLineDue({}, { ...MORNING, day: '2026-08-21' })).toBe(false);
+  });
+
+  it("counts only the morning's own entry", () => {
+    expect(isGratitudeLineDue(byDate('2026-08-20', '2026-08-22'), MORNING)).toBe(true);
   });
 });
