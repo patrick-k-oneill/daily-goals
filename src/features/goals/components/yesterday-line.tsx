@@ -23,7 +23,7 @@ export function YesterdayLine({ day, today, onShowDay }: YesterdayLineProps) {
 
   return (
     <LineButton
-      label={`${label} ›`}
+      label={`‹ ${label}`}
       type="small"
       accessibilityLabel={label}
       accessibilityHint="Turns to yesterday's page"
