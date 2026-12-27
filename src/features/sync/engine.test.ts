@@ -17,13 +17,26 @@ const YEAR = todayKey().slice(0, 4);
 
 function fakeCloud(files: CloudFiles = {}) {
   const listeners = new Set<(event: CloudEvent) => void>();
-  const device = { files, available: true, writes: [] as string[] };
+  const device = {
+    files,
+    available: true,
+    writes: [] as string[],
+    nextWriteWaitsFor: null as Promise<void> | null,
+    failNextWriteOf: null as string | null,
+  };
   const binding: CloudBinding = {
     isAvailable: async () => device.available,
     start: async () => {},
     stop: () => {},
     readAll: async () => ({ files: { ...device.files }, skipped: [] }),
     write: async (path, text) => {
+      const gate = device.nextWriteWaitsFor;
+      device.nextWriteWaitsFor = null;
+      await gate;
+      if (device.failNextWriteOf === path) {
+        device.failNextWriteOf = null;
+        throw new Error('The write failed');
+      }
       device.files[path] = text;
       device.writes.push(path);
     },
@@ -56,6 +69,16 @@ function padWith(overrides: Partial<PadData>): PadData {
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
+
+const ENTRIES = `goals/entries-${YEAR}.json`;
+const FIRST_DAILY = () => `seed:daily:1:${todayKey()}`;
+
+function checksInCloud(cloud: { files: CloudFiles }): string[] | undefined {
+  const file = cloud.files[ENTRIES];
+  if (!file) return undefined;
+  const { entries } = JSON.parse(file) as { entries: { id: string; checks: string[] }[] };
+  return entries.find((entry) => entry.id === FIRST_DAILY())?.checks;
+}
 
 // The layout is covered in logic.test.ts; this checks the wiring to the stores and the device.
 describe('startSync', () => {
@@ -157,6 +180,59 @@ describe('startSync', () => {
       ),
     );
     await engine.pull();
+    expect(useGratitudeStore.getState().entries['2026-08-20']?.text).toBe('A walk');
+  });
+
+  it('pushes a check ticked while a run is under way once that run ends', async () => {
+    const cloud = fakeCloud();
+    let release = () => {};
+    cloud.nextWriteWaitsFor = new Promise((resolve) => (release = resolve));
+    stop = startSync(cloud.binding, recorder().reporter, { pushDelayMs: 5, pullDelayMs: 5 }).stop;
+    await settle();
+
+    useGoalsStore.getState().cycleCheck(FIRST_DAILY(), 0);
+    await settle();
+    release();
+    await settle();
+
+    expect(checksInCloud(cloud)?.[0]).toBe('done');
+  });
+
+  it('retries a write that failed on the next push', async () => {
+    const cloud = fakeCloud();
+    const { phases, reporter } = recorder();
+    stop = startSync(cloud.binding, reporter, { pushDelayMs: 5, pullDelayMs: 5 }).stop;
+    await settle();
+
+    cloud.failNextWriteOf = ENTRIES;
+    useGoalsStore.getState().cycleCheck(FIRST_DAILY(), 0);
+    await settle();
+    expect(phases.at(-1)).toBe('error');
+    expect(checksInCloud(cloud)?.[0]).toBe('empty');
+
+    useGratitudeStore.getState().saveEntry('2026-08-20', 'A walk');
+    await settle();
+    expect(checksInCloud(cloud)?.[0]).toBe('done');
+  });
+
+  it('pulls when iCloud availability changes', async () => {
+    const cloud = fakeCloud();
+    stop = startSync(cloud.binding, recorder().reporter, { pushDelayMs: 5, pullDelayMs: 5 }).stop;
+    await settle();
+
+    Object.assign(
+      cloud.files,
+      splitPad(
+        padWith({
+          gratitude: {
+            entries: { '2026-08-20': { forDate: '2026-08-20', writtenAt: NOW, text: 'A walk' } },
+            tombstones: {},
+          },
+        }),
+      ),
+    );
+    cloud.emit('availability');
+    await settle();
     expect(useGratitudeStore.getState().entries['2026-08-20']?.text).toBe('A walk');
   });
 
