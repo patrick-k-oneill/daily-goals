@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Tappable } from '@/components/ui/tappable';
@@ -18,7 +18,7 @@ interface SwitchTrackProps {
   hovered: boolean;
 }
 
-export function SwitchTrack({ value, hovered }: SwitchTrackProps) {
+function SwitchTrack({ value, hovered }: SwitchTrackProps) {
   const theme = useTheme();
   const scale = useTextScale();
   const track = scaleLengths(TRACK, scale);
@@ -68,24 +68,35 @@ export function SwitchTrack({ value, hovered }: SwitchTrackProps) {
   );
 }
 
-interface ToggleSwitchProps {
+interface SwitchPressProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
   accessibilityLabel: string;
+  accessibilityHint?: string;
+  style?: StyleProp<ViewStyle>;
+  children: (track: ReactNode) => ReactNode;
 }
 
-export function ToggleSwitch({ value, onValueChange, accessibilityLabel }: ToggleSwitchProps) {
+export function SwitchPress({
+  value,
+  onValueChange,
+  accessibilityLabel,
+  accessibilityHint,
+  style,
+  children,
+}: SwitchPressProps) {
   return (
     <Tappable
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       aria-checked={value}
-      hitSlop={8}
       onPress={() => {
         selectionTap();
         onValueChange(!value);
-      }}>
-      {({ hovered }) => <SwitchTrack value={value} hovered={hovered} />}
+      }}
+      style={style}>
+      {({ hovered }) => children(<SwitchTrack value={value} hovered={hovered} />)}
     </Tappable>
   );
 }

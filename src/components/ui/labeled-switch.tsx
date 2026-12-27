@@ -1,11 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Tappable } from '@/components/ui/tappable';
-import { SwitchTrack } from '@/components/ui/toggle-switch';
+import { SwitchPress } from '@/components/ui/toggle-switch';
 import { Spacing } from '@/constants/theme';
 import { useTapTarget } from '@/hooks/use-tap-target';
-import { selectionTap } from '@/lib/haptics';
 
 interface LabeledSwitchProps {
   label: string;
@@ -17,24 +15,20 @@ interface LabeledSwitchProps {
 export function LabeledSwitch({ label, value, onValueChange }: LabeledSwitchProps) {
   const { inset, onContentLayout } = useTapTarget();
   return (
-    <Tappable
-      accessibilityRole="switch"
+    <SwitchPress
+      value={value}
+      onValueChange={onValueChange}
       accessibilityLabel={label}
-      aria-checked={value}
-      onPress={() => {
-        selectionTap();
-        onValueChange(!value);
-      }}
       style={inset}>
-      {({ hovered }) => (
+      {(track) => (
         <View style={styles.row} onLayout={onContentLayout}>
           <ThemedText type="small" themeColor="textSecondary">
             {label}
           </ThemedText>
-          <SwitchTrack value={value} hovered={hovered} />
+          {track}
         </View>
       )}
-    </Tappable>
+    </SwitchPress>
   );
 }
 
