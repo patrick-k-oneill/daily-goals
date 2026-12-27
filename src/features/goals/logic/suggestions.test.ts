@@ -528,6 +528,35 @@ describe('suggestions', () => {
       expect(saveForLater(state, 't1:2026-08-21', {}, TODAY, NOW)).toBe(state);
     });
 
+    it('comes back only on a section of its own cadence', () => {
+      const state = goals({
+        entries: [
+          entry({ id: 'year', cadence: 'annual', periodKey: '2026', isSavedForLater: true }),
+          entry({
+            id: 'week',
+            cadence: 'weekly',
+            periodKey: '2025-W50',
+            title: 'Weekly one-off',
+            isSavedForLater: true,
+          }),
+        ],
+      });
+      const offered = (cadence: 'daily' | 'weekly' | 'annual', periodKey: string) =>
+        suggestionsFor(state, cadence, periodKey, TODAY).map(suggestionSourceId);
+
+      expect(offered('daily', TODAY)).toEqual([]);
+      expect(offered('weekly', '2026-W34')).toEqual(['week']);
+      expect(offered('annual', '2026')).toEqual([]);
+    });
+
+    it('still comes back once the goal that wrote it is stopped', () => {
+      const state = goals({
+        templates: [template({ id: 't', retiredAt: NOW, retiredOn: YESTERDAY })],
+        entries: [left({ id: 't:2026-08-20', templateId: 't', isSavedForLater: true })],
+      });
+      expect(sourcesFor(state)).toEqual(['t:2026-08-20']);
+    });
+
     it('leaves the streak to the lines still on the page', () => {
       const yesterdays = [left({ id: 'kept', checks: ['done'] }), left({ id: 'saved' })];
       const state = goals({ entries: yesterdays });
