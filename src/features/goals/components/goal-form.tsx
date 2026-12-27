@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -44,6 +44,7 @@ interface GoalFormProps {
   onSubmit: (draft: GoalDraft) => void;
   onCancel: () => void;
   onContinue?: (draft: GoalDraft) => void;
+  titleRef?: Ref<TextInput>;
   cadence: Cadence;
   /** Offers the Repeats switch beside the check stepper; the actions then drop to their own row. */
   canRepeat: boolean;
@@ -65,6 +66,7 @@ export function GoalForm({
   onSubmit,
   onCancel,
   onContinue,
+  titleRef,
   cadence,
   canRepeat,
   footer,
@@ -110,6 +112,7 @@ export function GoalForm({
   return (
     <InlineForm style={style} onCancel={onCancel}>
       <FormInput
+        ref={titleRef}
         value={draft.title}
         onChangeText={(title) => setDraft((d) => ({ ...d, title }))}
         autoFocus
