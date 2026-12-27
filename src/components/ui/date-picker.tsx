@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -11,6 +11,7 @@ import { Layout, Spacing } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { announce } from '@/lib/announce';
 import {
   addMonths,
@@ -40,6 +41,7 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
   const scale = useTextScale();
   const [month, setMonth] = useState(() => monthStart(selected));
   const [rowWidth, setRowWidth] = useState<number>();
+  const selectedDay = useRef<View>(null);
   const markSize = dayMarkSize(scale, rowWidth);
   const isLatestMonth = month >= monthStart(today);
 
@@ -48,6 +50,10 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
     setMonth(next);
     announce(formatMonth(next));
   };
+
+  useEffect(() => {
+    void focusForAccessibility(selectedDay);
+  }, []);
 
   return (
     <View style={styles.picker}>
@@ -89,6 +95,7 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
               day ? (
                 <DayCell
                   key={day}
+                  ref={day === selected ? selectedDay : undefined}
                   day={day}
                   markSize={markSize}
                   isToday={day === today}
@@ -138,6 +145,7 @@ function GoToToday({ onPress }: { onPress: () => void }) {
 }
 
 function DayCell({
+  ref,
   day,
   markSize,
   isToday,
@@ -145,6 +153,7 @@ function DayCell({
   isPickable,
   onPress,
 }: {
+  ref?: Ref<View>;
   day: DayKey;
   markSize: number;
   isToday: boolean;
@@ -157,6 +166,7 @@ function DayCell({
 
   return (
     <Tappable
+      ref={ref}
       isDisabled={!isPickable}
       accessibilityLabel={`${formatDayLong(day)}${isToday ? ', today' : ''}`}
       aria-selected={isSelected}
