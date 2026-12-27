@@ -17,6 +17,7 @@ import { Layout, Spacing, type TextType } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useKeyboardReveal } from '@/hooks/use-keyboard-reveal';
 import { useNativeText } from '@/hooks/use-native-text';
+import { useTapTarget } from '@/hooks/use-tap-target';
 import { useTextType } from '@/hooks/use-text-type';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -125,22 +126,28 @@ export function PrimaryButton({
   accessibilityLabel,
 }: PrimaryButtonProps) {
   const theme = useTheme();
+  const { inset, onContentLayout } = useTapTarget();
   return (
     <Tappable
       accessibilityLabel={accessibilityLabel}
       isDisabled={isDisabled}
-      hitSlop={6}
       onPress={onPress}
-      style={({ hovered, pressed }) => [
-        styles.primaryButton,
-        {
-          backgroundColor: pressed || hovered ? theme.primaryPressed : theme.primary,
-          borderColor: theme.primaryEdge,
-        },
-      ]}>
-      <ThemedText type="smallBold" themeColor="onPrimary">
-        {label}
-      </ThemedText>
+      style={inset}>
+      {({ hovered, pressed }) => (
+        <View
+          onLayout={onContentLayout}
+          style={[
+            styles.primaryButton,
+            {
+              backgroundColor: pressed || hovered ? theme.primaryPressed : theme.primary,
+              borderColor: theme.primaryEdge,
+            },
+          ]}>
+          <ThemedText type="smallBold" themeColor="onPrimary">
+            {label}
+          </ThemedText>
+        </View>
+      )}
     </Tappable>
   );
 }
