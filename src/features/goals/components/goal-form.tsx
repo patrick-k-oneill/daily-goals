@@ -89,7 +89,10 @@ export function GoalForm({
   const returnBehavior = onContinue ? 'submit' : undefined;
   const submitOnReturn = () => {
     if (canSubmit) (onContinue ?? onSubmit)(draft);
-    else if (onContinue) onCancel();
+  };
+  const submitTitleOnReturn = () => {
+    if (canSubmit || !onContinue) submitOnReturn();
+    else onCancel();
   };
 
   const actions = (
@@ -113,7 +116,7 @@ export function GoalForm({
         selectTextOnFocus={initial.title.length > 0}
         returnKeyType="done"
         submitBehavior={returnBehavior}
-        onSubmitEditing={submitOnReturn}
+        onSubmitEditing={submitTitleOnReturn}
         onEscape={onCancel}
         placeholder={placeholder}
         accessibilityLabel="Goal title"
