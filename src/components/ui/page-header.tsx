@@ -43,7 +43,6 @@ export function PageHeader({ day, today, onShowDay, onOpenSettings }: PageHeader
         <TextButton
           ref={dateButton}
           textRef={date}
-          isLabelLive
           shrinks
           label={padDate}
           type="handSmall"

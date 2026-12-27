@@ -64,9 +64,7 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
           accessibilityLabel="Previous month"
           onPress={() => turnMonth(-1)}
         />
-        <ThemedText type="handSmall" aria-live="polite">
-          {formatMonth(month)}
-        </ThemedText>
+        <ThemedText type="handSmall">{formatMonth(month)}</ThemedText>
         <TextButton
           label="›"
           type="handSmall"

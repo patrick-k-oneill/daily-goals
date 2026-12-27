@@ -52,7 +52,6 @@ function WaitingGoalLine({
       label={waitingGoalLabel(goal)}
       type="small"
       accessibilityLabel={`Edit ${goal.title}, starts ${formatDayWithWeekday(goal.startsOn)}`}
-      isLive
       onPress={open}
     />
   );

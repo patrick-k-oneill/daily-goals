@@ -26,7 +26,7 @@ export function SectionHeader({
 
   return (
     <View style={[styles.container, { borderBottomColor: theme.text }]}>
-      <StreakHeading title={title} streak={streak} align="center" isLive titleInset={titleInset}>
+      <StreakHeading title={title} streak={streak} align="center" titleInset={titleInset}>
         {titleFlourish}
       </StreakHeading>
       {children}

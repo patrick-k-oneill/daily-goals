@@ -8,7 +8,6 @@ export interface StreakHeadingProps {
   title: string;
   streak?: string;
   align: 'center' | 'start';
-  isLive?: boolean;
   titleInset?: number;
   children?: ReactNode;
 }
@@ -17,7 +16,6 @@ export function StreakHeading({
   title,
   streak,
   align,
-  isLive = false,
   titleInset = 0,
   children,
 }: StreakHeadingProps) {
@@ -48,8 +46,7 @@ export function StreakHeading({
             role="heading"
             aria-level={2}
             accessibilityLabel={streakHeadingLabel(title, streak)}
-            style={isCentered && styles.centered}
-            aria-live={isLive ? 'polite' : undefined}>
+            style={isCentered && styles.centered}>
             {title}
           </ThemedText>
           {children}

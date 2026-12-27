@@ -1,6 +1,5 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import {
-  AccessibilityInfo,
   Platform,
   StyleSheet,
   type AccessibilityActionEvent,
@@ -22,6 +21,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { announce } from '@/lib/announce';
 import { dropTap, liftTap } from '@/lib/haptics';
 
 import { usePageScroll } from './page-scroll';
@@ -246,7 +246,7 @@ export function useReorderable({
     const to = ids.indexOf(id) + delta;
     if (live.current || to < 0 || to >= ids.length) return;
     onMove(id, to);
-    AccessibilityInfo.announceForAccessibility(`Moved to ${to + 1} of ${ids.length}`);
+    announce(`Moved to ${to + 1} of ${ids.length}`);
   };
 
   return {

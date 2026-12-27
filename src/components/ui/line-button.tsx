@@ -12,7 +12,6 @@ interface LineButtonProps {
   type?: ThemedTextProps['type'];
   accessibilityLabel?: string;
   accessibilityHint?: string;
-  isLive?: boolean;
   ref?: Ref<View>;
 }
 
@@ -22,7 +21,6 @@ export function LineButton({
   type = 'default',
   accessibilityLabel,
   accessibilityHint,
-  isLive = false,
   ref,
 }: LineButtonProps) {
   return (
@@ -30,7 +28,6 @@ export function LineButton({
       ref={ref}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityLiveRegion={isLive ? 'polite' : undefined}
       onPress={onPress}
       style={styles.line}>
       {({ hovered }) => (
