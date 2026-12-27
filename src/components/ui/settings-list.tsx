@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 
@@ -7,6 +7,7 @@ import { SwitchPress } from '@/components/ui/toggle-switch';
 import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
+import { announce } from '@/lib/announce';
 
 const ROW_HEIGHT = 52;
 const MIN_LABEL_WIDTH = 160;
@@ -148,11 +149,11 @@ export interface Notice {
 }
 
 export function SettingsNotice({ tone, text }: Notice) {
+  useEffect(() => announce(text), [text]);
   return (
     <ThemedText
       type="small"
       themeColor={tone === 'error' ? 'missed' : 'textSecondary'}
-      accessibilityLiveRegion="polite"
       style={styles.notice}>
       {text}
     </ThemedText>

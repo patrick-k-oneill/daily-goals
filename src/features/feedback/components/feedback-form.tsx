@@ -6,6 +6,7 @@ import { FormActions, FormField, FormInput, InlineForm } from '@/components/ui/f
 import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
 import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
+import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 import { confirmAction } from '@/lib/confirm';
 
@@ -13,6 +14,9 @@ import { canSend } from '../logic';
 import { sendFeedback } from '../send';
 import { forgetToken, readToken, saveToken } from '../token';
 import type { FeedbackDraft, SendOutcome } from '../types';
+
+const REMOVAL_FAILED = 'Couldn’t remove the token.';
+const SAVE_FAILED = 'Couldn’t save the token on this device.';
 
 interface FeedbackFormProps {
   draft: FeedbackDraft;
@@ -48,6 +52,7 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
       setHasRemovalFailed(false);
     } catch {
       setHasRemovalFailed(true);
+      announce(REMOVAL_FAILED);
     }
   };
 
@@ -118,8 +123,8 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
         </View>
       </View>
       {hasRemovalFailed && (
-        <ThemedText type="small" themeColor="missed" accessibilityLiveRegion="polite">
-          Couldn’t remove the token.
+        <ThemedText type="small" themeColor="missed">
+          {REMOVAL_FAILED}
         </ThemedText>
       )}
     </InlineForm>
@@ -140,6 +145,7 @@ function TokenForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () =>
       onSaved();
     } catch {
       setHasSaveFailed(true);
+      announce(SAVE_FAILED);
     }
   };
 
@@ -169,8 +175,8 @@ function TokenForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () =>
         onCancel={onCancel}
       />
       {hasSaveFailed && (
-        <ThemedText type="small" themeColor="missed" accessibilityLiveRegion="polite">
-          Couldn’t save the token on this device.
+        <ThemedText type="small" themeColor="missed">
+          {SAVE_FAILED}
         </ThemedText>
       )}
     </InlineForm>
