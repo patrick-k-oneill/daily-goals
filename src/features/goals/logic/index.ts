@@ -62,6 +62,7 @@ export {
 } from './streaks';
 export {
   acceptSuggestion,
+  acceptSuggestions,
   DECLINE_UNDO_MS,
   declinesDue,
   declineSuggestion,

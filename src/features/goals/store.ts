@@ -24,6 +24,7 @@ interface GoalsState extends Goals {
   removeWaitingGoal: (templateId: string) => void;
   saveForLater: (entryId: string, patch: logic.GoalEditPatch) => void;
   acceptSuggestion: (suggestion: Suggestion, periodKey: string) => void;
+  acceptSuggestions: (suggestions: Suggestion[], periodKey: string) => void;
   declineSuggestions: (sourceIds: string[]) => void;
   putOffSuggestion: (sourceId: string, periodKey: string) => void;
   moveEntry: (entryId: string, toIndex: number) => void;
@@ -82,6 +83,8 @@ export const useGoalsStore = create<GoalsState>()(
         set((goals) => logic.saveForLater(goals, entryId, patch, todayKey(), nowStamp())),
       acceptSuggestion: (suggestion, periodKey) =>
         set((goals) => logic.acceptSuggestion(goals, suggestion, periodKey, nowStamp())),
+      acceptSuggestions: (suggestions, periodKey) =>
+        set((goals) => logic.acceptSuggestions(goals, suggestions, periodKey, nowStamp())),
       declineSuggestions: (sourceIds) => set((goals) => logic.writeDeclines(goals, sourceIds)),
       putOffSuggestion: (sourceId, periodKey) =>
         set((goals) => logic.putOffSuggestion(goals, sourceId, periodKey)),
