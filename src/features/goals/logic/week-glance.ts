@@ -1,4 +1,4 @@
-import { addDays, weekdayOf, type DayKey } from '@/lib/dates';
+import { addDays, weekdayName, weekdayOf, type DayKey } from '@/lib/dates';
 
 import type { GoalEntry, Rewards } from '../types';
 import { sectionStatus } from './settling';
@@ -31,4 +31,14 @@ export function weekGlanceLabel(glance: GlanceDay[]): string {
   const counted = glance.filter((d) => d.mark !== 'ahead').length;
   if (counted === 0) return 'No days kept yet this week';
   return `${kept} of ${counted} ${counted === 1 ? 'day' : 'days'} kept`;
+}
+
+const MARK_WORDS: Record<DayMark, string> = {
+  kept: 'kept',
+  open: 'not kept',
+  ahead: 'not yet',
+};
+
+export function glanceDayLabel(day: GlanceDay): string {
+  return `${weekdayName(day.day)}, ${MARK_WORDS[day.mark]}`;
 }

@@ -108,6 +108,10 @@ function weekdayIndex(key: DayKey): number {
   return (parseDayKey(key).getDay() + 6) % 7;
 }
 
+export function weekdayName(key: DayKey): string {
+  return WEEKDAYS[weekdayIndex(key)].name;
+}
+
 /** ISO weekday of `key`: Mon = 1 … Sun = 7. */
 export function weekdayOf(key: DayKey): number {
   return weekdayIndex(key) + 1;

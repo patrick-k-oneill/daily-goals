@@ -1,4 +1,4 @@
-import { weekGlance, weekGlanceLabel } from '.';
+import { glanceDayLabel, weekGlance, weekGlanceLabel } from '.';
 import type { CheckState } from '../types';
 import { entry, NOW, TODAY } from './test-fixtures';
 
@@ -79,5 +79,14 @@ describe('weekGlanceLabel', () => {
     expect(weekGlanceLabel(weekGlance([], {}, '2026-08-17', '2026-08-17'))).toBe(
       'No days kept yet this week',
     );
+  });
+});
+
+describe('glanceDayLabel', () => {
+  it('names the day and its mark', () => {
+    const [mon, tue, , , fri] = weekGlance([line('mon', '2026-08-17', 'done')], {}, TODAY, TODAY);
+    expect(glanceDayLabel(mon)).toBe('Monday, kept');
+    expect(glanceDayLabel(tue)).toBe('Tuesday, not kept');
+    expect(glanceDayLabel(fri)).toBe('Friday, not yet');
   });
 });
