@@ -458,6 +458,39 @@ describe('updateGoal', () => {
       expect(renamed.templates[0]).toMatchObject({ title: 'Lift', targetCount: 4 });
     });
 
+    it('writes no stale labels from the line back onto a template relabeled elsewhere', () => {
+      const start = goals({
+        templates: [template({ targetCount: 2, checkLabels: ['Legs', 'Push'] })],
+        entries: [
+          entry({
+            id: 't1:2026-08-21',
+            templateId: 't1',
+            title: 'Daily Prod',
+            checks: ['done', 'empty'],
+            checkLabels: ['Old', 'Lbl'],
+          }),
+        ],
+      });
+
+      const renamed = updateGoal(
+        start,
+        't1:2026-08-21',
+        { title: 'Lift', targetCount: 2, checkLabels: ['Old', 'Lbl'] },
+        TODAY,
+        LATER,
+      );
+      expect(renamed.templates[0]).toMatchObject({ title: 'Lift', checkLabels: ['Legs', 'Push'] });
+
+      const relabeled = updateGoal(
+        start,
+        't1:2026-08-21',
+        { title: 'Daily Prod', targetCount: 2, checkLabels: ['Squat', 'Bench'] },
+        TODAY,
+        LATER,
+      );
+      expect(relabeled.templates[0].checkLabels).toEqual(['Squat', 'Bench']);
+    });
+
     it('leaves a retired template alone when the line kept from a stopped goal is edited', () => {
       const stopped = stopRepeating(recurring(), 'e1', TODAY, NOW);
       const edited = updateGoal(stopped, 'e1', { title: 'Renamed', targetCount: 5 }, TODAY, LATER);

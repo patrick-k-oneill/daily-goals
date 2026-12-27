@@ -228,6 +228,15 @@ describe('mergeGoals', () => {
     expect(mergeGoals(removedLater, stoppedFirst).templates[0]).toMatchObject(first);
   });
 
+  it('keeps the earlier retirement when both devices retire the same goal on the same day', () => {
+    const [phone, ipad] = twoDevices();
+    const stoppedFirst = stopRepeating(phone, 't1:2026-08-21', TODAY, NOW);
+    const removedLater = removeGoal(ipad, 't1:2026-08-21', TODAY, LATER);
+    const first = { retiredAt: NOW, retiredOn: TODAY };
+    expect(mergeGoals(stoppedFirst, removedLater).templates[0]).toMatchObject(first);
+    expect(mergeGoals(removedLater, stoppedFirst).templates[0]).toMatchObject(first);
+  });
+
   it('reads a retirement by the day it was made on, not the day its stamp falls on here', () => {
     const [phone, ipad] = twoDevices();
     const eveningOfThe21stWestOfUtc = '2026-08-22T01:00:00.000Z';
