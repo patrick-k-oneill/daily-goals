@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { MARKERS } from '@/components/ui/list-text';
 import { ListTextInput } from '@/components/ui/list-text-input';
 import { streakLabel } from '@/components/ui/streak';
 import { StreakHeading } from '@/components/ui/streak-heading';
@@ -22,8 +24,8 @@ const INPUT_MIN_HEIGHT = 140;
 
 /**
  * The morning ritual card: written today, about yesterday — exactly like
- * writing on the previous day's pad page. Fully controlled by the store;
- * zustand persist saves each edit.
+ * writing on the previous day's pad page. Controlled by the store, which
+ * saves each edit; the bullet an empty morning starts on is shown, not saved.
  */
 export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) {
   const theme = useTheme();
@@ -32,8 +34,10 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
   const today = useToday();
   const entries = useGratitudeStore((s) => s.entries);
   const saveEntry = useGratitudeStore((s) => s.saveEntry);
+  const [isOfferingBullet, setIsOfferingBullet] = useState(false);
 
   const text = entries[reflectionDate]?.text ?? '';
+  const shownText = isOfferingBullet && text === '' ? MARKERS[0] : text;
   const streak = streakLabel(currentStreak(entries, reflectionDate), 'day');
   // Only the current morning gets the example prompt; a catch-up editor must
   // never show placeholder text that could read as a written entry.
@@ -51,8 +55,16 @@ export function GratitudeEditor({ reflectionDate }: { reflectionDate: DayKey }) 
       </ThemedText>
 
       <ListTextInput
-        value={text}
-        onChangeText={(next) => saveEntry(reflectionDate, next)}
+        value={shownText}
+        onChangeText={(next) => {
+          setIsOfferingBullet(false);
+          saveEntry(reflectionDate, next);
+        }}
+        onFocus={() => setIsOfferingBullet(text === '')}
+        onBlur={() => {
+          setIsOfferingBullet(false);
+          if (text !== '' && !hasEntry(entries, reflectionDate)) saveEntry(reflectionDate, '');
+        }}
         placeholder={placeholder}
         placeholderTextColor={theme.textSecondary}
         style={[
