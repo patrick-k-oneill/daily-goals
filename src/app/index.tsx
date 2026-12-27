@@ -18,7 +18,8 @@ import { useToday } from '@/lib/clock';
 import { addDays, formatDayLong, shownDay, type DayKey, type TurnedPage } from '@/lib/dates';
 
 /**
- * The whole pad page, top to bottom, the way it's written every morning.
+ * The whole pad page, top to bottom, the way it's written every morning;
+ * on a wide window the gratitude entry faces the goals.
  * The ‹ chevron or a swipe right flips back to earlier pages, a swipe left
  * flips forward, and the date opens a date picker; none goes past today.
  */
@@ -46,6 +47,12 @@ export default function TodayScreen() {
     <Screen
       onTurnBack={() => showDay(addDays(day, -1))}
       onTurnForward={isToday ? undefined : () => showDay(addDays(day, 1))}
+      facing={
+        <GratitudeEditor
+          reflectionDate={isToday ? reflectionDateFor(today) : day}
+          onShowDay={isToday ? showDay : undefined}
+        />
+      }
       header={
         <PageHeader
           day={day}
@@ -66,11 +73,6 @@ export default function TodayScreen() {
 
       <GoalSectionHeader cadence="annual" day={day} />
       <GoalList cadence="annual" day={day} />
-
-      <GratitudeEditor
-        reflectionDate={isToday ? reflectionDateFor(today) : day}
-        onShowDay={isToday ? showDay : undefined}
-      />
     </Screen>
   );
 }
