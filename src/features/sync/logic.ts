@@ -272,7 +272,9 @@ function byYear<T>(items: T[], dayOf: (item: T) => string): Map<string, T[]> {
   const years = new Map<string, T[]>();
   for (const item of items) {
     const year = dayOf(item).slice(0, 4);
-    years.set(year, [...(years.get(year) ?? []), item]);
+    const list = years.get(year);
+    if (list) list.push(item);
+    else years.set(year, [item]);
   }
   return years;
 }
