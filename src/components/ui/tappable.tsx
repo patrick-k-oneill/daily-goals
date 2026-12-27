@@ -51,7 +51,7 @@ export function Tappable({ style, children, isDisabled = false, ref, ...props }:
       {...props}
       {...hoverProps}
       {...(isWeb
-        ? isDisabled && ignoredPresses
+        ? { ...(isDisabled && ignoredPresses), ...(props.focusable === false && { tabIndex: -1 }) }
         : { disabled: isDisabled, 'aria-disabled': isDisabled })}
       {...(isWeb &&
         isToggleRole(props.role ?? props.accessibilityRole) && {
