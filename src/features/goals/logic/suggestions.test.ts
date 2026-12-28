@@ -1,6 +1,7 @@
 import {
   acceptSuggestion,
   acceptSuggestions,
+  addableTogether,
   canSaveForLater,
   cycleCheck,
   DECLINE_UNDO_MS,
@@ -23,11 +24,19 @@ import {
   undoDecline,
   writeDeclines,
 } from '.';
-import type { GoalEntry, Goals, CarryoverSuggestion, Reminder, ReminderSuggestion } from '../types';
+import type {
+  GoalEntry,
+  Goals,
+  CarryoverSuggestion,
+  Reminder,
+  ReminderSuggestion,
+  Suggestion,
+} from '../types';
 import { byId, entry, goals, LATER, NOW, template, titlesOn, TODAY } from './test-fixtures';
 
 describe('suggestions', () => {
   const YESTERDAY = '2026-08-20';
+  const TOMORROW = '2026-08-22';
 
   /** A one-off line on yesterday's page, its one check still empty. */
   function left(overrides: Partial<GoalEntry> = {}): GoalEntry {
@@ -322,6 +331,43 @@ describe('suggestions', () => {
     });
   });
 
+  describe('addableTogether', () => {
+    const suggestions = suggestionsFor(
+      materializeToday(
+        goals({
+          entries: [
+            left({ id: 'a', title: 'Take pills' }),
+            left({ id: 'b', title: 'take pills ' }),
+            left({ id: 'c', title: 'Post' }),
+          ],
+        }),
+        TODAY,
+      ),
+      'daily',
+      TODAY,
+      TODAY,
+    );
+
+    it('takes one of each title, so adding all writes what adding one by one would', () => {
+      expect(addableTogether(suggestions, {}).map(suggestionSourceId)).toEqual(['a', 'c']);
+    });
+
+    it('leaves out a paused goal and a decline still held for undo', () => {
+      const paused: Suggestion = {
+        kind: 'paused',
+        templateId: 't1',
+        cadence: 'daily',
+        title: 'Stretch',
+        targetCount: 1,
+      };
+      const held = holdDecline({}, suggestions[0], NOW);
+      expect(addableTogether([...suggestions, paused], held).map(suggestionSourceId)).toEqual([
+        'b',
+        'c',
+      ]);
+    });
+  });
+
   describe('declineSuggestion', () => {
     it('stops offering the line and leaves it as written', () => {
       const start = goals({ entries: [left({ id: 'a' }), left({ id: 'b', title: 'Other' })] });
@@ -379,7 +425,6 @@ describe('suggestions', () => {
   });
 
   describe('putOffSuggestion', () => {
-    const TOMORROW = '2026-08-22';
     const NEXT_MONDAY = '2026-08-24';
 
     it('hides the suggestion for the period and offers it again on every later one', () => {
@@ -453,8 +498,6 @@ describe('suggestions', () => {
   });
 
   describe('saveForLater', () => {
-    const TOMORROW = '2026-08-22';
-
     it("takes a one-off line off today's page and offers it again tomorrow", () => {
       const start = goals({
         entries: [entry({ id: 'a' }), entry({ id: 'b', title: 'Stays', checks: ['done'] })],
@@ -723,6 +766,18 @@ describe('suggestions', () => {
 
       const done = cycleCheck(state, 'a>2026-08-21', 0, LATER);
       expect(offered(done, [reminder()], '2026-08-22')).toEqual([]);
+    });
+
+    it('keeps the reminder off the page the line carried from both was crossed off', () => {
+      const start = goals({ entries: [left({ id: 'a', title: 'buy stamps' })] });
+      const [suggestion] = suggestionsFor(start, 'daily', TODAY, TODAY, [reminder()]);
+      const accepted = acceptSuggestion(start, suggestion, TODAY, NOW);
+      const [line] = entriesForPeriod(accepted.entries, TODAY);
+      const removed = removeGoal(accepted, line.id, TODAY, LATER);
+      expect(suggestionsFor(removed, 'daily', TODAY, TODAY, [reminder()])).toEqual([]);
+      expect(suggestionsFor(removed, 'daily', TOMORROW, TOMORROW, [reminder()])).toEqual([
+        fromReminders(),
+      ]);
     });
 
     it('declines the reminder with the carryover of its title, and undoing declines neither', () => {

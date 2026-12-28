@@ -162,7 +162,8 @@ export function reminderDueDay(due: Date): DayKey {
 /**
  * Reminders: unfinished, titled, due by this day, the longest due first. A
  * reminder stops being offered once any entry is linked to it or it is
- * declined, and for the day once the line written from it is crossed off.
+ * declined, and for the day once the line written from it, or carried from a
+ * goal of its title, is crossed off.
  */
 function reminderSuggestions(
   goals: SuggestionSource,
@@ -171,6 +172,11 @@ function reminderSuggestions(
   taken: ReadonlySet<string>,
 ): ReminderSuggestion[] {
   const declined = new Set(goals.declinedSuggestions);
+  const crossedOff = new Set(
+    goals.entries
+      .filter((e) => carriedEntryId(e.id, periodKey) in goals.tombstones)
+      .map((e) => titleKey(e.title)),
+  );
   return reminders
     .filter(
       (r): r is DueReminder =>
@@ -180,7 +186,8 @@ function reminderSuggestions(
         titleKey(r.title) !== '' &&
         !declined.has(r.id) &&
         !isLinked(goals, r.id, periodKey) &&
-        !taken.has(titleKey(r.title)),
+        !taken.has(titleKey(r.title)) &&
+        !crossedOff.has(titleKey(r.title)),
     )
     .sort((a, b) => a.dueDay.localeCompare(b.dueDay))
     .map((r) => ({
@@ -297,6 +304,20 @@ export function acceptSuggestions(
     (state, suggestion) => acceptSuggestion(state, suggestion, periodKey, now),
     goals,
   );
+}
+
+export function addableTogether(
+  suggestions: readonly Suggestion[],
+  held: HeldDeclines,
+): Suggestion[] {
+  const titles = new Set<string>();
+  return suggestions.filter((suggestion) => {
+    const title = titleKey(suggestion.title);
+    if (suggestion.kind === 'paused' || suggestionSourceId(suggestion) in held) return false;
+    if (titles.has(title)) return false;
+    titles.add(title);
+    return true;
+  });
 }
 
 /**

@@ -20,7 +20,13 @@ import { selectionTap } from '@/lib/haptics';
 import { useTextScale } from '@/lib/text-size-store';
 
 import { useDeclinesStore } from '../declines-store';
-import { suggestedAgainWhen, suggestionNote, suggestionSourceId, suggestionsFor } from '../logic';
+import {
+  addableTogether,
+  suggestedAgainWhen,
+  suggestionNote,
+  suggestionSourceId,
+  suggestionsFor,
+} from '../logic';
 import { useRemindersStore } from '../reminders-store';
 import { useGoalsStore } from '../store';
 import type { Cadence, Suggestion } from '../types';
@@ -64,9 +70,7 @@ export function SuggestionRows({
 
   const pad = { templates, entries, tombstones, declinedSuggestions, putOffSuggestions };
   const suggestions = suggestionsFor(pad, cadence, periodKey, today, reminders);
-  const offered = suggestions.filter(
-    (suggestion) => suggestion.kind !== 'paused' && !(suggestionSourceId(suggestion) in held),
-  );
+  const offered = addableTogether(suggestions, held);
 
   return (
     <>
