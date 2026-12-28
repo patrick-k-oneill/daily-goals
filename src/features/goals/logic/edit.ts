@@ -14,7 +14,7 @@ import {
   resizeChecks,
 } from './checks';
 import { materializedEntryId, startedFrom, startedTemplateId } from './ids';
-import { isOnCurrentPeriod, isWaiting, writtenTemplateIds } from './period';
+import { isOnCurrentPeriod, isPaused, isWaiting, writtenTemplateIds } from './period';
 
 export interface GoalDraft {
   title: string;
@@ -146,7 +146,8 @@ export function managesGoal(
   today: DayKey,
 ): boolean {
   if (isOnCurrentPeriod(entry, today)) return true;
-  if (!isRecurring(goals, entry)) return false;
+  const template = liveTemplateOf(goals, entry);
+  if (!template || isPaused(template)) return false;
   return goals.entries.every(
     (e) =>
       e.templateId !== entry.templateId ||
@@ -154,7 +155,7 @@ export function managesGoal(
   );
 }
 
-function liveTemplateOf(
+export function liveTemplateOf(
   goals: Pick<Goals, 'templates'>,
   entry: GoalEntry,
 ): GoalTemplate | undefined {
@@ -383,7 +384,14 @@ export function removeWaitingGoal(
   today: DayKey,
   now: Stamp,
 ): Goals {
-  if (!waitingTemplate(goals, templateId, today)) return goals;
+  return waitingTemplate(goals, templateId, today)
+    ? retireGoal(goals, templateId, today, now)
+    : goals;
+}
+
+export function retireGoal(goals: Goals, templateId: string, today: DayKey, now: Stamp): Goals {
+  const template = goals.templates.find((t) => t.id === templateId);
+  if (!template || template.retiredAt) return goals;
   return {
     ...goals,
     templates: goals.templates.map((t) =>
@@ -464,7 +472,11 @@ export function saveForLater(
   }));
 }
 
-function mapEntry(goals: Goals, entryId: string, update: (e: GoalEntry) => GoalEntry): Goals {
+export function mapEntry(
+  goals: Goals,
+  entryId: string,
+  update: (e: GoalEntry) => GoalEntry,
+): Goals {
   if (!goals.entries.some((e) => e.id === entryId)) return goals;
   return {
     ...goals,

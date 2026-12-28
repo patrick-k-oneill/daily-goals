@@ -16,6 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
+import { confirmAction } from '@/lib/confirm';
 import { selectionTap } from '@/lib/haptics';
 
 import { useDeclinesStore } from '../declines-store';
@@ -58,6 +59,7 @@ export function SuggestionRows({
 }) {
   const today = useToday();
   const layout = suggestionRowLayout(rowWidth, useTextScale());
+  const templates = useGoalsStore((s) => s.templates);
   const entries = useGoalsStore((s) => s.entries);
   const tombstones = useGoalsStore((s) => s.tombstones);
   const declinedSuggestions = useGoalsStore((s) => s.declinedSuggestions);
@@ -66,9 +68,11 @@ export function SuggestionRows({
   const held = useDeclinesStore((s) => s.held);
   const acceptSuggestions = useGoalsStore((s) => s.acceptSuggestions);
 
-  const pad = { entries, tombstones, declinedSuggestions, putOffSuggestions };
+  const pad = { templates, entries, tombstones, declinedSuggestions, putOffSuggestions };
   const suggestions = suggestionsFor(pad, cadence, periodKey, today, reminders);
-  const offered = suggestions.filter((suggestion) => !(suggestionSourceId(suggestion) in held));
+  const offered = suggestions.filter(
+    (suggestion) => suggestion.kind !== 'paused' && !(suggestionSourceId(suggestion) in held),
+  );
 
   return (
     <>
@@ -101,6 +105,7 @@ export function SuggestionRows({
 /**
  * A goal the pad offers, pencilled rather than written: its title and where
  * it comes from, faded, with no checks, then Add (+), Later and Decline (×).
+ * A paused goal's + unpauses it, and its × retires it once confirmed.
  */
 function SuggestionRow({
   suggestion,
@@ -120,6 +125,7 @@ function SuggestionRow({
   const theme = useTheme();
   const acceptSuggestion = useGoalsStore((s) => s.acceptSuggestion);
   const putOffSuggestion = useGoalsStore((s) => s.putOffSuggestion);
+  const retireGoal = useGoalsStore((s) => s.retireGoal);
   const sourceId = suggestionSourceId(suggestion);
   const isDeclined = useDeclinesStore((s) => sourceId in s.held);
   const holdDecline = useDeclinesStore((s) => s.holdDecline);
@@ -167,6 +173,26 @@ function SuggestionRow({
 
   const measure = (e: LayoutChangeEvent) => setRowHeight(e.nativeEvent.layout.height);
   const inline = layout === 'inline';
+  const isPaused = suggestion.kind === 'paused';
+
+  const decline = () => {
+    if (isPaused) {
+      confirmAction(
+        'Delete goal',
+        `Delete “${suggestion.title}” for good? Past pages keep its lines.`,
+        () => {
+          retireGoal(sourceId);
+          onLeavePage(`Deleted ${suggestion.title}`);
+        },
+        'Delete',
+      );
+      return;
+    }
+    holdDecline(suggestion);
+    void focusForAccessibility(undo).then(() =>
+      announce(`Declined ${suggestion.title}. You can undo this.`),
+    );
+  };
 
   return (
     <View
@@ -184,11 +210,11 @@ function SuggestionRow({
         <SuggestionAction
           label="+"
           themeColor="text"
-          accessibilityLabel={`Add ${suggestion.title}`}
+          accessibilityLabel={`${isPaused ? 'Unpause' : 'Add'} ${suggestion.title}`}
           onPress={() => {
             selectionTap();
             acceptSuggestion(suggestion, periodKey);
-            onLeavePage(`Added ${suggestion.title}`);
+            onLeavePage(`${isPaused ? 'Unpaused' : 'Added'} ${suggestion.title}`);
           }}
         />
         <SuggestionAction
@@ -204,13 +230,8 @@ function SuggestionRow({
         <SuggestionAction
           label="×"
           themeColor="textSecondary"
-          accessibilityLabel={`Decline ${suggestion.title}`}
-          onPress={() => {
-            holdDecline(suggestion);
-            void focusForAccessibility(undo).then(() =>
-              announce(`Declined ${suggestion.title}. You can undo this.`),
-            );
-          }}
+          accessibilityLabel={`${isPaused ? 'Delete' : 'Decline'} ${suggestion.title}`}
+          onPress={decline}
         />
       </View>
     </View>

@@ -16,6 +16,7 @@ export {
   managesGoal,
   removeGoal,
   removeWaitingGoal,
+  retireGoal,
   saveForLater,
   startRepeating,
   stopRepeating,
@@ -29,10 +30,12 @@ export {
 export { carriedEntryId, materializedEntryId, startedTemplateId } from './ids';
 export { mergeGoals } from './merge';
 export { moveEntry } from './order';
+export { canPause, pauseGoal, unpauseGoal } from './pause';
 export {
   ensurePeriod,
   entriesForPeriod,
   isOnCurrentPeriod,
+  isPaused,
   materializeToday,
   periodKeyFor,
   seedGoals,

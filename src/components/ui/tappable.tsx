@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import {
   Platform,
   Pressable,
@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { useHover } from '@/hooks/use-hover';
+import { HoverDetector } from '@/components/ui/hover-detector';
 
 export interface TapState {
   hovered: boolean;
@@ -40,42 +40,48 @@ type TappableProps = Omit<
 };
 
 export function Tappable({ style, children, isDisabled = false, ref, ...props }: TappableProps) {
-  const { hovered, hoverProps } = useHover();
+  const [hovered, setHovered] = useState(false);
   const tapState = (pressed: boolean): TapState => ({
     hovered: hovered && !isDisabled,
     pressed: pressed && !isDisabled,
   });
   return (
-    <Pressable
-      accessibilityRole="button"
-      {...props}
-      {...hoverProps}
-      {...(isWeb
-        ? { ...(isDisabled && ignoredPresses), ...(props.focusable === false && pointerOnly) }
-        : { disabled: isDisabled, 'aria-disabled': isDisabled })}
-      {...(isWeb &&
-        isToggleRole(props.role ?? props.accessibilityRole) && {
-          onKeyDown: pressOnSpace(props, isDisabled),
-        })}
-      ref={
-        isWeb
-          ? (node: View | null) => {
-              markDisabled(node, isDisabled);
-              if (typeof ref === 'function') return ref(node);
-              if (ref) ref.current = node;
-            }
-          : ref
-      }
-      style={({ pressed }) => {
-        const state = tapState(pressed);
-        return [
-          state.pressed && styles.pressed,
-          isDisabled && styles.disabled,
-          typeof style === 'function' ? style(state) : style,
-        ];
-      }}>
-      {({ pressed }) => (typeof children === 'function' ? children(tapState(pressed)) : children)}
-    </Pressable>
+    <HoverDetector onHoverChange={setHovered}>
+      {(hoverProps) => (
+        <Pressable
+          accessibilityRole="button"
+          {...props}
+          {...hoverProps}
+          {...(isWeb
+            ? { ...(isDisabled && ignoredPresses), ...(props.focusable === false && pointerOnly) }
+            : { disabled: isDisabled, 'aria-disabled': isDisabled })}
+          {...(isWeb &&
+            isToggleRole(props.role ?? props.accessibilityRole) && {
+              onKeyDown: pressOnSpace(props, isDisabled),
+            })}
+          ref={
+            isWeb
+              ? (node: View | null) => {
+                  markDisabled(node, isDisabled);
+                  if (typeof ref === 'function') return ref(node);
+                  if (ref) ref.current = node;
+                }
+              : ref
+          }
+          style={({ pressed }) => {
+            const state = tapState(pressed);
+            return [
+              state.pressed && styles.pressed,
+              isDisabled && styles.disabled,
+              typeof style === 'function' ? style(state) : style,
+            ];
+          }}>
+          {({ pressed }) =>
+            typeof children === 'function' ? children(tapState(pressed)) : children
+          }
+        </Pressable>
+      )}
+    </HoverDetector>
   );
 }
 
