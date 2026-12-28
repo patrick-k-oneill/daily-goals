@@ -14,6 +14,7 @@ import { FormActions, FormInput, InlineForm } from '@/components/ui/form';
 import { LabeledSwitch } from '@/components/ui/labeled-switch';
 import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
+import { usePutAway } from '@/hooks/use-inline-editor';
 import { useTextScale } from '@/lib/text-size-store';
 
 import {
@@ -87,6 +88,7 @@ export function GoalForm({
   const submit = () => {
     if (canSubmit) onSubmit(draft);
   };
+  usePutAway(() => (canSubmit ? onSubmit(draft) : onCancel()));
   const continueWriting = onContinue && (() => onContinue(draft));
   const returnBehavior = onContinue ? 'submit' : undefined;
   const submitOnReturn = () => {
