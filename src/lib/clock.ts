@@ -41,7 +41,7 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * The current local day key, kept live: re-renders at midnight and whenever
+ * The current pad day key, kept live: re-renders when the day turns and whenever
  * the app returns to the foreground, so "today" never goes stale on screen.
  */
 export function useToday(): DayKey {

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
+import { useTextScale } from '@/lib/text-size-store';
 
 const BAR_HEIGHT = 40;
 

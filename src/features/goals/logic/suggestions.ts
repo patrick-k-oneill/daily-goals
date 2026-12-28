@@ -1,4 +1,12 @@
-import { addDays, formatDayWithWeekday, weekKeyOf, yearKeyOf, type DayKey } from '@/lib/dates';
+import {
+  addDays,
+  dayKeyAt,
+  dayKeyOf,
+  formatDayWithWeekday,
+  weekKeyOf,
+  yearKeyOf,
+  type DayKey,
+} from '@/lib/dates';
 import type { Stamp } from '@/lib/merge';
 
 import type {
@@ -7,28 +15,39 @@ import type {
   GoalEntry,
   Goals,
   HeldDeclines,
+  PausedSuggestion,
   Reminder,
   ReminderSuggestion,
   Suggestion,
 } from '../types';
-import { addGoal } from './edit';
+import { repeatsOn } from './checks';
+import { writeGoal } from './edit';
 import { carriedEntryId } from './ids';
-import { bySortOrder, isOnPage, periodKeyFor } from './period';
+import { unpauseGoal } from './pause';
+import { bySortOrder, isOnPage, isPaused, nextDayOn, periodKeyFor } from './period';
+
+const NEXT_PERIOD: Record<Cadence, string> = {
+  daily: 'tomorrow',
+  weekly: 'next week',
+  annual: 'next year',
+};
 
 type SuggestionSource = Pick<
   Goals,
-  'entries' | 'tombstones' | 'declinedSuggestions' | 'putOffSuggestions'
+  'templates' | 'entries' | 'tombstones' | 'declinedSuggestions' | 'putOffSuggestions'
 >;
 
 /**
  * What the pad offers to write on a period's section, carryovers first: the
  * unfinished one-off lines of the most recent earlier period with any lines,
  * in their stored order, and those put off or saved for later on any earlier
- * one, then, on the daily section, the unfinished reminders due today or
- * earlier. Only the period containing `today` gets suggestions. Nothing is
- * offered while its title is written on this period or while it is put off,
- * and a goal that both sources hold is offered once, as a carryover that
- * names the reminder, so accepting or declining it answers both.
+ * one, then the paused goals that repeat on this period, then, on the daily
+ * section, the unfinished reminders due today or earlier. Only the period
+ * containing `today` gets suggestions. Nothing is offered while it is put
+ * off. A carryover or a reminder is not offered while its title is written on
+ * this period, and a goal that both hold is offered once, as a carryover that
+ * names the reminder, so accepting or declining it answers both; a paused
+ * goal always is, its suggestion being the only way back to it.
  */
 export function suggestionsFor(
   goals: SuggestionSource,
@@ -41,19 +60,20 @@ export function suggestionsFor(
 
   const taken = new Set<string>();
   for (const e of goals.entries) {
-    if (e.periodKey === periodKey) taken.add(titleKey(e.title));
+    if (e.periodKey === periodKey && !e.isPaused) taken.add(titleKey(e.title));
   }
 
-  const carryovers = carryoverSuggestions(goals, cadence, periodKey, taken);
-  const suggestions =
-    cadence === 'daily'
-      ? withDueReminders(carryovers, reminderSuggestions(goals, reminders, periodKey, taken))
-      : carryovers;
+  const suggestions = withDueReminders(
+    carryoverSuggestions(goals, cadence, periodKey, taken),
+    pausedSuggestions(goals, cadence, periodKey),
+    cadence === 'daily' ? reminderSuggestions(goals, reminders, periodKey, taken) : [],
+  );
   return suggestions.filter((s) => !isPutOff(goals, suggestionSourceId(s), periodKey));
 }
 
 function withDueReminders(
   carryovers: CarryoverSuggestion[],
+  paused: PausedSuggestion[],
   reminders: ReminderSuggestion[],
 ): Suggestion[] {
   const unclaimed = [...reminders];
@@ -64,8 +84,8 @@ function withDueReminders(
     const [reminder] = unclaimed.splice(i, 1);
     return { ...carryover, dueReminderId: reminder.sourceReminderId };
   });
-  const carriedTitles = new Set(carryovers.map((c) => titleKey(c.title)));
-  return [...linked, ...reminders.filter((r) => !carriedTitles.has(titleKey(r.title)))];
+  const offeredTitles = new Set([...carryovers, ...paused].map((s) => titleKey(s.title)));
+  return [...linked, ...paused, ...reminders.filter((r) => !offeredTitles.has(titleKey(r.title)))];
 }
 
 function isPutOff(goals: SuggestionSource, sourceId: string, periodKey: string): boolean {
@@ -96,7 +116,7 @@ function carryoverSuggestions(
       (e) =>
         e.cadence === cadence &&
         e.periodKey < periodKey &&
-        (isOnPage(e) ? isLeftUnfinished(e) : true) &&
+        (isOnPage(e) ? isLeftUnfinished(e) : Boolean(e.isSavedForLater)) &&
         !declined.has(e.id) &&
         !isCarriedOver(goals, e.id, e.periodKey, periodKey) &&
         !taken.has(titleKey(e.title)),
@@ -114,7 +134,30 @@ function carryoverSuggestions(
     }));
 }
 
+function pausedSuggestions(
+  goals: SuggestionSource,
+  cadence: Cadence,
+  periodKey: string,
+): PausedSuggestion[] {
+  return goals.templates
+    .filter((t) => t.cadence === cadence && !t.retiredAt && isPaused(t) && repeatsOn(t, periodKey))
+    .sort(bySortOrder)
+    .map((t) => ({
+      kind: 'paused',
+      templateId: t.id,
+      cadence,
+      title: t.title,
+      targetCount: t.targetCount,
+      checkLabels: t.checkLabels,
+    }));
+}
+
 type DueReminder = Reminder & { dueDay: DayKey };
+
+export function reminderDueDay(due: Date): DayKey {
+  const hasTime = due.getHours() !== 0 || due.getMinutes() !== 0 || due.getSeconds() !== 0;
+  return hasTime ? dayKeyAt(due) : dayKeyOf(due);
+}
 
 /**
  * Reminders: unfinished, titled, due by this day, the longest due first. A
@@ -149,9 +192,16 @@ function reminderSuggestions(
     }));
 }
 
-/** What a suggestion comes from, by id: the entry it carries over, or the reminder. */
+/** What a suggestion comes from, by id: the entry it carries over, the template, or the reminder. */
 export function suggestionSourceId(suggestion: Suggestion): string {
-  return suggestion.kind === 'carryover' ? suggestion.sourceEntryId : suggestion.sourceReminderId;
+  switch (suggestion.kind) {
+    case 'carryover':
+      return suggestion.sourceEntryId;
+    case 'paused':
+      return suggestion.templateId;
+    case 'reminder':
+      return suggestion.sourceReminderId;
+  }
 }
 
 /**
@@ -160,6 +210,7 @@ export function suggestionSourceId(suggestion: Suggestion): string {
  */
 export function suggestionNote(suggestion: Suggestion, today: DayKey): string {
   if (suggestion.kind === 'reminder') return 'from Reminders';
+  if (suggestion.kind === 'paused') return 'paused';
 
   const { cadence, sourcePeriodKey } = suggestion;
   switch (cadence) {
@@ -178,9 +229,24 @@ export function suggestionNote(suggestion: Suggestion, today: DayKey): string {
   }
 }
 
+export function suggestedAgainWhen(
+  goals: Pick<Goals, 'templates'>,
+  suggestion: Suggestion,
+  cadence: Cadence,
+  today: DayKey,
+): string {
+  const paused =
+    cadence === 'daily' && suggestion.kind === 'paused'
+      ? goals.templates.find((t) => t.id === suggestion.templateId)
+      : undefined;
+  const day = paused ? nextDayOn(paused, today) : addDays(today, 1);
+  return day === addDays(today, 1) ? NEXT_PERIOD[cadence] : `on ${formatDayWithWeekday(day)}`;
+}
+
 /**
  * Accept a suggestion: a fresh one-off line at the bottom of the period's
- * section with the source's title, check count and labels, its checks empty.
+ * section with the source's title, check count and labels, its checks empty;
+ * a paused goal's is unpaused instead.
  * A carryover's line is marked as carrying its source over and keeps the
  * source's reminder; a reminder's line is linked to it. The source is
  * untouched. A suggestion already accepted writes nothing.
@@ -191,6 +257,8 @@ export function acceptSuggestion(
   periodKey: string,
   now: Stamp,
 ): Goals {
+  if (suggestion.kind === 'paused')
+    return unpauseGoal(goals, suggestion.templateId, periodKey, now);
   const { cadence, title, targetCount, checkLabels } = suggestion;
   const isAccepted =
     suggestion.kind === 'carryover'
@@ -198,7 +266,7 @@ export function acceptSuggestion(
       : isLinked(goals, suggestion.sourceReminderId, periodKey);
   if (isAccepted) return goals;
 
-  const written = addGoal(
+  const written = writeGoal(
     goals,
     { cadence, periodKey, title, targetCount, checkLabels, repeats: false },
     now,

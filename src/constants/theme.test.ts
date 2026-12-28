@@ -31,6 +31,22 @@ describe('dark-mode rule lines', () => {
   });
 });
 
+describe.each(schemes)('%s small text', (_, scheme) => {
+  it.each(['textSecondary', 'accent'] as const)(
+    'sets %s at ≥4.5:1 on the page and the card (WCAG AA text)',
+    (token) => {
+      expect(contrastRatio(scheme[token], scheme.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(scheme[token], scheme.backgroundElement)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it('keeps textSecondary quieter than the ink', () => {
+    expect(contrastRatio(scheme.textSecondary, scheme.background)).toBeLessThan(
+      contrastRatio(scheme.text, scheme.background),
+    );
+  });
+});
+
 describe.each(schemes)('%s primary', (_, scheme) => {
   it('carries onPrimary at ≥4.5:1 at rest (WCAG AA for the pill label)', () => {
     expect(contrastRatio(scheme.onPrimary, scheme.primary)).toBeGreaterThanOrEqual(4.5);

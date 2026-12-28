@@ -35,6 +35,7 @@ describe('addGoal', () => {
     const state = addGoal(
       goals({ entries: [entry({ sortOrder: 3 })] }),
       { ...input, title: '  Deep Work  ', repeats: false },
+      TODAY,
       NOW,
     );
     expect(titlesOn(state, TODAY)).toEqual(['One-off', 'Deep Work']);
@@ -49,11 +50,11 @@ describe('addGoal', () => {
 
   it('writes nothing for a blank title', () => {
     const start = goals();
-    expect(addGoal(start, { ...input, title: '   ', repeats: false }, NOW)).toBe(start);
+    expect(addGoal(start, { ...input, title: '   ', repeats: false }, TODAY, NOW)).toBe(start);
   });
 
   it('with repeats, creates a template that materializes on the next period', () => {
-    const today = addGoal(goals(), { ...input, repeats: true }, NOW);
+    const today = addGoal(goals(), { ...input, repeats: true }, TODAY, NOW);
     expect(today.templates).toHaveLength(1);
     expect(today.entries[0].templateId).toBe(today.templates[0].id);
     expect(ensurePeriod(today, 'daily', TODAY, TODAY)).toBe(today);
@@ -65,7 +66,7 @@ describe('addGoal', () => {
 
   it('with weekdays, writes the line today only on a named day, then on each named day after', () => {
     const scheduled = { ...input, repeats: true, weekdays: [5, 3, 1, 3] };
-    const friday = addGoal(goals(), scheduled, NOW);
+    const friday = addGoal(goals(), scheduled, TODAY, NOW);
     expect(friday.templates[0].weekdays).toEqual([1, 3, 5]);
     expect(titlesOn(friday, TODAY)).toEqual(['Deep Work']);
 
@@ -76,27 +77,55 @@ describe('addGoal', () => {
       '2026-08-26', // Wed
     ]);
 
-    const saturday = addGoal(goals(), { ...scheduled, periodKey: '2026-08-22' }, NOW);
+    const saturday = addGoal(goals(), { ...scheduled, periodKey: '2026-08-22' }, '2026-08-22', NOW);
     expect(saturday.templates).toHaveLength(1);
     expect(saturday.entries).toHaveLength(0);
+  });
+
+  it('on a past page, writes a one-off line however Repeats is set', () => {
+    for (const [cadence, periodKey] of [
+      ['daily', '2026-08-20'],
+      ['weekly', '2026-W33'],
+      ['annual', '2025'],
+    ] as const) {
+      const state = addGoal(goals(), { ...input, cadence, periodKey, repeats: true }, TODAY, NOW);
+      expect(state.templates).toEqual([]);
+      expect(state.entries).toHaveLength(1);
+      expect(state.entries[0]).toMatchObject({ periodKey, templateId: undefined });
+      expect(materializeToday(state, TODAY).entries).toHaveLength(1);
+    }
+  });
+
+  it('on a past page a goal skips, still writes the line there and no template', () => {
+    const sunday = addGoal(
+      goals(),
+      { ...input, periodKey: '2026-08-16', repeats: true, weekdays: [1, 2, 3, 4, 5] },
+      TODAY,
+      NOW,
+    );
+    expect(sunday.templates).toEqual([]);
+    expect(titlesOn(sunday, '2026-08-16')).toEqual(['Deep Work']);
+    expect(waitingGoals(sunday, TODAY)).toEqual([]);
   });
 
   it('stores no weekdays when every day or none is named, nor off the daily cadence', () => {
     const everyDay = addGoal(
       goals(),
       { ...input, repeats: true, weekdays: [...EVERY_WEEKDAY] },
+      TODAY,
       NOW,
     );
     expect(everyDay.templates[0].weekdays).toBeUndefined();
     expect(JSON.stringify(everyDay)).not.toContain('weekdays');
 
-    const none = addGoal(goals(), { ...input, repeats: true, weekdays: [0, 8, 2.5] }, NOW);
+    const none = addGoal(goals(), { ...input, repeats: true, weekdays: [0, 8, 2.5] }, TODAY, NOW);
     expect(none.templates[0].weekdays).toBeUndefined();
     expect(titlesOn(none, TODAY)).toEqual(['Deep Work']);
 
     const weekly = addGoal(
       goals(),
       { ...input, cadence: 'weekly', periodKey: '2026-W34', repeats: true, weekdays: [1] },
+      TODAY,
       NOW,
     );
     expect(weekly.templates[0].weekdays).toBeUndefined();
@@ -107,9 +136,10 @@ describe('addGoal', () => {
     const waiting = addGoal(
       goals(),
       { ...input, title: 'Read', repeats: true, weekdays: [1] },
+      TODAY,
       NOW,
     );
-    const state = addGoal(waiting, { ...input, repeats: true }, NOW);
+    const state = addGoal(waiting, { ...input, repeats: true }, TODAY, NOW);
 
     expect(state.templates.map((t) => t.sortOrder)).toEqual([1, 2]);
     const monday = ensurePeriod(state, 'daily', '2026-08-24', '2026-08-24');
@@ -118,10 +148,11 @@ describe('addGoal', () => {
 
   it('keeps the check count between one and the maximum', () => {
     expect(
-      addGoal(goals(), { ...input, targetCount: 0, repeats: false }, NOW).entries[0].checks,
+      addGoal(goals(), { ...input, targetCount: 0, repeats: false }, TODAY, NOW).entries[0].checks,
     ).toHaveLength(1);
     expect(
-      addGoal(goals(), { ...input, targetCount: 99, repeats: true }, NOW).templates[0].targetCount,
+      addGoal(goals(), { ...input, targetCount: 99, repeats: true }, TODAY, NOW).templates[0]
+        .targetCount,
     ).toBe(MAX_CHECKS);
   });
 
@@ -134,6 +165,7 @@ describe('addGoal', () => {
         checkLabels: [' Legs ', 'Push-ups', 'Pull', 'Extra'],
         repeats: true,
       },
+      TODAY,
       NOW,
     );
     expect(state.entries[0].checkLabels).toEqual(['Legs', 'Push-u', 'Pull']);
@@ -150,11 +182,17 @@ describe('addGoal', () => {
         checkLabels: ['Legs'],
         repeats: false,
       },
+      TODAY,
       NOW,
     );
     expect(partial.entries[0].checkLabels).toEqual(['Legs', '', '']);
 
-    const blank = addGoal(goals(), { ...input, checkLabels: ['', '  '], repeats: true }, NOW);
+    const blank = addGoal(
+      goals(),
+      { ...input, checkLabels: ['', '  '], repeats: true },
+      TODAY,
+      NOW,
+    );
     expect(blank.entries[0].checkLabels).toBeUndefined();
     expect(blank.templates[0].checkLabels).toBeUndefined();
     expect(JSON.stringify(blank)).not.toContain('checkLabels');
@@ -169,6 +207,7 @@ describe('addGoal', () => {
         checkLabels: ['Legs'],
         repeats: false,
       },
+      TODAY,
       NOW,
     );
     expect(state.entries[0].checkLabels).toBeUndefined();
@@ -1031,6 +1070,7 @@ describe('stamps', () => {
     const added = addGoal(
       start,
       { cadence: 'daily', periodKey: TODAY, title: 'New', targetCount: 1, repeats: true },
+      TODAY,
       NOW,
     );
     expect(added.entries[1].updatedAt).toBe(NOW);

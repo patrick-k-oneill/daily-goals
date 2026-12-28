@@ -23,11 +23,11 @@ import {
 } from '@/features/morning-reminder/store';
 import { useBackgroundSync } from '@/features/sync/background';
 import { useSyncEngine } from '@/features/sync/store';
-import { useTextSizeStore, useZoomMenu } from '@/features/text-size/store';
 import { useTodayWidget } from '@/features/widget/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useHydration } from '@/lib/persisted-store';
+import { useTextSizeStore, useZoomMenu } from '@/lib/text-size-store';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -66,7 +66,6 @@ export default function RootLayout() {
   // re-resolve a font family on re-render) and every store has rehydrated, so
   // no page renders empty and then pops.
   if (!ready) return null;
-  if (hydration === 'unreadable') return <UnreadablePad stores={padStores} />;
 
   const base = dark ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -84,7 +83,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={navTheme}>
-        <Stack screenOptions={{ headerShown: false }} />
+        {hydration === 'unreadable' ? (
+          <UnreadablePad stores={padStores} />
+        ) : (
+          <Stack screenOptions={{ headerShown: false }} />
+        )}
       </ThemeProvider>
     </GestureHandlerRootView>
   );

@@ -23,6 +23,8 @@ interface GoalsState extends Goals {
   updateWaitingGoal: (templateId: string, patch: logic.GoalEditPatch) => void;
   removeWaitingGoal: (templateId: string) => void;
   saveForLater: (entryId: string, patch: logic.GoalEditPatch) => void;
+  pauseGoal: (entryId: string, patch: logic.GoalEditPatch) => void;
+  retireGoal: (templateId: string) => void;
   acceptSuggestion: (suggestion: Suggestion, periodKey: string) => void;
   acceptSuggestions: (suggestions: Suggestion[], periodKey: string) => void;
   declineSuggestions: (sourceIds: string[]) => void;
@@ -54,7 +56,7 @@ export const useGoalsStore = create<GoalsState>()(
       ...logic.materializeToday(logic.seedGoals(), todayKey()),
 
       materializeToday: (today) => set((goals) => logic.materializeToday(goals, today)),
-      addGoal: (input) => set((goals) => logic.addGoal(goals, input, nowStamp())),
+      addGoal: (input) => set((goals) => logic.addGoal(goals, input, todayKey(), nowStamp())),
       cycleCheck: (entryId, checkIndex) => {
         set((goals) => logic.cycleCheck(goals, entryId, checkIndex, nowStamp()));
         useRewardsStore.getState().settleAfterTap(get().entries, entryId);
@@ -81,6 +83,10 @@ export const useGoalsStore = create<GoalsState>()(
         ),
       saveForLater: (entryId, patch) =>
         set((goals) => logic.saveForLater(goals, entryId, patch, todayKey(), nowStamp())),
+      pauseGoal: (entryId, patch) =>
+        set((goals) => logic.pauseGoal(goals, entryId, patch, todayKey(), nowStamp())),
+      retireGoal: (templateId) =>
+        set((goals) => logic.retireGoal(goals, templateId, todayKey(), nowStamp())),
       acceptSuggestion: (suggestion, periodKey) =>
         set((goals) => logic.acceptSuggestion(goals, suggestion, periodKey, nowStamp())),
       acceptSuggestions: (suggestions, periodKey) =>
@@ -100,9 +106,10 @@ export const useGoalsStore = create<GoalsState>()(
       mergeGoals: (remote) => set(thenWriteToday((goals) => logic.mergeGoals(goals, remote))),
     }),
     persistOptions<GoalsState>('goals', {
-      version: 5,
+      version: 6,
       isSaved: logic.isGoals,
       migrate: (persisted, version) => {
+        if (version >= 5) return persisted as GoalsState;
         // v1 persisted a `seeded` flag alongside the data; the seed is now the initial state.
         const { seeded: _seeded, ...legacy } = persisted as LegacyGoals & { seeded?: boolean };
         // v2 had no stamps, tombstones or shared ids (ADR 0005).
@@ -121,7 +128,7 @@ export const useGoalsStore = create<GoalsState>()(
   ),
 );
 
-/** Keep today's page written as the clock turns: midnight and each return to the foreground. */
+/** Keep today's page written as the clock turns: the day's turn and each return to the foreground. */
 export function useMaterializeToday() {
   const today = useToday();
   const materializeToday = useGoalsStore((s) => s.materializeToday);

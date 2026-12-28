@@ -145,6 +145,13 @@ describe('yesterdaysEmptyChecks', () => {
     expect(yesterdaysEmptyChecks(entries, { ...MORNING, hour: 12 }, undefined)).toBe(0);
   });
 
+  it('counts nothing in the night before the page turns at 3 a.m.', () => {
+    const entries = [line('a', YESTERDAY, 'empty')];
+    expect(yesterdaysEmptyChecks(entries, { ...MORNING, hour: 0 }, undefined)).toBe(0);
+    expect(yesterdaysEmptyChecks(entries, { ...MORNING, hour: 2 }, undefined)).toBe(0);
+    expect(yesterdaysEmptyChecks(entries, { ...MORNING, hour: 3 }, undefined)).toBe(1);
+  });
+
   it("counts nothing once yesterday's page was opened today, and again the next morning", () => {
     const entries = [line('a', YESTERDAY, 'empty'), line('b', TODAY, 'empty')];
     expect(yesterdaysEmptyChecks(entries, MORNING, TODAY)).toBe(0);

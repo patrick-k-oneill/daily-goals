@@ -1,14 +1,16 @@
-import { useState, type RefObject } from 'react';
-import { StyleSheet, type View } from 'react-native';
+import { useRef, useState, type RefObject } from 'react';
+import { StyleSheet, type TextInput, type View } from 'react-native';
 
 import { LineButton } from '@/components/ui/line-button';
 import { Spacing } from '@/constants/theme';
 import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
+import { usePageCommand } from '@/lib/page-commands';
 
 import {
   BLANK_GOAL_DRAFT,
+  canRepeatOn,
   sectionTitle,
   waitingGoalLabel,
   waitingGoals,
@@ -33,6 +35,9 @@ export function AddGoalRow({
   const today = useToday();
   const { isOpen, open, close, lineRef } = useInlineEditor(ref);
   const [linesWritten, setLinesWritten] = useState(0);
+  const title = useRef<TextInput>(null);
+
+  usePageCommand('newGoal', () => (isOpen ? title.current?.focus() : open()), cadence === 'daily');
 
   const writeLine = (draft: GoalDraft) => {
     const waitingBefore = new Set(
@@ -60,11 +65,12 @@ export function AddGoalRow({
     <GoalForm
       key={linesWritten}
       initial={BLANK_GOAL_DRAFT}
+      titleRef={title}
       placeholder="Write a goal…"
       submitLabel="Add"
       style={styles.form}
       cadence={cadence}
-      canRepeat
+      canRepeat={canRepeatOn(cadence, periodKey, today)}
       onSubmit={(draft) => {
         const waiting = writeLine(draft);
         void close().then(() => {

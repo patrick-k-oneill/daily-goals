@@ -1,19 +1,20 @@
-import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { StyleSheet, type View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { LineButton } from '@/components/ui/line-button';
 import { MARKERS } from '@/components/ui/list-text';
-import { ListTextInput } from '@/components/ui/list-text-input';
+import { ListTextInput, type Focusable } from '@/components/ui/list-text-input';
 import { streakLabel } from '@/components/ui/streak';
 import { StreakHeading } from '@/components/ui/streak-heading';
+import { useKeyboardReveal } from '@/components/ui/use-keyboard-reveal';
 import { Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useTextType } from '@/hooks/use-text-type';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 import { formatDayLong, formatDayWithWeekday, type DayKey } from '@/lib/dates';
+import { useTextScale } from '@/lib/text-size-store';
 
 import { currentStreak, hasEntry, missedMorning, reflectionDateFor } from '../logic';
 import { useGratitudeStore } from '../store';
@@ -23,9 +24,16 @@ const GRATITUDE_HEADING = 'I am Grateful for:';
 /** Room for five lines of the entry at 100%; it grows with the text size. */
 const INPUT_MIN_HEIGHT = 140;
 
+export interface GratitudeCard {
+  write: () => void;
+}
+
 interface GratitudeEditorProps {
   reflectionDate: DayKey;
+  ref?: Ref<GratitudeCard>;
   onShowDay?: (day: DayKey) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
 /**
@@ -33,7 +41,13 @@ interface GratitudeEditorProps {
  * writing on the previous day's pad page. Controlled by the store, which
  * saves each edit; the bullet an empty morning starts on is shown, not saved.
  */
-export function GratitudeEditor({ reflectionDate, onShowDay }: GratitudeEditorProps) {
+export function GratitudeEditor({
+  reflectionDate,
+  ref,
+  onShowDay,
+  onFocus,
+  onBlur,
+}: GratitudeEditorProps) {
   const theme = useTheme();
   const scale = useTextScale();
   const entryType = useTextType('gratitudeEntry');
@@ -41,6 +55,18 @@ export function GratitudeEditor({ reflectionDate, onShowDay }: GratitudeEditorPr
   const entries = useGratitudeStore((s) => s.entries);
   const saveEntry = useGratitudeStore((s) => s.saveEntry);
   const [isOfferingBullet, setIsOfferingBullet] = useState(false);
+  const card = useRef<View>(null);
+  const input = useRef<Focusable>(null);
+  const isRevealing = useRef(false);
+  const revealAboveKeyboard = useKeyboardReveal(card, () => isRevealing.current);
+
+  useImperativeHandle(ref, () => ({
+    write: () => {
+      isRevealing.current = true;
+      input.current?.focus();
+      revealAboveKeyboard();
+    },
+  }));
 
   const text = entries[reflectionDate]?.text ?? '';
   const shownText = isOfferingBullet && text === '' ? MARKERS[0] : text;
@@ -54,7 +80,7 @@ export function GratitudeEditor({ reflectionDate, onShowDay }: GratitudeEditorPr
     : 'Nothing written for this morning yet…';
 
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
+    <ThemedView ref={card} type="backgroundElement" style={styles.card}>
       <StreakHeading title={GRATITUDE_HEADING} streak={streak} align="start" />
 
       <ThemedText type="small" themeColor="textSecondary">
@@ -64,14 +90,20 @@ export function GratitudeEditor({ reflectionDate, onShowDay }: GratitudeEditorPr
       {missed && onShowDay && <MissedMorningLine day={missed} onPress={() => onShowDay(missed)} />}
 
       <ListTextInput
+        ref={input}
         value={shownText}
         onChangeText={(next) => {
           setIsOfferingBullet(false);
           saveEntry(reflectionDate, next);
         }}
-        onFocus={() => setIsOfferingBullet(text === '')}
+        onFocus={() => {
+          setIsOfferingBullet(text === '');
+          onFocus?.();
+        }}
         onBlur={() => {
+          isRevealing.current = false;
           setIsOfferingBullet(false);
+          onBlur?.();
           if (text !== '' && !hasEntry(entries, reflectionDate)) saveEntry(reflectionDate, '');
         }}
         placeholder={placeholder}

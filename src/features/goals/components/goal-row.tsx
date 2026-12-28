@@ -3,16 +3,16 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { ThemedText } from '@/components/themed-text';
-import { TextButton } from '@/components/ui/text-button';
 import { useReorderHandle } from '@/components/ui/reorderable';
 import { Tappable } from '@/components/ui/tappable';
+import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
+import { useTextScale } from '@/lib/text-size-store';
 
-import { hasCheckLabels, lineEditForm } from '../logic';
+import { canPause, hasCheckLabels, lineEditForm } from '../logic';
 import { useGoalsStore } from '../store';
 import type { GoalEntry } from '../types';
 
@@ -154,9 +154,14 @@ function GoalRowEditor({
   const updateGoal = useGoalsStore((s) => s.updateGoal);
   const removeGoal = useGoalsStore((s) => s.removeGoal);
   const saveForLater = useGoalsStore((s) => s.saveForLater);
+  const pauseGoal = useGoalsStore((s) => s.pauseGoal);
   const templates = useGoalsStore((s) => s.templates);
   const entries = useGoalsStore((s) => s.entries);
-  const form = lineEditForm({ templates, entries }, entry, today);
+  const goals = { templates, entries };
+  const form = lineEditForm(goals, entry, today);
+  const isPausable = canPause(goals, entry, today);
+  const titleNow = () =>
+    useGoalsStore.getState().entries.find((e) => e.id === entry.id)?.title ?? entry.title;
 
   return (
     <GoalEditor
@@ -178,20 +183,31 @@ function GoalRowEditor({
           onLeavePage(`Removed ${entry.title}`);
         },
       }}
-      extraAction={({ draft, canSubmit }) =>
-        form.canSaveForLater &&
-        !draft.repeats && (
-          <TextButton
-            label="Save For Later"
-            isDisabled={!canSubmit}
-            onPress={() => {
-              saveForLater(entry.id, draft);
-              const saved = useGoalsStore.getState().entries.find((e) => e.id === entry.id);
-              onLeavePage(`${saved?.title ?? entry.title} saved for later`);
-            }}
-          />
-        )
-      }
+      extraAction={({ draft, canSubmit }) => (
+        <>
+          {form.canSaveForLater && !draft.repeats && (
+            <TextButton
+              label="Save For Later"
+              isDisabled={!canSubmit}
+              onPress={() => {
+                saveForLater(entry.id, draft);
+                onLeavePage(`${titleNow()} saved for later`);
+              }}
+            />
+          )}
+          {isPausable && draft.repeats && (
+            <TextButton
+              label="Pause"
+              isDisabled={!canSubmit}
+              onPress={() => {
+                pauseGoal(entry.id, draft);
+                onDone();
+                onLeavePage(`${titleNow()} paused`);
+              }}
+            />
+          )}
+        </>
+      )}
     />
   );
 }

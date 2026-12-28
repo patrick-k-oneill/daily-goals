@@ -3,10 +3,10 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { ReorderableRow, useReorderable } from '@/components/ui/reorderable';
 import { Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { announce } from '@/lib/announce';
 import type { DayKey } from '@/lib/dates';
+import { useTextScale } from '@/lib/text-size-store';
 
 import { entriesForPeriod, periodKeyFor } from '../logic';
 import { useGoalsStore } from '../store';

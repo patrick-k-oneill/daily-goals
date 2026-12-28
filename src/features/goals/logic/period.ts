@@ -1,10 +1,10 @@
 import { addDays, formatDayWithWeekday, weekKeyOf, yearKeyOf, type DayKey } from '@/lib/dates';
-import { EPOCH } from '@/lib/merge';
+import { EPOCH, type Stamp } from '@/lib/merge';
 
 import { CADENCES, type Cadence, type GoalEntry, type GoalTemplate, type Goals } from '../types';
 import { emptyChecks, EVERY_WEEKDAY, repeatsOn } from './checks';
 import type { GoalDraft } from './edit';
-import { isCountedLater, recounted } from './counts';
+import { isCountedLater, isEarlier, recounted } from './counts';
 import { carriedEntryId, materializedEntryId, seedTemplateId, startedFrom } from './ids';
 
 export function periodKeyFor(cadence: Cadence, day: DayKey): string {
@@ -24,7 +24,12 @@ export function entriesForPeriod(entries: GoalEntry[], periodKey: string): GoalE
 }
 
 export function isOnPage(entry: GoalEntry): boolean {
-  return !entry.isSavedForLater;
+  return !entry.isSavedForLater && !entry.isPaused;
+}
+
+export function isPaused(template: Pick<GoalTemplate, 'pausedAt' | 'unpausedAt'>): boolean {
+  const { pausedAt, unpausedAt } = template;
+  return pausedAt !== undefined && (unpausedAt === undefined || isEarlier(unpausedAt, pausedAt));
 }
 
 /** The recurring goals from the legal pad, as first-run defaults; the same ids on every device. */
@@ -85,25 +90,13 @@ export function ensurePeriod(
   const live = new Map<string, GoalTemplate>();
   const additions: GoalEntry[] = [];
   for (const t of goals.templates) {
-    if (t.retiredAt || t.cadence !== cadence) continue;
+    if (t.retiredAt || isPaused(t) || t.cadence !== cadence) continue;
     live.set(t.id, t);
     if (instantiated.has(t.id)) continue;
     if (isWrittenFromSource(t, periodKey, written)) continue;
     if (!repeatsOn(t, periodKey)) continue;
-    const id = materializedEntryId(t.id, periodKey);
-    if (id in goals.tombstones) continue;
-    additions.push({
-      id,
-      templateId: t.id,
-      cadence,
-      periodKey,
-      title: t.title,
-      checks: emptyChecks(t.targetCount),
-      countAt: t.countAt,
-      checkLabels: t.checkLabels,
-      sortOrder: t.sortOrder,
-      updatedAt: EPOCH,
-    });
+    if (materializedEntryId(t.id, periodKey) in goals.tombstones) continue;
+    additions.push(materializedEntry(t, periodKey, EPOCH));
   }
 
   let isRecounted = false;
@@ -115,6 +108,25 @@ export function ensurePeriod(
   });
   if (additions.length === 0 && !isRecounted) return goals;
   return { ...goals, entries: [...(isRecounted ? entries : goals.entries), ...additions] };
+}
+
+export function materializedEntry(
+  template: GoalTemplate,
+  periodKey: string,
+  updatedAt: Stamp,
+): GoalEntry {
+  return {
+    id: materializedEntryId(template.id, periodKey),
+    templateId: template.id,
+    cadence: template.cadence,
+    periodKey,
+    title: template.title,
+    checks: emptyChecks(template.targetCount),
+    countAt: template.countAt,
+    checkLabels: template.checkLabels,
+    sortOrder: template.sortOrder,
+    updatedAt,
+  };
 }
 
 /**
@@ -135,6 +147,11 @@ export function isOnCurrentPeriod(
   today: DayKey,
 ): boolean {
   return periodKeyFor(entry.cadence, today) === entry.periodKey;
+}
+
+/** Whether a goal added on a period's section can repeat: only from the current period (ADR 0012). */
+export function canRepeatOn(cadence: Cadence, periodKey: string, today: DayKey): boolean {
+  return isOnCurrentPeriod({ cadence, periodKey }, today);
 }
 
 export interface WaitingGoal {
@@ -171,7 +188,7 @@ export function waitingGoals(
     }));
 }
 
-/** Whether a template is waiting: live, daily, skipping today, and with no line on any page yet. */
+/** Whether a template is waiting: live, not paused, daily, skipping today, and with no line on any page yet. */
 export function isWaiting(
   template: GoalTemplate,
   writtenTemplateIds: ReadonlySet<string | undefined>,
@@ -180,6 +197,7 @@ export function isWaiting(
   return (
     template.cadence === 'daily' &&
     !template.retiredAt &&
+    !isPaused(template) &&
     !writtenTemplateIds.has(template.id) &&
     !repeatsOn(template, today)
   );
@@ -194,7 +212,7 @@ export function waitingGoalLabel(goal: Pick<WaitingGoal, 'title' | 'startsOn'>):
   return `${goal.title} · starts ${formatDayWithWeekday(goal.startsOn)}`;
 }
 
-function nextDayOn(template: GoalTemplate, today: DayKey): DayKey {
+export function nextDayOn(template: GoalTemplate, today: DayKey): DayKey {
   let day = addDays(today, 1);
   while (!repeatsOn(template, day)) day = addDays(day, 1);
   return day;

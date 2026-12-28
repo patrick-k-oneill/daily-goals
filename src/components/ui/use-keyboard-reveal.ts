@@ -4,18 +4,20 @@ import { Keyboard, Platform, type KeyboardMetrics, type View } from 'react-nativ
 import { revealOffset } from '@/components/ui/keyboard-reveal';
 import { usePageContent, usePageScroll, type PageScroll } from '@/components/ui/page-scroll';
 import { Spacing } from '@/constants/theme';
-
-import { isKeyboardDocked } from './use-keyboard-dock';
+import { isKeyboardDocked } from '@/hooks/use-keyboard-dock';
 
 const SHOWN = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
 
-export function useKeyboardReveal(target: RefObject<View | null>): () => void {
+export function useKeyboardReveal(
+  target: RefObject<View | null>,
+  isWanted: () => boolean = always,
+): () => void {
   const scroll = usePageScroll();
   const content = usePageContent();
 
-  const onKeyboardShown = useEffectEvent((keyboard: KeyboardMetrics) =>
-    revealAboveKeyboard(scroll, content?.current, target.current, keyboard),
-  );
+  const onKeyboardShown = useEffectEvent((keyboard: KeyboardMetrics) => {
+    if (isWanted()) revealAboveKeyboard(scroll, content?.current, target.current, keyboard);
+  });
 
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
@@ -30,6 +32,8 @@ export function useKeyboardReveal(target: RefObject<View | null>): () => void {
     if (keyboard) revealAboveKeyboard(scroll, content?.current, target.current, keyboard);
   };
 }
+
+const always = () => true;
 
 function revealAboveKeyboard(
   scroll: PageScroll | null,

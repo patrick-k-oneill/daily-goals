@@ -1,8 +1,10 @@
 import { MARKERS } from '@/components/ui/list-text';
+import { dayKeyAt } from '@/lib/dates';
 
 import {
   currentStreak,
   hasEntry,
+  isGratitudeLineDue,
   mergeGratitude,
   missedMorning,
   reflectionDateFor,
@@ -29,6 +31,11 @@ describe('reflectionDateFor', () => {
   it('is the day before, across month boundaries', () => {
     expect(reflectionDateFor('2026-08-22')).toBe('2026-08-21');
     expect(reflectionDateFor('2026-09-01')).toBe('2026-08-31');
+  });
+
+  it('stays on the night before until the day turns at 3 a.m.', () => {
+    expect(reflectionDateFor(dayKeyAt(new Date(2026, 7, 23, 0, 30)))).toBe('2026-08-21');
+    expect(reflectionDateFor(dayKeyAt(new Date(2026, 7, 23, 3, 0)))).toBe('2026-08-22');
   });
 });
 
@@ -164,5 +171,30 @@ describe('missedMorning', () => {
   it('counts a morning that holds only a bullet as missing', () => {
     const { entries } = saveEntry(journal('2026-08-20'), '2026-08-21', MARKERS[0], WRITTEN_AT);
     expect(missedMorning(entries, today)).toBe('2026-08-21');
+  });
+});
+
+describe('isGratitudeLineDue', () => {
+  const TODAY = '2026-08-22';
+  const MORNING = { day: TODAY, today: TODAY, hour: 8 };
+
+  it("is due on today's page in the morning while the entry is blank", () => {
+    expect(isGratitudeLineDue({}, MORNING)).toBe(true);
+    expect(
+      isGratitudeLineDue({ '2026-08-21': entry('2026-08-21', `${MARKERS[0]} `) }, MORNING),
+    ).toBe(true);
+  });
+
+  it('is not due once the entry has text', () => {
+    expect(isGratitudeLineDue(byDate('2026-08-21'), MORNING)).toBe(false);
+  });
+
+  it('is not due from noon on, or on a past page', () => {
+    expect(isGratitudeLineDue({}, { ...MORNING, hour: 12 })).toBe(false);
+    expect(isGratitudeLineDue({}, { ...MORNING, day: '2026-08-21' })).toBe(false);
+  });
+
+  it("counts only the morning's own entry", () => {
+    expect(isGratitudeLineDue(byDate('2026-08-20', '2026-08-22'), MORNING)).toBe(true);
   });
 });

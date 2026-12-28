@@ -1,12 +1,15 @@
 /**
  * Period keys are plain strings so they can index storage and survive
  * serialization: day `2026-08-21`, ISO week `2026-W34`, year `2026`.
- * All math is done in local time — a goal day is the user's wall-clock day.
+ * All math is done in local time. A pad day runs from 3 a.m. to 3 a.m., so a
+ * page turns in the morning the way paper does, not at midnight.
  */
 
 export type DayKey = string;
 
 const DAY_MS = 86_400_000;
+
+export const DAY_START_HOUR = 3;
 
 /** Monday first; `day` is the ISO weekday `weekdayOf` returns. */
 export const WEEKDAYS = [
@@ -67,8 +70,19 @@ export function parseDayKey(key: DayKey): Date {
   return new Date(y, m - 1, d);
 }
 
+export function dayKeyAt(now: Date): DayKey {
+  const key = dayKeyOf(now);
+  return now.getHours() < DAY_START_HOUR ? addDays(key, -1) : key;
+}
+
+export function dayStartOf(key: DayKey): Date {
+  const date = parseDayKey(key);
+  date.setHours(DAY_START_HOUR);
+  return date;
+}
+
 export function todayKey(): DayKey {
-  return dayKeyOf(new Date());
+  return dayKeyAt(new Date());
 }
 
 export function addDays(key: DayKey, days: number): DayKey {
@@ -92,6 +106,18 @@ function isoWeekOf(key: DayKey): { year: number; week: number } {
   const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
   const week = Math.ceil(((d.getTime() - yearStart) / DAY_MS + 1) / 7);
   return { year: d.getUTCFullYear(), week };
+}
+
+export interface PageMoment {
+  day: DayKey;
+  today: DayKey;
+  hour: number;
+}
+
+const MORNING_UNTIL_HOUR = 12;
+
+export function isTodaysMorning({ day, today, hour }: PageMoment): boolean {
+  return day === today && hour >= DAY_START_HOUR && hour < MORNING_UNTIL_HOUR;
 }
 
 export function weekKeyOf(key: DayKey): string {

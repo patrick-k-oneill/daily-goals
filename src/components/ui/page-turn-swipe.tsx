@@ -11,6 +11,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Spacing } from '@/constants/theme';
 import { isTextInputFocused } from '@/lib/focused-input';
+import { usePageCommand } from '@/lib/page-commands';
 
 import { pageTurnOf, type PageTurn } from './page-turn';
 
@@ -23,11 +24,18 @@ const ARRIVE_MS = 160;
 interface PageTurnSwipeProps {
   onTurnBack?: () => void;
   onTurnForward?: () => void;
+  turnsWithArrows?: boolean;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }
 
-export function PageTurnSwipe({ onTurnBack, onTurnForward, style, children }: PageTurnSwipeProps) {
+export function PageTurnSwipe({
+  onTurnBack,
+  onTurnForward,
+  turnsWithArrows = false,
+  style,
+  children,
+}: PageTurnSwipeProps) {
   const isMotionReduced = useReducedMotion();
   const slide = useSharedValue(0);
   const [arrival, setArrival] = useState<{ side: number } | null>(null);
@@ -63,6 +71,9 @@ export function PageTurnSwipe({ onTurnBack, onTurnForward, style, children }: Pa
       }),
     );
   };
+
+  usePageCommand('previousDay', () => turn('back'), turnsWithArrows);
+  usePageCommand('nextDay', () => turn('forward'), turnsWithArrows);
 
   const swipe = Gesture.Pan()
     .enabled(!!onTurnBack || !!onTurnForward)

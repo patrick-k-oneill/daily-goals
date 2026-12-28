@@ -1,5 +1,6 @@
 export {
   clampChecks,
+  cycleState,
   EVERY_WEEKDAY,
   hasCheckLabels,
   MAX_CHECK_LABEL_LENGTH,
@@ -16,6 +17,7 @@ export {
   managesGoal,
   removeGoal,
   removeWaitingGoal,
+  retireGoal,
   saveForLater,
   startRepeating,
   stopRepeating,
@@ -29,10 +31,13 @@ export {
 export { carriedEntryId, materializedEntryId, startedTemplateId } from './ids';
 export { mergeGoals } from './merge';
 export { moveEntry } from './order';
+export { canPause, pauseGoal, unpauseGoal } from './pause';
 export {
+  canRepeatOn,
   ensurePeriod,
   entriesForPeriod,
   isOnCurrentPeriod,
+  isPaused,
   materializeToday,
   periodKeyFor,
   seedGoals,
@@ -54,11 +59,9 @@ export { isGoalEntry, isGoals, isGoalTemplate, isLegacyGoals, isPutOffSuggestion
 export {
   goalStreak,
   sectionStreakLabel,
-  YESTERDAY_LINE_UNTIL_HOUR,
   yesterdayAnsweredOn,
   yesterdayLineLabel,
   yesterdaysEmptyChecks,
-  type PageMoment,
 } from './streaks';
 export {
   acceptSuggestion,
@@ -70,6 +73,8 @@ export {
   holdDecline,
   msUntilNextDecline,
   putOffSuggestion,
+  reminderDueDay,
+  suggestedAgainWhen,
   suggestionNote,
   suggestionSourceId,
   suggestionsFor,

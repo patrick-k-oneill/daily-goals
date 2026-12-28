@@ -6,9 +6,9 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { scaleLengths, scaleTextStyle } from '@/features/text-size/logic';
-import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
+import { scaleLengths, scaleTextStyle } from '@/lib/text-size';
+import { useTextScale } from '@/lib/text-size-store';
 
 import { STAR_BOX, STAR_CORNER } from './achieved-flourish-layout';
 
