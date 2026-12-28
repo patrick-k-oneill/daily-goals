@@ -66,6 +66,7 @@ export {
 export {
   acceptSuggestion,
   acceptSuggestions,
+  addableTogether,
   DECLINE_UNDO_MS,
   declinesDue,
   declineSuggestion,

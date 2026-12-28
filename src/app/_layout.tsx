@@ -40,7 +40,11 @@ const deviceStores = [
 ];
 
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
-  return <PageCrashed stores={padStores} onTryAgain={() => void retry()} />;
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <PageCrashed stores={padStores} onTryAgain={() => void retry()} />
+    </GestureHandlerRootView>
+  );
 }
 
 export default function RootLayout() {
