@@ -144,7 +144,14 @@ describe('splitPad', () => {
   });
 
   it('writes the same bytes for the same pad whatever order it was written in', () => {
-    const pad = samplePad();
+    const sample = samplePad();
+    const pad: PadData = {
+      ...sample,
+      goals: {
+        ...sample.goals,
+        entries: [...sample.goals.entries, line('t1:2026-01-05', '2026-01-05', NOW, 2)],
+      },
+    };
     const reordered: PadData = {
       ...pad,
       goals: {
