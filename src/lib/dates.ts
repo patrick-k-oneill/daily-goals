@@ -108,6 +108,18 @@ function isoWeekOf(key: DayKey): { year: number; week: number } {
   return { year: d.getUTCFullYear(), week };
 }
 
+export interface PageMoment {
+  day: DayKey;
+  today: DayKey;
+  hour: number;
+}
+
+const MORNING_UNTIL_HOUR = 12;
+
+export function isTodaysMorning({ day, today, hour }: PageMoment): boolean {
+  return day === today && hour >= DAY_START_HOUR && hour < MORNING_UNTIL_HOUR;
+}
+
 export function weekKeyOf(key: DayKey): string {
   const { year, week } = isoWeekOf(key);
   return `${year}-W${String(week).padStart(2, '0')}`;

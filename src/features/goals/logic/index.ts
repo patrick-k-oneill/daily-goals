@@ -58,11 +58,9 @@ export { isGoalEntry, isGoals, isGoalTemplate, isLegacyGoals, isPutOffSuggestion
 export {
   goalStreak,
   sectionStreakLabel,
-  YESTERDAY_LINE_UNTIL_HOUR,
   yesterdayAnsweredOn,
   yesterdayLineLabel,
   yesterdaysEmptyChecks,
-  type PageMoment,
 } from './streaks';
 export {
   acceptSuggestion,

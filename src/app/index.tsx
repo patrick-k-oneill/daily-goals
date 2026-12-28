@@ -1,15 +1,20 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { PageHeader } from '@/components/ui/page-header';
+import { PageLines } from '@/components/ui/page-lines';
 import { Screen } from '@/components/ui/screen';
 import { GoalList } from '@/features/goals/components/goal-list';
 import { GoalSectionHeader } from '@/features/goals/components/goal-section-header';
 import { WeekGlance } from '@/features/goals/components/week-glance';
-import { YesterdayLine } from '@/features/goals/components/yesterday-line';
+import { useYesterdayLine } from '@/features/goals/components/yesterday-line';
 import { useHeldDeclinesWrittenOnLeave } from '@/features/goals/declines-store';
 import { useYesterdayAnswered } from '@/features/goals/yesterday-store';
-import { GratitudeEditor } from '@/features/gratitude/components/gratitude-editor';
+import {
+  GratitudeEditor,
+  type GratitudeCard,
+} from '@/features/gratitude/components/gratitude-editor';
+import { useGratitudeLine } from '@/features/gratitude/components/gratitude-line';
 import { reflectionDateFor } from '@/features/gratitude/logic';
 import { useMorningReminderTap } from '@/features/morning-reminder/store';
 import { useTodayWidgetTap } from '@/features/widget/store';
@@ -42,6 +47,9 @@ export default function TodayScreen() {
   useTodayWidgetTap(showToday);
   useHeldDeclinesWrittenOnLeave(day);
   useYesterdayAnswered(day, today);
+  const yesterdayLine = useYesterdayLine(day, today, showDay);
+  const gratitudeCard = useRef<GratitudeCard>(null);
+  const gratitude = useGratitudeLine(day, today, gratitudeCard);
 
   return (
     <Screen
@@ -49,8 +57,11 @@ export default function TodayScreen() {
       onTurnForward={isToday ? undefined : () => showDay(addDays(day, 1))}
       facing={
         <GratitudeEditor
+          ref={gratitudeCard}
           reflectionDate={isToday ? reflectionDateFor(today) : day}
           onShowDay={isToday ? showDay : undefined}
+          onFocus={gratitude.onFocus}
+          onBlur={gratitude.onBlur}
         />
       }
       header={
@@ -61,7 +72,7 @@ export default function TodayScreen() {
           onOpenSettings={() => router.navigate('/settings')}
         />
       }>
-      <YesterdayLine day={day} today={today} onShowDay={showDay} />
+      <PageLines lines={[yesterdayLine, gratitude.line]} />
 
       <GoalSectionHeader cadence="daily" day={day} />
       <GoalList cadence="daily" day={day} />

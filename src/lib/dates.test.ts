@@ -7,6 +7,7 @@ import {
   formatDayWithWeekday,
   formatMonth,
   formatPadDate,
+  isTodaysMorning,
   monthGrid,
   monthStart,
   parseDayKey,
@@ -140,5 +141,20 @@ describe('the shown page', () => {
     const turned = { day: '2026-08-20', on: '2026-08-21' };
     expect(shownDay(turned, '2026-08-22')).toBe('2026-08-22');
     expect(shownDay(turned, '2026-09-30')).toBe('2026-09-30');
+  });
+});
+
+describe('the morning', () => {
+  const TODAY = '2026-08-21';
+
+  it("is today's page before noon", () => {
+    expect(isTodaysMorning({ day: TODAY, today: TODAY, hour: 2 })).toBe(false);
+    expect(isTodaysMorning({ day: TODAY, today: TODAY, hour: 3 })).toBe(true);
+    expect(isTodaysMorning({ day: TODAY, today: TODAY, hour: 11 })).toBe(true);
+    expect(isTodaysMorning({ day: TODAY, today: TODAY, hour: 12 })).toBe(false);
+  });
+
+  it('is never on a past page', () => {
+    expect(isTodaysMorning({ day: '2026-08-20', today: TODAY, hour: 8 })).toBe(false);
   });
 });

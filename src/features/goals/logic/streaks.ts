@@ -1,5 +1,5 @@
 import { streakLabel, type StreakUnit } from '@/components/ui/streak';
-import { addDays, DAY_START_HOUR, type DayKey } from '@/lib/dates';
+import { addDays, isTodaysMorning, type DayKey, type PageMoment } from '@/lib/dates';
 
 import { CADENCES, type Cadence, type GoalEntry } from '../types';
 import { isOnPage, periodKeyFor } from './period';
@@ -42,21 +42,13 @@ export function sectionStreakLabel(cadence: Cadence, streak: number): string | u
   return unit && streakLabel(streak, unit);
 }
 
-export const YESTERDAY_LINE_UNTIL_HOUR = 12;
-
-export interface PageMoment {
-  day: DayKey;
-  today: DayKey;
-  hour: number;
-}
-
 export function yesterdaysEmptyChecks(
   entries: GoalEntry[],
-  { day, today, hour }: PageMoment,
+  moment: PageMoment,
   answeredOn: DayKey | undefined,
 ): number {
-  const isMorning = hour >= DAY_START_HOUR && hour < YESTERDAY_LINE_UNTIL_HOUR;
-  if (day !== today || !isMorning || answeredOn === today) return 0;
+  const { today } = moment;
+  if (!isTodaysMorning(moment) || answeredOn === today) return 0;
 
   const yesterday = addDays(today, -1);
   const overPeriods = new Set<string>();

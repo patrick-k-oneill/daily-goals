@@ -2,10 +2,12 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useReducer,
   useRef,
   useState,
+  type Ref,
 } from 'react';
 import {
   InputAccessoryView,
@@ -41,7 +43,12 @@ type ListTextInputProps = Omit<
 > & {
   value: string;
   onChangeText: (text: string) => void;
+  ref?: Ref<Focusable>;
 };
+
+export interface Focusable {
+  focus: () => void;
+}
 
 /**
  * A multiline input with list rules (./list-text). Return never reaches the
@@ -61,9 +68,11 @@ export function ListTextInput({
   onFocus,
   onBlur,
   style,
+  ref,
   ...props
 }: ListTextInputProps) {
   const input = useRef<TextInput>(null);
+  useImperativeHandle(ref, () => ({ focus: () => input.current?.focus() }));
   const [isFocused, setIsFocused] = useState(false);
   const [isStartingBullet, setIsStartingBullet] = useState(false);
   const accessoryID = useId();
