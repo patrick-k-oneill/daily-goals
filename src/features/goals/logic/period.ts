@@ -188,7 +188,7 @@ export function waitingGoals(
     }));
 }
 
-/** Whether a template is waiting: live, daily, skipping today, and with no line on any page yet. */
+/** Whether a template is waiting: live, not paused, daily, skipping today, and with no line on any page yet. */
 export function isWaiting(
   template: GoalTemplate,
   writtenTemplateIds: ReadonlySet<string | undefined>,
@@ -197,6 +197,7 @@ export function isWaiting(
   return (
     template.cadence === 'daily' &&
     !template.retiredAt &&
+    !isPaused(template) &&
     !writtenTemplateIds.has(template.id) &&
     !repeatsOn(template, today)
   );
@@ -211,7 +212,7 @@ export function waitingGoalLabel(goal: Pick<WaitingGoal, 'title' | 'startsOn'>):
   return `${goal.title} · starts ${formatDayWithWeekday(goal.startsOn)}`;
 }
 
-function nextDayOn(template: GoalTemplate, today: DayKey): DayKey {
+export function nextDayOn(template: GoalTemplate, today: DayKey): DayKey {
   let day = addDays(today, 1);
   while (!repeatsOn(template, day)) day = addDays(day, 1);
   return day;

@@ -9,13 +9,16 @@ import {
   mergeGoals,
   pauseGoal,
   putOffSuggestion,
+  removeGoal,
   retireGoal,
   stopRepeating,
+  suggestedAgainWhen,
   suggestionNote,
   suggestionSourceId,
   suggestionsFor,
   unpauseGoal,
   updateGoal,
+  waitingGoals,
   yesterdaysEmptyChecks,
 } from '.';
 import type { Goals, GoalTemplate, PausedSuggestion, Reminder } from '../types';
@@ -138,6 +141,29 @@ describe('pausing a goal', () => {
       expect(suggestionsFor(state, 'daily', TOMORROW, TOMORROW)).toEqual([pausedSuggestion()]);
     });
 
+    it('put off, says the next day it is offered on', () => {
+      const every = paused();
+      expect(suggestedAgainWhen(every, pausedSuggestion(), 'daily', TODAY)).toBe('tomorrow');
+      const mondaysAndFridays = paused(pad({ weekdays: [1, 5] }));
+      expect(suggestedAgainWhen(mondaysAndFridays, pausedSuggestion(), 'daily', TODAY)).toBe(
+        'on Mon 8/24',
+      );
+      const weekly = pausedSuggestion({ cadence: 'weekly' });
+      expect(suggestedAgainWhen(every, weekly, 'weekly', TODAY)).toBe('next week');
+    });
+
+    it('never waits for a first day while it is paused, its only line removed', () => {
+      const start = materializeToday(
+        goals({ templates: [template({ weekdays: [4] })] }),
+        YESTERDAY,
+      );
+      const pastLine = `t1:${YESTERDAY}`;
+      const state = removeGoal(pauseGoal(start, pastLine, {}, TODAY, NOW), pastLine, TODAY, LATER);
+      expect(state.entries).toEqual([]);
+      expect(waitingGoals(state, TODAY)).toEqual([]);
+      expect(isPaused(state.templates[0])).toBe(true);
+    });
+
     it('is never offered as a carryover of its paused line', () => {
       const state = paused();
       const sources = suggestionsFor(state, 'daily', TOMORROW, TOMORROW).map((s) => s.kind);
@@ -257,6 +283,24 @@ describe('pausing a goal', () => {
 
       const unpaused = unpauseGoal(merged, 't1', TODAY, '2026-08-21T11:00:00.000Z');
       expect(titlesOn(mergeGoals(unpaused, tapped), TODAY)).toEqual(['Daily Prod']);
+    });
+
+    it('brings its line back when the unpause reaches a copy that tapped it later', () => {
+      const evenLater = '2026-08-21T11:00:00.000Z';
+      for (const cadence of ['daily', 'annual'] as const) {
+        const start = pad({ cadence });
+        const [{ id, periodKey }] = start.entries;
+        const pausedPad = pauseGoal(start, id, {}, TODAY, NOW);
+        const unpaused = unpauseGoal(pausedPad, 't1', periodKey, LATER);
+        const tapped = mergeGoals(cycleCheck(start, id, 0, evenLater), pausedPad);
+        expect(titlesOn(tapped, periodKey)).toEqual([]);
+
+        const merged = mergeGoals(tapped, unpaused);
+        expect(titlesOn(merged, periodKey)).toEqual(['Daily Prod']);
+        expect(byId(merged, id)?.checks).toEqual(['done', 'empty']);
+        expect(mergeGoals(unpaused, tapped)).toEqual(merged);
+        expect(mergeGoals(merged, tapped)).toEqual(merged);
+      }
     });
 
     it('drops the untouched lines a copy that had not heard wrote while it was paused', () => {

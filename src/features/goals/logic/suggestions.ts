@@ -24,7 +24,13 @@ import { repeatsOn } from './checks';
 import { writeGoal } from './edit';
 import { carriedEntryId } from './ids';
 import { unpauseGoal } from './pause';
-import { bySortOrder, isOnPage, isPaused, periodKeyFor } from './period';
+import { bySortOrder, isOnPage, isPaused, nextDayOn, periodKeyFor } from './period';
+
+const NEXT_PERIOD: Record<Cadence, string> = {
+  daily: 'tomorrow',
+  weekly: 'next week',
+  annual: 'next year',
+};
 
 type SuggestionSource = Pick<
   Goals,
@@ -221,6 +227,20 @@ export function suggestionNote(suggestion: Suggestion, today: DayKey): string {
         ? 'from last year'
         : `from ${sourcePeriodKey}`;
   }
+}
+
+export function suggestedAgainWhen(
+  goals: Pick<Goals, 'templates'>,
+  suggestion: Suggestion,
+  cadence: Cadence,
+  today: DayKey,
+): string {
+  const paused =
+    cadence === 'daily' && suggestion.kind === 'paused'
+      ? goals.templates.find((t) => t.id === suggestion.templateId)
+      : undefined;
+  const day = paused ? nextDayOn(paused, today) : addDays(today, 1);
+  return day === addDays(today, 1) ? NEXT_PERIOD[cadence] : `on ${formatDayWithWeekday(day)}`;
 }
 
 /**

@@ -20,7 +20,7 @@ import { selectionTap } from '@/lib/haptics';
 import { useTextScale } from '@/lib/text-size-store';
 
 import { useDeclinesStore } from '../declines-store';
-import { suggestionNote, suggestionSourceId, suggestionsFor } from '../logic';
+import { suggestedAgainWhen, suggestionNote, suggestionSourceId, suggestionsFor } from '../logic';
 import { useRemindersStore } from '../reminders-store';
 import { useGoalsStore } from '../store';
 import type { Cadence, Suggestion } from '../types';
@@ -34,12 +34,6 @@ import {
 
 /** Ink at this opacity reads as pencil beside a written line, and stays legible on both papers. */
 const SUGGESTION_OPACITY = 0.65;
-
-const NEXT_PERIOD: Record<Cadence, string> = {
-  daily: 'tomorrow',
-  weekly: 'next week',
-  annual: 'next year',
-};
 
 /**
  * A section's suggestions, one row each, between its last line and the next
@@ -91,9 +85,9 @@ export function SuggestionRows({
         <SuggestionRow
           key={suggestionSourceId(suggestion)}
           suggestion={suggestion}
-          cadence={cadence}
           periodKey={periodKey}
           note={suggestionNote(suggestion, today)}
+          returns={suggestedAgainWhen(pad, suggestion, cadence, today)}
           layout={layout}
           onLeavePage={onLeavePage}
         />
@@ -109,16 +103,16 @@ export function SuggestionRows({
  */
 function SuggestionRow({
   suggestion,
-  cadence,
   periodKey,
   note,
+  returns,
   layout,
   onLeavePage,
 }: {
   suggestion: Suggestion;
-  cadence: Cadence;
   periodKey: string;
   note: string;
+  returns: string;
   layout: SuggestionRowLayout;
   onLeavePage: (announcement: string) => void;
 }) {
@@ -224,7 +218,7 @@ function SuggestionRow({
           accessibilityLabel={`Suggest ${suggestion.title} later`}
           onPress={() => {
             putOffSuggestion(sourceId, periodKey);
-            onLeavePage(`${suggestion.title}, suggested again ${NEXT_PERIOD[cadence]}`);
+            onLeavePage(`${suggestion.title}, suggested again ${returns}`);
           }}
         />
         <SuggestionAction

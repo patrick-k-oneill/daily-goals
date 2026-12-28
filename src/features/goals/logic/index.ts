@@ -74,6 +74,7 @@ export {
   msUntilNextDecline,
   putOffSuggestion,
   reminderDueDay,
+  suggestedAgainWhen,
   suggestionNote,
   suggestionSourceId,
   suggestionsFor,
