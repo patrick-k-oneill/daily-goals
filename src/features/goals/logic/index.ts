@@ -32,6 +32,7 @@ export { mergeGoals } from './merge';
 export { moveEntry } from './order';
 export { canPause, pauseGoal, unpauseGoal } from './pause';
 export {
+  canRepeatOn,
   ensurePeriod,
   entriesForPeriod,
   isOnCurrentPeriod,

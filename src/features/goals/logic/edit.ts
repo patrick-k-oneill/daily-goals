@@ -14,7 +14,7 @@ import {
   resizeChecks,
 } from './checks';
 import { materializedEntryId, startedFrom, startedTemplateId } from './ids';
-import { isOnCurrentPeriod, isPaused, isWaiting, writtenTemplateIds } from './period';
+import { canRepeatOn, isOnCurrentPeriod, isPaused, isWaiting, writtenTemplateIds } from './period';
 
 export interface GoalDraft {
   title: string;
@@ -41,10 +41,16 @@ export type AddGoalInput = Pick<GoalDraft, 'title' | 'targetCount' | 'repeats'> 
 
 /**
  * Write a new line at the bottom of a period's section. A blank title writes
- * nothing. A repeating daily goal whose weekdays exclude this period only
- * gains its template; its first line waits for the next day it names.
+ * nothing. On a past page the line is a one-off (ADR 0012). A repeating daily
+ * goal whose weekdays exclude this period only gains its template; its first
+ * line waits for the next day it names.
  */
-export function addGoal(goals: Goals, input: AddGoalInput, now: Stamp): Goals {
+export function addGoal(goals: Goals, input: AddGoalInput, today: DayKey, now: Stamp): Goals {
+  const repeats = input.repeats && canRepeatOn(input.cadence, input.periodKey, today);
+  return writeGoal(goals, { ...input, repeats }, now);
+}
+
+export function writeGoal(goals: Goals, input: AddGoalInput, now: Stamp): Goals {
   const title = input.title.trim();
   if (!title) return goals;
 

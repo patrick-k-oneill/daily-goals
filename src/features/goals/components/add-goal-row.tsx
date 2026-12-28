@@ -9,6 +9,7 @@ import { useToday } from '@/lib/clock';
 
 import {
   BLANK_GOAL_DRAFT,
+  canRepeatOn,
   sectionTitle,
   waitingGoalLabel,
   waitingGoals,
@@ -64,7 +65,7 @@ export function AddGoalRow({
       submitLabel="Add"
       style={styles.form}
       cadence={cadence}
-      canRepeat
+      canRepeat={canRepeatOn(cadence, periodKey, today)}
       onSubmit={(draft) => {
         const waiting = writeLine(draft);
         void close().then(() => {
