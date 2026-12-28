@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 
 import { PageHeader } from '@/components/ui/page-header';
@@ -21,6 +21,7 @@ import { useTodayWidgetTap } from '@/features/widget/store';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 import { addDays, formatDayLong, shownDay, type DayKey, type TurnedPage } from '@/lib/dates';
+import { usePageCommand, usePageMenuForward } from '@/lib/page-commands';
 
 /**
  * The whole pad page, top to bottom, the way it's written every morning;
@@ -30,6 +31,7 @@ import { addDays, formatDayLong, shownDay, type DayKey, type TurnedPage } from '
  */
 export default function TodayScreen() {
   const router = useRouter();
+  const isFocused = useIsFocused();
   const today = useToday();
   const [turned, setTurned] = useState<TurnedPage | null>(null);
   const day = shownDay(turned, today);
@@ -39,12 +41,21 @@ export default function TodayScreen() {
     setTurned(next === today ? null : { day: next, on: today });
     announce(next === today ? `Today, ${formatDayLong(next)}` : formatDayLong(next));
   };
+  const leaveForPage = () => {
+    if (router.canDismiss()) router.dismissAll();
+  };
   const showToday = () => {
     setTurned(null);
-    if (router.canDismiss()) router.dismissAll();
+    leaveForPage();
   };
   useMorningReminderTap(showToday);
   useTodayWidgetTap(showToday);
+  usePageCommand('today', () => {
+    showDay(today);
+    leaveForPage();
+  });
+  usePageCommand('newGoal', leaveForPage);
+  usePageMenuForward(!isToday);
   useHeldDeclinesWrittenOnLeave(day);
   useYesterdayAnswered(day, today);
   const yesterdayLine = useYesterdayLine(day, today, showDay);
@@ -55,6 +66,7 @@ export default function TodayScreen() {
     <Screen
       onTurnBack={() => showDay(addDays(day, -1))}
       onTurnForward={isToday ? undefined : () => showDay(addDays(day, 1))}
+      turnsWithArrows={isFocused}
       facing={
         <GratitudeEditor
           ref={gratitudeCard}

@@ -35,6 +35,7 @@ interface ScreenProps {
   facing?: ReactNode;
   onTurnBack?: () => void;
   onTurnForward?: () => void;
+  turnsWithArrows?: boolean;
   children: ReactNode;
 }
 
@@ -45,7 +46,14 @@ interface ScreenProps {
  * line. The page scrolls under the bottom safe area and its last row ends
  * clear of it.
  */
-export function Screen({ header, facing, onTurnBack, onTurnForward, children }: ScreenProps) {
+export function Screen({
+  header,
+  facing,
+  onTurnBack,
+  onTurnForward,
+  turnsWithArrows,
+  children,
+}: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const windowSize = useWindowDimensions();
@@ -131,6 +139,7 @@ export function Screen({ header, facing, onTurnBack, onTurnForward, children }: 
               <PageTurnSwipe
                 onTurnBack={onTurnBack}
                 onTurnForward={onTurnForward}
+                turnsWithArrows={turnsWithArrows}
                 style={[column, styles.turnable]}>
                 <View
                   ref={pageRef}
