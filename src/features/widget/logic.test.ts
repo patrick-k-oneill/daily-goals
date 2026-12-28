@@ -1,3 +1,8 @@
+/// <reference types="node" />
+
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
 import { Colors } from '@/constants/theme';
 import type { GoalEntry, GoalTemplate, Goals } from '@/features/goals/types';
 import { EPOCH } from '@/lib/merge';
@@ -121,6 +126,23 @@ describe('daySnapshot', () => {
         accent: Colors.dark.accent,
       },
     });
+  });
+});
+
+describe('the widget before the app publishes', () => {
+  it('falls back to the same paper palette the app publishes', () => {
+    // The widget function runs in its own runtime and can't import the theme, so read its source.
+    const source = readFileSync(join(__dirname, 'components/today-goals-widget.tsx'), 'utf8');
+    const fallback = /unpublished = isDark\s*\?\s*(\{[^}]*\})\s*:\s*(\{[^}]*\})/.exec(source);
+    const palette = (literal: string) =>
+      Object.fromEntries(
+        [...literal.matchAll(/(\w+): '(#[0-9A-Fa-f]{6})'/g)].map((m) => [m[1], m[2]]),
+      );
+
+    expect(fallback).not.toBeNull();
+    const { colors } = daySnapshot(goals(), TODAY);
+    expect(palette(fallback![1])).toEqual(colors.dark);
+    expect(palette(fallback![2])).toEqual(colors.light);
   });
 });
 
