@@ -1,7 +1,9 @@
 import {
   addDays,
   addMonths,
+  dayKeyAt,
   dayKeyOf,
+  dayStartOf,
   formatDayWithWeekday,
   formatMonth,
   formatPadDate,
@@ -25,6 +27,34 @@ describe('day keys', () => {
     expect(addDays('2026-08-31', 1)).toBe('2026-09-01');
     expect(addDays('2026-01-01', -1)).toBe('2025-12-31');
     expect(addDays('2026-08-21', 7)).toBe('2026-08-28');
+  });
+});
+
+describe('the pad day', () => {
+  it('is still the day before until 3 a.m.', () => {
+    expect(dayKeyAt(new Date(2026, 7, 22, 0, 30))).toBe('2026-08-21');
+    expect(dayKeyAt(new Date(2026, 7, 22, 2, 59, 59))).toBe('2026-08-21');
+    expect(dayKeyAt(new Date(2026, 7, 22, 3, 0))).toBe('2026-08-22');
+    expect(dayKeyAt(new Date(2026, 7, 22, 23, 59))).toBe('2026-08-22');
+  });
+
+  it('turns across a month end and a year end', () => {
+    expect(dayKeyAt(new Date(2026, 8, 1, 2, 59))).toBe('2026-08-31');
+    expect(dayKeyAt(new Date(2026, 8, 1, 3, 0))).toBe('2026-09-01');
+    expect(dayKeyAt(new Date(2027, 0, 1, 2, 59))).toBe('2026-12-31');
+    expect(dayKeyAt(new Date(2027, 0, 1, 3, 0))).toBe('2027-01-01');
+  });
+
+  it('keeps the week and the year of the night before', () => {
+    const lateOnNewYearsNight = dayKeyAt(new Date(2029, 0, 1, 1, 0));
+    expect(weekKeyOf(lateOnNewYearsNight)).toBe('2028-W52');
+    expect(yearKeyOf(lateOnNewYearsNight)).toBe('2028');
+    expect(weekKeyOf(dayKeyAt(new Date(2029, 0, 1, 3, 0)))).toBe('2029-W01');
+  });
+
+  it('begins at 3 a.m. of its own date', () => {
+    expect(dayStartOf('2026-08-22')).toEqual(new Date(2026, 7, 22, 3));
+    expect(dayKeyAt(dayStartOf('2026-12-31'))).toBe('2026-12-31');
   });
 });
 

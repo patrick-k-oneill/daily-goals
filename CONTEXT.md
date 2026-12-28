@@ -7,7 +7,7 @@ A digital legal pad: each morning's page of goals and the gratitude entry writte
 ### The page
 
 **Page**:
-Everything written for one day — its three goal sections and the gratitude entry. Today's page is the one being written; a past page reads exactly as it was left.
+Everything written for one day — its three goal sections and the gratitude entry. Today's page is the one being written; it turns at 3 a.m., not at midnight, so a goal ticked late at night lands on the day still being lived. A past page reads exactly as it was left.
 _Avoid_: screen, view
 
 **Spread**:
@@ -19,7 +19,7 @@ One cadence's block of goal lines on a page: Daily Goals, Weekly Goals, or Annua
 _Avoid_: list, category, block
 
 **Period**:
-The span a section covers — a day, an ISO week (Monday–Sunday), or a calendar year — identified by a period key (`2026-08-21`, `2026-W34`, `2026`).
+The span a section covers — a day, an ISO week (Monday–Sunday), or a calendar year — identified by a period key (`2026-08-21`, `2026-W34`, `2026`). A day runs from 3 a.m. to 3 a.m. the next morning, and the week and year a day falls in follow it: at 1 a.m. on a Monday the pad is still in the week before.
 _Avoid_: date range, bucket
 
 **Cadence**:
@@ -65,7 +65,7 @@ Taking a one-off entry off the current period's page with Save For Later in its 
 _Avoid_: archive, backlog, defer
 
 **Due reminders**:
-The unfinished reminders in the device's Reminders app that are due today or were due earlier, in any list: what Reminders shows under Today. While the "Suggest iOS Reminders due Today" switch in Settings is on, they are the second kind of suggestion: offered on today's Daily section, the longest due first, marked "from Reminders". A reminder with no due date, or one due later, is not offered. A goal both sources hold under one title is offered once, as the carryover, and accepting or declining it answers the reminder too. They are read at launch, on each return to the foreground and every minute in front, and are never saved; only iOS has them.
+The unfinished reminders in the device's Reminders app that are due today or were due earlier, in any list: what Reminders shows under Today. While the "Suggest iOS Reminders due Today" switch in Settings is on, they are the second kind of suggestion: offered on today's Daily section, the longest due first, marked "from Reminders". A reminder due at a time before 3 a.m. belongs to the page still being written the night before; one due on a date with no time belongs to that date. A reminder with no due date, or one due later, is not offered. A goal both sources hold under one title is offered once, as the carryover, and accepting or declining it answers the reminder too. They are read at launch, on each return to the foreground and every minute in front, and are never saved; only iOS has them.
 _Avoid_: Today list, Reminders sync, inbox, import
 
 **Linked reminder**:
@@ -108,7 +108,7 @@ The reinforcement played when a check tap achieves a section: the header's red-p
 _Avoid_: celebration, confetti
 
 **Yesterday line**:
-The quiet line on today's page between the page header and the Daily section that says how many checks are still empty yesterday ("‹ 2 checks still empty yesterday") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only before noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad.
+The quiet line on today's page between the page header and the Daily section that says how many checks are still empty yesterday ("‹ 2 checks still empty yesterday") and turns to yesterday's page when tapped. It counts the empty checks of each section that keeps a streak and whose period is over: Daily every morning, and Weekly on the first day of a new week; a missed mark is an answer, and a line saved for later is on no page. It shows only in the morning, from the page's turn at 3 a.m. until noon, and only until yesterday's page has been opened that day, by the line or any other way; the day it was answered is remembered on this device, never in the pad.
 _Avoid_: nudge, banner, reminder, notification
 
 **Week at a glance**:

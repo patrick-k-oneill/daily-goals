@@ -134,7 +134,7 @@ describe('isWidgetLink', () => {
 });
 
 describe('snapshotTimeline', () => {
-  it('turns the page at each midnight for a week, then asks for the app', () => {
+  it('turns the page at 3 a.m. each day for a week, then asks for the app', () => {
     const pad = goals({ templates: [template()], entries: [line()] });
     const timeline = snapshotTimeline(pad, TODAY, NOW);
 
@@ -142,7 +142,7 @@ describe('snapshotTimeline', () => {
     expect(timeline[0].date).toBe(NOW);
     expect(timeline[0].props.lines.map((l) => l.title)).toEqual(['Deep Work', 'Call the bank']);
 
-    expect(timeline[1].date).toEqual(new Date(2026, 7, 22));
+    expect(timeline[1].date).toEqual(new Date(2026, 7, 22, 3));
     expect(timeline[1].props).toMatchObject({
       dateLabel: 'Sat, Aug 22',
       lines: [{ id: 't1:2026-08-22', title: 'Deep Work', done: 0, total: 3 }],
@@ -150,7 +150,7 @@ describe('snapshotTimeline', () => {
     expect(timeline[WIDGET_DAYS_AHEAD].props.dateLabel).toBe('Fri, Aug 28');
 
     const last = timeline[WIDGET_DAYS_AHEAD + 1];
-    expect(last.date).toEqual(new Date(2026, 7, 29));
+    expect(last.date).toEqual(new Date(2026, 7, 29, 3));
     expect(last.props.dateLabel).toBeUndefined();
     expect(last.props.lines).toEqual([]);
   });

@@ -1,7 +1,7 @@
 import { Colors } from '@/constants/theme';
 import { ensurePeriod, entriesForPeriod } from '@/features/goals/logic';
 import type { Goals } from '@/features/goals/types';
-import { addDays, formatDayLong, parseDayKey, type DayKey } from '@/lib/dates';
+import { addDays, dayStartOf, formatDayLong, type DayKey } from '@/lib/dates';
 
 import type { SnapshotEntry, TodaySnapshot, WidgetColors } from './types';
 
@@ -45,7 +45,7 @@ export function daySnapshot(goals: Goals, day: DayKey): TodaySnapshot {
 
 /**
  * What the widget shows from `now` on, with nobody opening the app: today,
- * then each coming day from its midnight, then, past the last day it can
+ * then each coming day from the moment it begins, then, past the last day it can
  * vouch for, a snapshot with no date that asks for the app to be opened.
  * iOS turns the page on the widget by this timeline alone.
  */
@@ -53,9 +53,9 @@ export function snapshotTimeline(goals: Goals, today: DayKey, now: Date): Snapsh
   const days = Array.from({ length: WIDGET_DAYS_AHEAD }, (_, i) => addDays(today, i + 1));
   return [
     { date: now, props: daySnapshot(goals, today) },
-    ...days.map((day) => ({ date: parseDayKey(day), props: daySnapshot(goals, day) })),
+    ...days.map((day) => ({ date: dayStartOf(day), props: daySnapshot(goals, day) })),
     {
-      date: parseDayKey(addDays(today, WIDGET_DAYS_AHEAD + 1)),
+      date: dayStartOf(addDays(today, WIDGET_DAYS_AHEAD + 1)),
       props: { lines: [], more: 0, colors, url: WIDGET_URL },
     },
   ];

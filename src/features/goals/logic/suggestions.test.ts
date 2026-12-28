@@ -14,6 +14,7 @@ import {
   materializeToday,
   msUntilNextDecline,
   putOffSuggestion,
+  reminderDueDay,
   removeGoal,
   saveForLater,
   suggestionNote,
@@ -768,5 +769,18 @@ describe('suggestions', () => {
       expect(acceptSuggestion(crossedOff, suggestion, TODAY, LATER)).toBe(crossedOff);
       expect(offered(crossedOff, [reminder()], '2026-08-22')).toEqual([fromReminders()]);
     });
+  });
+});
+
+describe('reminderDueDay', () => {
+  it('puts a reminder due before 3 a.m. on the pad day still being lived', () => {
+    expect(reminderDueDay(new Date(2026, 7, 23, 1, 0))).toBe('2026-08-22');
+    expect(reminderDueDay(new Date(2026, 8, 1, 2, 59))).toBe('2026-08-31');
+    expect(reminderDueDay(new Date(2026, 7, 23, 3, 0))).toBe('2026-08-23');
+  });
+
+  it('keeps a reminder due on a date with no time on that date', () => {
+    expect(reminderDueDay(new Date(2026, 7, 23))).toBe('2026-08-23');
+    expect(reminderDueDay(new Date(2027, 0, 1))).toBe('2027-01-01');
   });
 });

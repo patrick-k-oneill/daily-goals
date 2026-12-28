@@ -1,4 +1,12 @@
-import { addDays, formatDayWithWeekday, weekKeyOf, yearKeyOf, type DayKey } from '@/lib/dates';
+import {
+  addDays,
+  dayKeyAt,
+  dayKeyOf,
+  formatDayWithWeekday,
+  weekKeyOf,
+  yearKeyOf,
+  type DayKey,
+} from '@/lib/dates';
 import type { Stamp } from '@/lib/merge';
 
 import type {
@@ -139,6 +147,11 @@ function pausedSuggestions(
 }
 
 type DueReminder = Reminder & { dueDay: DayKey };
+
+export function reminderDueDay(due: Date): DayKey {
+  const hasTime = due.getHours() !== 0 || due.getMinutes() !== 0 || due.getSeconds() !== 0;
+  return hasTime ? dayKeyAt(due) : dayKeyOf(due);
+}
 
 /**
  * Reminders: unfinished, titled, due by this day, the longest due first. A

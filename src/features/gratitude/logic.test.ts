@@ -1,4 +1,5 @@
 import { MARKERS } from '@/components/ui/list-text';
+import { dayKeyAt } from '@/lib/dates';
 
 import {
   currentStreak,
@@ -29,6 +30,11 @@ describe('reflectionDateFor', () => {
   it('is the day before, across month boundaries', () => {
     expect(reflectionDateFor('2026-08-22')).toBe('2026-08-21');
     expect(reflectionDateFor('2026-09-01')).toBe('2026-08-31');
+  });
+
+  it('stays on the night before until the day turns at 3 a.m.', () => {
+    expect(reflectionDateFor(dayKeyAt(new Date(2026, 7, 23, 0, 30)))).toBe('2026-08-21');
+    expect(reflectionDateFor(dayKeyAt(new Date(2026, 7, 23, 3, 0)))).toBe('2026-08-22');
   });
 });
 

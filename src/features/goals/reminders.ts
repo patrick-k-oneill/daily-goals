@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
 
-import { addDays, dayKeyOf, parseDayKey, todayKey } from '@/lib/dates';
+import { addDays, dayStartOf, todayKey } from '@/lib/dates';
 
+import { reminderDueDay } from './logic';
 import type { Reminder } from './types';
 
 export type RemindersAccess = 'granted' | 'denied' | 'unavailable';
@@ -35,7 +36,7 @@ export async function readDueReminders(): Promise<Reminder[] | null> {
     const { granted } = await Calendar.getRemindersPermissions();
     if (!granted) return null;
 
-    const endOfToday = new Date(parseDayKey(addDays(todayKey(), 1)).getTime() - 1);
+    const endOfToday = new Date(dayStartOf(addDays(todayKey(), 1)).getTime() - 1);
     const lists = await Calendar.getCalendars(Calendar.EntityTypes.REMINDER);
     const unfinished = await Promise.all(
       lists.map((list) => list.listReminders(null, endOfToday, Calendar.ReminderStatus.INCOMPLETE)),
@@ -47,7 +48,7 @@ export async function readDueReminders(): Promise<Reminder[] | null> {
               id,
               title: title ?? '',
               completed: Boolean(completed),
-              ...(dueDate ? { dueDay: dayKeyOf(new Date(dueDate)) } : {}),
+              ...(dueDate ? { dueDay: reminderDueDay(new Date(dueDate)) } : {}),
             },
           ]
         : [],
