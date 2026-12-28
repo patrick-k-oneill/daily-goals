@@ -11,13 +11,13 @@ import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import { LineButton } from '@/components/ui/line-button';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing, type ThemeColor } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { focusForAccessibility } from '@/lib/accessibility-focus';
 import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 import { confirmAction } from '@/lib/confirm';
 import { selectionTap } from '@/lib/haptics';
+import { useTextScale } from '@/lib/text-size-store';
 
 import { useDeclinesStore } from '../declines-store';
 import { suggestionNote, suggestionSourceId, suggestionsFor } from '../logic';

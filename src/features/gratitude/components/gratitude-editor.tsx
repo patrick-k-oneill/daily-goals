@@ -8,13 +8,13 @@ import { MARKERS } from '@/components/ui/list-text';
 import { ListTextInput, type Focusable } from '@/components/ui/list-text-input';
 import { streakLabel } from '@/components/ui/streak';
 import { StreakHeading } from '@/components/ui/streak-heading';
+import { useKeyboardReveal } from '@/components/ui/use-keyboard-reveal';
 import { Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
-import { useKeyboardReveal } from '@/hooks/use-keyboard-reveal';
 import { useTextType } from '@/hooks/use-text-type';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 import { formatDayLong, formatDayWithWeekday, type DayKey } from '@/lib/dates';
+import { useTextScale } from '@/lib/text-size-store';
 
 import { currentStreak, hasEntry, missedMorning, reflectionDateFor } from '../logic';
 import { useGratitudeStore } from '../store';

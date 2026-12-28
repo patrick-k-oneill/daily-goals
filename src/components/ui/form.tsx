@@ -13,13 +13,13 @@ import {
 import { ThemedText } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
 import { TextButton } from '@/components/ui/text-button';
+import { useKeyboardReveal } from '@/components/ui/use-keyboard-reveal';
 import { Layout, Spacing, type TextType } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
-import { useKeyboardReveal } from '@/hooks/use-keyboard-reveal';
 import { useNativeText } from '@/hooks/use-native-text';
-import { useTapTarget } from '@/hooks/use-tap-target';
+import { useTapTarget } from '@/components/ui/use-tap-target';
 import { useTextType } from '@/hooks/use-text-type';
 import { useTheme } from '@/hooks/use-theme';
+import { useTextScale } from '@/lib/text-size-store';
 
 /** The bordered card a pad line turns into while it's being written or edited. */
 export function InlineForm({

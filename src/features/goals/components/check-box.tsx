@@ -4,9 +4,9 @@ import { Easing, useReducedMotion, useSharedValue, withTiming } from 'react-nati
 import { ThemedText } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing, TextTypes } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
 import { followPen } from '@/lib/haptics';
+import { useTextScale } from '@/lib/text-size-store';
 
 import { cycleState } from '../logic';
 

@@ -18,7 +18,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ThemedView } from '@/components/themed-view';
 import { Layout, Spacing } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
+import { useTextScale } from '@/lib/text-size-store';
 import { useKeyboardDock } from '@/hooks/use-keyboard-dock';
 import { useTheme } from '@/hooks/use-theme';
 import { isTextInputFocused } from '@/lib/focused-input';

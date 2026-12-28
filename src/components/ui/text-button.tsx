@@ -4,8 +4,8 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import type { TapTargetGrowth } from '@/components/ui/tap-target';
 import { Tappable } from '@/components/ui/tappable';
+import { useTapTarget } from '@/components/ui/use-tap-target';
 import type { ThemeColor } from '@/constants/theme';
-import { useTapTarget } from '@/hooks/use-tap-target';
 
 interface TextButtonProps {
   label: string;

@@ -2,8 +2,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { SwitchPress } from '@/components/ui/toggle-switch';
+import { useTapTarget } from '@/components/ui/use-tap-target';
 import { Spacing } from '@/constants/theme';
-import { useTapTarget } from '@/hooks/use-tap-target';
 
 interface LabeledSwitchProps {
   label: string;

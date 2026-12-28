@@ -4,8 +4,7 @@ import { Keyboard, Platform, type KeyboardMetrics, type View } from 'react-nativ
 import { revealOffset } from '@/components/ui/keyboard-reveal';
 import { usePageContent, usePageScroll, type PageScroll } from '@/components/ui/page-scroll';
 import { Spacing } from '@/constants/theme';
-
-import { isKeyboardDocked } from './use-keyboard-dock';
+import { isKeyboardDocked } from '@/hooks/use-keyboard-dock';
 
 const SHOWN = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
 
