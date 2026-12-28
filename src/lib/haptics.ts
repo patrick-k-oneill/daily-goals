@@ -20,6 +20,31 @@ export function liftTap() {
   }
 }
 
+export function penLiftTap() {
+  if (Platform.OS !== 'web') {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid).catch(() => {});
+  }
+}
+
+export type PenTick = 'land' | 'lift';
+
+export interface PenBeat {
+  atMs: number;
+  tick: PenTick;
+}
+
+const PEN_TICKS: Record<PenTick, () => void> = { land: selectionTap, lift: penLiftTap };
+let beatsToCome: ReturnType<typeof setTimeout>[] = [];
+
+export function followPen(beats: readonly PenBeat[]) {
+  beatsToCome.forEach(clearTimeout);
+  beatsToCome = [];
+  for (const { atMs, tick } of beats) {
+    if (atMs <= 0) PEN_TICKS[tick]();
+    else beatsToCome.push(setTimeout(PEN_TICKS[tick], atMs));
+  }
+}
+
 /** A lifted row settling back onto the page. */
 export function dropTap() {
   if (Platform.OS !== 'web') {

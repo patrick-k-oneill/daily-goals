@@ -1,15 +1,20 @@
 import { Platform, StyleSheet, View } from 'react-native';
+import { Easing, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
 import { Tappable } from '@/components/ui/tappable';
 import { Spacing, TextTypes } from '@/constants/theme';
 import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
-import { selectionTap } from '@/lib/haptics';
+import { followPen } from '@/lib/haptics';
+
+import { cycleState } from '../logic';
 
 import type { CheckState } from '../types';
 
 import { CHECK_BOX_GAP, CHECK_BOX_SIZE, type CheckTapReach } from './goal-row-layout';
+import { PenMark } from './pen-mark';
+import { PEN_MARK_MS, penBeats } from './pen-stroke';
 
 interface CheckBoxProps {
   state: CheckState;
@@ -33,6 +38,8 @@ export function CheckBox({
 }: CheckBoxProps) {
   const theme = useTheme();
   const scale = useTextScale();
+  const isMotionReduced = useReducedMotion();
+  const pen = useSharedValue(PEN_MARK_MS);
   // The box grows with its mark so the glyph never spills past the border.
   const boxSide = CHECK_BOX_SIZE * scale;
   const boxSize = { width: boxSide, height: boxSide };
@@ -63,7 +70,14 @@ export function CheckBox({
         }
         aria-valuetext={!isWeb && state === 'missed' ? 'missed' : undefined}
         onPress={() => {
-          selectionTap();
+          const next = cycleState(state);
+          followPen(penBeats(next, isMotionReduced));
+          if (isMotionReduced || next === 'empty') {
+            pen.set(PEN_MARK_MS);
+          } else {
+            pen.set(0);
+            pen.set(withTiming(PEN_MARK_MS, { duration: PEN_MARK_MS, easing: Easing.linear }));
+          }
           onCycle();
         }}
         style={tapArea}>
@@ -75,12 +89,7 @@ export function CheckBox({
               { borderColor: hovered ? theme.text : theme.textSecondary },
               hovered && { backgroundColor: theme.backgroundElement },
             ]}>
-            {state === 'done' && <ThemedText type="checkMark">✓</ThemedText>}
-            {state === 'missed' && (
-              <ThemedText type="checkMark" themeColor="missed">
-                ✕
-              </ThemedText>
-            )}
+            {state !== 'empty' && <PenMark mark={state} pen={pen} />}
           </View>
         )}
       </Tappable>
