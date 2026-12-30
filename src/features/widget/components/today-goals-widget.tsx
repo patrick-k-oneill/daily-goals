@@ -30,7 +30,7 @@ const TodayGoals = (props: Partial<TodaySnapshot>, environment: WidgetEnvironmen
   const more = props.more ?? 0;
   const symbolOf = (line: WidgetLine) => {
     if (line.done >= line.total) return 'checkmark.circle.fill';
-    if (line.missed >= line.total) return 'xmark.circle';
+    if (line.total === 1 && line.missed === 1) return 'xmark.circle';
     return line.done > 0 ? 'circle.lefthalf.filled' : 'circle';
   };
   const tapped = (line: WidgetLine) => {
