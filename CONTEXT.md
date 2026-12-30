@@ -53,7 +53,7 @@ A goal the pad offers to write on the current period's section: a faded row at t
 _Avoid_: recommendation, prompt, reminder
 
 **Carry over**:
-The first kind of suggestion: an unfinished one-off entry (some check not done) from the most recent earlier period with any entries, or one put off or saved for later on any earlier period. Accepting it writes a fresh one-off entry with empty checks that records the entry it was carried from; declining it records the entry so it is never offered again. Either way the earlier entry stays as written. Every device gives the carried entry the same id (the first entry of its chain and the period), so accepting on two devices writes one line, and once a carried entry is crossed off its source is not offered again. Nothing carries over by itself, and a recurring entry is never offered. A carried entry keeps its source's linked reminder.
+The first kind of suggestion: an unfinished one-off entry (some check not done) from the most recent earlier period with any entries written in the app, or one put off or saved for later on any earlier period. Accepting it writes a fresh one-off entry with empty checks that records the entry it was carried from; declining it records the entry so it is never offered again. Either way the earlier entry stays as written. Every device gives the carried entry the same id (the first entry of its chain and the period), so accepting on two devices writes one line, and once a carried entry is crossed off its source is not offered again. Nothing carries over by itself, and a recurring entry is never offered. A carried entry keeps its source's linked reminder.
 _Avoid_: roll over, auto-carry, migrate
 
 **Put off**:
@@ -85,7 +85,7 @@ What a move on the current period does beyond its own page: the moved entry's te
 _Avoid_: propagate, sync (for this)
 
 **Materialize**:
-Writing a template's entry onto the current period's section. Only the current period is ever materialized into; past pages are never backfilled. Today's page is always written: the goals core materializes it when the pad rehydrates, when the day turns, when a pad is imported and after a merge. Every device writes the same line: a materialized entry's id is its template and period.
+Writing a template's entry onto the current period's section. Only the current period is ever materialized into; past pages are never backfilled, save one written by a widget tap (see Widget). Today's page is always written: the goals core materializes it when the pad rehydrates, when the day turns, when a pad is imported and after a merge. Every device writes the same line: a materialized entry's id is its template and period.
 _Avoid_: instantiate, generate
 
 **Seed**:
@@ -166,6 +166,10 @@ _Avoid_: font scale, accessibility size
 **Zoom**:
 The Mac's part of the text size: a step from 100% to 200%, moved by Zoom In (⌘+) and Zoom Out (⌘−) in the View menu. It is kept on the Mac across launches, never written to the pad file or synced, and no other device has one.
 _Avoid_: text size (for the Mac's step alone), magnification
+
+**Widget**:
+The iPhone's small Home Screen widget: the shown day's date and its Daily section, up to four lines. A tap on a one-check line cycles its check there and then; the widget keeps the tap until the app next opens or returns to the foreground, which writes it onto that day's page, unless the line was written to since. A tap on a day whose page the app never wrote writes that page whole, as the pad would have that morning (ADR 0001), and its lines are not a carryover's source. Any other tap opens the app on today's page.
+_Avoid_: complication, extension
 
 ### Sync
 

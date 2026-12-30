@@ -1,3 +1,5 @@
 # Templates materialize only into the current period
 
 Flipping back to an earlier page shows exactly what was written on it, like paper: recurring goals are never backfilled onto past periods, and a template added today first appears on today's section. The alternative — deriving every period's lines from whichever templates were active at the time — would need template history and would make past pages change when templates change. `ensurePeriod` enforces this by returning its input unchanged for any period other than the one containing `today`.
+
+One exception: a check tapped on the Home Screen widget on a day whose page was never written, because the app was not opened before the day ended. That day was the current period when the tap was made, so its page is written as the pad would have written it that morning, from the templates as they stand, with the tapped check on it; its untapped lines read empty, as on any opened day. Its lines are marked as written by the widget so the page is no carryover's source: the last page written in the app keeps offering its unfinished one-off lines.

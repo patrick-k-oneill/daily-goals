@@ -78,6 +78,7 @@ export interface GoalEntry {
   reminderId?: string;
   isSavedForLater?: boolean;
   isPaused?: boolean;
+  writtenByWidget?: boolean;
   /** The epoch until someone writes on the line. */
   updatedAt: Stamp;
 }
@@ -91,6 +92,13 @@ export interface Goals {
   /** The entries and reminders whose suggestion was declined, by id, sorted; absent when none was. */
   declinedSuggestions?: string[];
   putOffSuggestions?: Record<string, string>;
+}
+
+export interface WidgetTap {
+  entryId: string;
+  day: DayKey;
+  check: CheckState;
+  atMs: number;
 }
 
 /** A reminder in the device's Reminders app, as the goals core reads it. */

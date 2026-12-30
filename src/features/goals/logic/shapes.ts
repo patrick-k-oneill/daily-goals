@@ -80,6 +80,7 @@ export function isGoalEntry(value: unknown): value is GoalEntry {
     isOptionalString(value.reminderId) &&
     isOptionalBoolean(value.isSavedForLater) &&
     isOptionalBoolean(value.isPaused) &&
+    isOptionalBoolean(value.writtenByWidget) &&
     isTimestamp(value.updatedAt)
   );
 }

@@ -90,3 +90,4 @@ export {
   type GlanceDay,
 } from './week-glance';
 export { retireStars, stampCounts, upgradeLegacyGoals } from './upgrade';
+export { writeWidgetTaps } from './widget-taps';

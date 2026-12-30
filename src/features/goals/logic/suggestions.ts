@@ -410,7 +410,7 @@ function isLinked(
   );
 }
 
-/** The latest period of a cadence before `periodKey` that has any line written on it. */
+/** The latest period of a cadence before `periodKey` that has a line written on it in the app. */
 function latestPeriodBefore(
   entries: GoalEntry[],
   cadence: Cadence,
@@ -419,6 +419,7 @@ function latestPeriodBefore(
   let latest: string | undefined;
   for (const e of entries) {
     if (e.cadence !== cadence || e.periodKey >= periodKey || !isOnPage(e)) continue;
+    if (e.writtenByWidget) continue;
     if (latest === undefined || e.periodKey > latest) latest = e.periodKey;
   }
   return latest;

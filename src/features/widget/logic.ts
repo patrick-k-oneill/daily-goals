@@ -31,10 +31,12 @@ export function daySnapshot(goals: Goals, day: DayKey): TodaySnapshot {
   );
   return {
     dateLabel: formatDayLong(day),
+    day,
     lines: lines.slice(0, WIDGET_LINES).map((e) => ({
       id: e.id,
       title: e.title,
       done: e.checks.filter((check) => check === 'done').length,
+      missed: e.checks.filter((check) => check === 'missed').length,
       total: e.checks.length,
     })),
     more: Math.max(0, lines.length - WIDGET_LINES),

@@ -9,13 +9,14 @@ import { persistOptions } from '@/lib/persisted-store';
 
 import { useRewardsStore } from './rewards-store';
 import * as logic from './logic';
-import type { Goals, LegacyGoals, StarredGoals, Suggestion } from './types';
+import type { Goals, LegacyGoals, StarredGoals, Suggestion, WidgetTap } from './types';
 
 interface GoalsState extends Goals {
   /** Write today's page: every active template's line on its current period. */
   materializeToday: (today: DayKey) => void;
   addGoal: (input: logic.AddGoalInput) => void;
   cycleCheck: (entryId: string, checkIndex: number) => void;
+  writeWidgetTaps: (taps: WidgetTap[]) => void;
   /** Save a line's edit; a goal it starts repeating lands with today written. */
   updateGoal: (entryId: string, patch: logic.GoalEditPatch) => void;
   removeGoal: (entryId: string) => void;
@@ -61,6 +62,7 @@ export const useGoalsStore = create<GoalsState>()(
         set((goals) => logic.cycleCheck(goals, entryId, checkIndex, nowStamp()));
         useRewardsStore.getState().settleAfterTap(get().entries, entryId);
       },
+      writeWidgetTaps: (taps) => set((goals) => logic.writeWidgetTaps(goals, taps, todayKey())),
       updateGoal: (entryId, patch) =>
         set(
           thenWriteToday((goals, today, now) =>
@@ -106,7 +108,7 @@ export const useGoalsStore = create<GoalsState>()(
       mergeGoals: (remote) => set(thenWriteToday((goals) => logic.mergeGoals(goals, remote))),
     }),
     persistOptions<GoalsState>('goals', {
-      version: 6,
+      version: 7,
       isSaved: logic.isGoals,
       migrate: (persisted, version) => {
         if (version >= 5) return persisted as GoalsState;

@@ -50,7 +50,7 @@ function goals(overrides: Partial<Goals> = {}): Goals {
 }
 
 describe('daySnapshot', () => {
-  it("shows the day's daily lines in their order, each with its checks done and in all", () => {
+  it("shows the day's daily lines in their order, each with its checks done, missed and in all", () => {
     const pad = goals({
       entries: [
         line(),
@@ -68,9 +68,10 @@ describe('daySnapshot', () => {
 
     expect(daySnapshot(pad, TODAY)).toMatchObject({
       dateLabel: 'Fri, Aug 21',
+      day: TODAY,
       lines: [
-        { id: 't1:2026-08-21', title: 'Deep Work', done: 2, total: 3 },
-        { id: 'e1', title: 'Call the bank', done: 0, total: 1 },
+        { id: 't1:2026-08-21', title: 'Deep Work', done: 2, missed: 1, total: 3 },
+        { id: 'e1', title: 'Call the bank', done: 0, missed: 0, total: 1 },
       ],
       more: 0,
     });
@@ -103,7 +104,7 @@ describe('daySnapshot', () => {
     });
 
     expect(daySnapshot(pad, '2026-08-22').lines).toEqual([
-      { id: 't1:2026-08-22', title: 'Deep Work', done: 0, total: 3 },
+      { id: 't1:2026-08-22', title: 'Deep Work', done: 0, missed: 0, total: 3 },
     ]);
     expect(daySnapshot(pad, '2026-08-24').lines.map((l) => l.title)).toEqual([
       'Deep Work',
@@ -167,7 +168,7 @@ describe('snapshotTimeline', () => {
     expect(timeline[1].date).toEqual(new Date(2026, 7, 22, 3));
     expect(timeline[1].props).toMatchObject({
       dateLabel: 'Sat, Aug 22',
-      lines: [{ id: 't1:2026-08-22', title: 'Deep Work', done: 0, total: 3 }],
+      lines: [{ id: 't1:2026-08-22', title: 'Deep Work', done: 0, missed: 0, total: 3 }],
     });
     expect(timeline[WIDGET_DAYS_AHEAD].props.dateLabel).toBe('Fri, Aug 28');
 
