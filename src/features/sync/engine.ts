@@ -5,9 +5,10 @@ import type { PadData } from '@/features/backup/types';
 import { useGoalsStore } from '@/features/goals/store';
 import { useGratitudeStore } from '@/features/gratitude/store';
 import { nowStamp } from '@/lib/clock';
+import { todayKey } from '@/lib/dates';
 import type { Stamp } from '@/lib/merge';
 
-import { changedPaths, joinPad, separateCopies, splitPad } from './logic';
+import { changedPaths, joinPad, padSplitter, separateCopies } from './logic';
 import type { CloudBinding, CloudFiles } from './types';
 
 /** Where the engine tells the pad how sync stands. */
@@ -53,6 +54,7 @@ export function startSync(
   let lastCloud: CloudFiles = {};
   let unreadable: string[] = [];
   let cloudUnreadable: string[] = [];
+  const splitter = padSplitter();
   let lastSplit: { parts: unknown[]; files: CloudFiles } | null = null;
   let seenCloud = false;
   let applying = false;
@@ -95,7 +97,7 @@ export function startSync(
   function split(pad: PadData): CloudFiles {
     const parts = padParts(pad);
     if (lastSplit && parts.every((part, i) => part === lastSplit?.parts[i])) return lastSplit.files;
-    lastSplit = { parts, files: splitPad(pad) };
+    lastSplit = { parts, files: splitter(pad, todayKey()) };
     return lastSplit.files;
   }
 
