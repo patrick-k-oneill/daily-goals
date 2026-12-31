@@ -30,6 +30,7 @@ export const useGratitudeStore = create<GratitudeState>()(
     }),
     persistOptions<GratitudeState>('gratitude', {
       version: 2,
+      isSaved: logic.isGratitude,
       // v1 had no tombstones (ADR 0005).
       migrate: (persisted, version) => {
         const { entries } = persisted as { entries: GratitudeEntries };

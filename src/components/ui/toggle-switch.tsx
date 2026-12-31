@@ -1,27 +1,25 @@
-import { useEffect } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { Tappable } from '@/components/ui/tappable';
 import { Layout } from '@/constants/theme';
-import { scaleLengths } from '@/features/text-size/logic';
-import { useTextScale } from '@/features/text-size/store';
-import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
 import { selectionTap } from '@/lib/haptics';
+import { scaleLengths } from '@/lib/text-size';
+import { useTextScale } from '@/lib/text-size-store';
 
 const TRACK = { width: 50, height: 30 };
 const KNOB_INSET = 3;
 const SLIDE_MS = 140;
 
-interface ToggleSwitchProps {
+interface SwitchTrackProps {
   value: boolean;
-  onValueChange: (value: boolean) => void;
-  accessibilityLabel: string;
+  hovered: boolean;
 }
 
-export function ToggleSwitch({ value, onValueChange, accessibilityLabel }: ToggleSwitchProps) {
+function SwitchTrack({ value, hovered }: SwitchTrackProps) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   const scale = useTextScale();
   const track = scaleLengths(TRACK, scale);
   const knobInset = KNOB_INSET * scale;
@@ -48,22 +46,12 @@ export function ToggleSwitch({ value, onValueChange, accessibilityLabel }: Toggl
       };
 
   return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="switch"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ checked: value }}
-      hitSlop={8}
-      onPress={() => {
-        selectionTap();
-        onValueChange(!value);
-      }}
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.track,
         track,
         { borderRadius: track.height / 2, padding: knobInset },
         trackColors,
-        pressed && styles.pressed,
       ]}>
       <Animated.View
         style={[
@@ -76,7 +64,40 @@ export function ToggleSwitch({ value, onValueChange, accessibilityLabel }: Toggl
           knobPosition,
         ]}
       />
-    </Pressable>
+    </View>
+  );
+}
+
+interface SwitchPressProps {
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+  accessibilityLabel: string;
+  accessibilityHint?: string;
+  style?: StyleProp<ViewStyle>;
+  children: (track: ReactNode) => ReactNode;
+}
+
+export function SwitchPress({
+  value,
+  onValueChange,
+  accessibilityLabel,
+  accessibilityHint,
+  style,
+  children,
+}: SwitchPressProps) {
+  return (
+    <Tappable
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      aria-checked={value}
+      onPress={() => {
+        selectionTap();
+        onValueChange(!value);
+      }}
+      style={style}>
+      {({ hovered }) => children(<SwitchTrack value={value} hovered={hovered} />)}
+    </Tappable>
   );
 }
 
@@ -84,8 +105,5 @@ const styles = StyleSheet.create({
   track: {
     borderWidth: Layout.primaryEdgeWidth,
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

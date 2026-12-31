@@ -1,5 +1,5 @@
 import { stripBullets } from '@/components/ui/list-text';
-import { addDays, type DayKey } from '@/lib/dates';
+import { addDays, isTodaysMorning, type DayKey, type PageMoment } from '@/lib/dates';
 import { isRecord, isString, isTimestamp } from '@/lib/guards';
 import {
   isTombstones,
@@ -66,6 +66,10 @@ export function hasEntry(entries: GratitudeEntries, day: DayKey): boolean {
   return isWritten(entries[day]);
 }
 
+export function isGratitudeLineDue(entries: GratitudeEntries, moment: PageMoment): boolean {
+  return isTodaysMorning(moment) && !hasEntry(entries, reflectionDateFor(moment.today));
+}
+
 /**
  * Consecutive days journaled, counting backward from the current reflection
  * date. The current morning not being written yet doesn't break the streak —
@@ -81,6 +85,12 @@ export function currentStreak(entries: GratitudeEntries, reflectionDate: DayKey)
     cursor = addDays(cursor, -1);
   }
   return streak;
+}
+
+export function missedMorning(entries: GratitudeEntries, today: DayKey): DayKey | undefined {
+  const missed = addDays(reflectionDateFor(today), -1);
+  if (hasEntry(entries, missed) || !hasEntry(entries, addDays(missed, -1))) return undefined;
+  return missed;
 }
 
 function isWritten(entry: GratitudeEntry | undefined): entry is GratitudeEntry {

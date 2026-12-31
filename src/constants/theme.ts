@@ -4,17 +4,19 @@
  * under the same key.
  */
 
+import type { TextStyle } from 'react-native';
+
 export const Colors = {
   light: {
     text: '#26221B',
-    textSecondary: '#7A7260',
+    textSecondary: '#716A59',
     background: '#FAF5E4',
     backgroundElement: '#F3ECD3',
     backgroundSelected: '#EAE1C0',
     rule: '#B9D8E2',
     margin: '#D95D53',
     // Marginalia (stars, asides, the not-today date); never a control.
-    accent: '#D95D53',
+    accent: '#C3362B',
     // Controls. The yellow fill carries ink at 4.5:1; primaryEdge, not the fill,
     // holds 3:1 against the page as the pill and selected-chip outline (theme.test.ts).
     primary: '#FFD23F',
@@ -59,8 +61,45 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/**
+ * Caveat's script glyphs reach up to 0.21 em past their advance width on the
+ * right (the widest is a trailing "f"); the Text box is sized to advances
+ * alone, so without this trailing padding the last glyph's edge is cut off.
+ */
+const HANDWRITING_OVERHANG_EM = 0.21;
+
+function handwriting(fontSize: number, lineHeight: number) {
+  return {
+    fontFamily: HandwritingFont,
+    fontSize,
+    lineHeight,
+    paddingRight: Math.ceil(fontSize * HANDWRITING_OVERHANG_EM),
+    // Android only: the font's extra ascender/descender allowance would push
+    // the glyphs off-center within the explicit lineHeight.
+    includeFontPadding: false,
+  } as const;
+}
+
+export const TextTypes = {
+  default: { fontSize: 16, lineHeight: 24, fontWeight: 500 },
+  subtitle: { fontSize: 22, lineHeight: 30, fontWeight: 600 },
+  small: { fontSize: 14, lineHeight: 20, fontWeight: 500 },
+  smallBold: { fontSize: 14, lineHeight: 20, fontWeight: 700 },
+  checkMark: { fontSize: 15, lineHeight: 19, fontWeight: 700 },
+  weekdayLetter: { fontSize: 11, lineHeight: 20, fontWeight: 500 },
+  checkLabel: { fontSize: 10, lineHeight: 12, fontWeight: 500 },
+  hand: handwriting(34, 42),
+  handSmall: handwriting(24, 30),
+  handGlyph: handwriting(31, 32),
+  input: { fontSize: 16, lineHeight: 22, fontWeight: 400 },
+  checkLabelInput: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
+  gratitudeEntry: { fontSize: 17, lineHeight: 26, fontWeight: 400 },
+} as const satisfies Record<string, TextStyle & { fontSize: number; lineHeight: number }>;
+
+export type TextType = keyof typeof TextTypes;
+
 export const Layout = {
-  /** A legal pad is 8.5" wide: the page column never grows past this, whatever the window. */
+  /** A legal pad is 8.5" wide: no side of the page grows past this, whatever the window. */
   padWidth: 640,
   primaryEdgeWidth: 1.5,
 } as const;

@@ -73,9 +73,10 @@ describe('mergeKeyed', () => {
     expect(merged.tombstones).toEqual({});
   });
 
-  it('keeps the later of two tombstones for the same key', () => {
-    const merged = mergeKeyed(keyed([], { a: T1 }), keyed([], { a: T3 }), by);
-    expect(merged.tombstones).toEqual({ a: T3 });
+  it('keeps the later of two tombstones for the same key, whichever side is local', () => {
+    const [earlier, later] = [keyed([], { a: T1 }), keyed([], { a: T3 })];
+    expect(mergeKeyed(earlier, later, by).tombstones).toEqual({ a: T3 });
+    expect(mergeKeyed(later, earlier, by).tombstones).toEqual({ a: T3 });
   });
 
   it('breaks a tie between equal stamps the same way on every device', () => {
@@ -85,6 +86,15 @@ describe('mergeKeyed', () => {
     const fromRemote = mergeKeyed(remote, local, by);
     expect(fromLocal).toEqual(fromRemote);
     expect(fromLocal.items[0].text).toBe('banana');
+  });
+
+  it('merges two tied copies of the same content to one item equal to both', () => {
+    const local = { id: 'a', text: 'same', updatedAt: T1, label: undefined };
+    const remote = { updatedAt: T1, text: 'same', id: 'a' };
+    const merged = mergeKeyed(keyed([local]), keyed([remote]), by);
+    expect(merged.items).toEqual([local]);
+    expect(merged.items).toEqual([remote]);
+    expect(mergeKeyed(keyed([remote]), keyed([local]), by).items).toEqual([local]);
   });
 
   it('ranks a legacy item after an untouched one and before any real write or removal', () => {

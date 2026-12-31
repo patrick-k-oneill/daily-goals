@@ -1,12 +1,21 @@
 import { Caveat_700Bold, useFonts } from '@expo-google-fonts/caveat';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { PageCrashed } from '@/features/backup/components/page-crashed';
+import { UnreadablePad } from '@/features/backup/components/unreadable-pad';
 import { useRemindersRefresh, useRemindersStore } from '@/features/goals/reminders-store';
 import { useGoalsStore, useMaterializeToday } from '@/features/goals/store';
+import { useYesterdayStore } from '@/features/goals/yesterday-store';
 import { useGratitudeStore } from '@/features/gratitude/store';
 import {
   useMorningReminderSchedule,
@@ -14,27 +23,36 @@ import {
 } from '@/features/morning-reminder/store';
 import { useBackgroundSync } from '@/features/sync/background';
 import { useSyncEngine } from '@/features/sync/store';
-import { useTextSizeStore, useZoomMenu } from '@/features/text-size/store';
 import { useTodayWidget } from '@/features/widget/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { useHydrated } from '@/lib/persisted-store';
+import { useHydration } from '@/lib/persisted-store';
+import { useTextSizeStore, useZoomMenu } from '@/lib/text-size-store';
 
 SplashScreen.preventAutoHideAsync();
 
-const persistedStores = [
-  useGoalsStore,
-  useGratitudeStore,
+const padStores = [useGoalsStore, useGratitudeStore];
+const deviceStores = [
   useRemindersStore,
   useTextSizeStore,
   useMorningReminderStore,
+  useYesterdayStore,
 ];
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <PageCrashed stores={padStores} onTryAgain={() => void retry()} />
+    </GestureHandlerRootView>
+  );
+}
 
 export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
   const palette = useTheme();
   const [fontsLoaded, fontError] = useFonts({ Caveat_700Bold });
-  const storesHydrated = useHydrated(persistedStores);
+  const hydration = useHydration(padStores, deviceStores);
+  const storesHydrated = hydration === 'hydrated';
   useMaterializeToday();
   useRemindersRefresh();
   useSyncEngine(storesHydrated);
@@ -42,7 +60,7 @@ export default function RootLayout() {
   useTodayWidget(storesHydrated);
   useMorningReminderSchedule(storesHydrated);
   useZoomMenu();
-  const ready = (fontsLoaded || Boolean(fontError)) && storesHydrated;
+  const ready = (fontsLoaded || Boolean(fontError)) && hydration !== 'hydrating';
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -69,7 +87,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={navTheme}>
-        <Stack screenOptions={{ headerShown: false }} />
+        {hydration === 'unreadable' ? (
+          <UnreadablePad stores={padStores} />
+        ) : (
+          <Stack screenOptions={{ headerShown: false }} />
+        )}
       </ThemeProvider>
     </GestureHandlerRootView>
   );

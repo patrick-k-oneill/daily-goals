@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
+import { SwitchPress } from '@/components/ui/toggle-switch';
 import { Spacing, type ThemeColor } from '@/constants/theme';
-import { useTextScale } from '@/features/text-size/store';
 import { useTheme } from '@/hooks/use-theme';
+import { announce } from '@/lib/announce';
+import { useTextScale } from '@/lib/text-size-store';
 
 const ROW_HEIGHT = 52;
 const MIN_LABEL_WIDTH = 160;
@@ -21,7 +23,12 @@ export function SettingsGroup({ title, footer, children }: SettingsGroupProps) {
   const theme = useTheme();
   return (
     <View style={styles.group}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.title}>
+      <ThemedText
+        type="smallBold"
+        themeColor="textSecondary"
+        role="heading"
+        aria-level={3}
+        style={styles.title}>
         {title}
       </ThemedText>
       <View style={[styles.rows, { backgroundColor: theme.border, borderColor: theme.border }]}>
@@ -55,8 +62,7 @@ export function SettingsRow({
         styles.row,
         { minHeight: ROW_HEIGHT * scale, backgroundColor: theme.backgroundElement },
       ]}>
-      <View style={[styles.rowText, { flexBasis: MIN_LABEL_WIDTH * scale }]}>
-        <ThemedText>{label}</ThemedText>
+      <RowText label={label}>
         {detail ? (
           <View
             accessible
@@ -80,7 +86,58 @@ export function SettingsRow({
             ) : null}
           </View>
         ) : null}
-      </View>
+      </RowText>
+      {children}
+    </View>
+  );
+}
+
+interface SettingsSwitchRowProps {
+  label: string;
+  detail?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}
+
+/** A settings row ending in a switch named by the row's label. */
+export function SettingsSwitchRow({ label, detail, value, onValueChange }: SettingsSwitchRowProps) {
+  const theme = useTheme();
+  const scale = useTextScale();
+  return (
+    <View style={{ backgroundColor: theme.backgroundElement }}>
+      <SwitchPress
+        value={value}
+        onValueChange={onValueChange}
+        accessibilityLabel={label}
+        accessibilityHint={detail}
+        style={[styles.row, { minHeight: ROW_HEIGHT * scale }]}>
+        {(track) => (
+          <>
+            <RowText label={label}>
+              {detail ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {detail}
+                </ThemedText>
+              ) : null}
+            </RowText>
+            {track}
+          </>
+        )}
+      </SwitchPress>
+    </View>
+  );
+}
+
+interface RowTextProps {
+  label: string;
+  children: ReactNode;
+}
+
+function RowText({ label, children }: RowTextProps) {
+  const scale = useTextScale();
+  return (
+    <View style={[styles.rowText, { flexBasis: MIN_LABEL_WIDTH * scale }]}>
+      <ThemedText>{label}</ThemedText>
       {children}
     </View>
   );
@@ -92,11 +149,11 @@ export interface Notice {
 }
 
 export function SettingsNotice({ tone, text }: Notice) {
+  useEffect(() => announce(text), [text]);
   return (
     <ThemedText
       type="small"
       themeColor={tone === 'error' ? 'missed' : 'textSecondary'}
-      accessibilityLiveRegion="polite"
       style={styles.notice}>
       {text}
     </ThemedText>

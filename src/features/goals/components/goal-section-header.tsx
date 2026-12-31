@@ -2,19 +2,19 @@ import { useEffect } from 'react';
 import { Easing, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { SectionHeader } from '@/components/ui/section-header';
-import { useTextScale } from '@/features/text-size/store';
 import { announce } from '@/lib/announce';
 import { nowStamp } from '@/lib/clock';
 import type { DayKey } from '@/lib/dates';
 import { successBuzz } from '@/lib/haptics';
+import { useTextScale } from '@/lib/text-size-store';
 
 import {
   goalStreak,
   msUntilSettled,
   periodKeyFor,
   sectionStatus,
+  sectionStreakLabel,
   sectionTitle,
-  streakLabel,
 } from '../logic';
 import { useRewardsStore } from '../rewards-store';
 import { useGoalsStore } from '../store';
@@ -49,7 +49,10 @@ export function GoalSectionHeader({ cadence, day }: GoalSectionHeaderProps) {
 
   const status = sectionStatus(settling, entries, periodKey);
   const settlingSince = settling[periodKey];
-  const streak = streakLabel(cadence, goalStreak(entries, cadence, day, status === 'achieved'));
+  const streak = sectionStreakLabel(
+    cadence,
+    goalStreak(entries, cadence, day, status === 'achieved'),
+  );
 
   useEffect(() => {
     if (settlingSince === undefined) return;
@@ -81,7 +84,7 @@ export function GoalSectionHeader({ cadence, day }: GoalSectionHeaderProps) {
   return (
     <SectionHeader
       title={sectionTitle(cadence, status)}
-      supertext={streak && `★ ${streak}`}
+      streak={streak}
       titleFlourish={status === 'achieved' ? <AchievedFlourish moment={moment} /> : null}
       titleInset={status === 'achieved' ? achievedFlourishInset(scale) : 0}
     />

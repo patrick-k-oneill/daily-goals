@@ -1,12 +1,13 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  TextInput,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -18,29 +19,53 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ThemedView } from '@/components/themed-view';
 import { Layout, Spacing } from '@/constants/theme';
+import { useTextScale } from '@/lib/text-size-store';
 import { useKeyboardDock } from '@/hooks/use-keyboard-dock';
 import { useTheme } from '@/hooks/use-theme';
+import { isTextInputFocused } from '@/lib/focused-input';
 
 import { PageContentContext, PageScrollContext } from './page-scroll';
+import { PageTurnSwipe } from './page-turn-swipe';
+import { isSpread } from './spread';
 
 const MARGIN_LINE_WIDTH = 2;
 const HEADER_SHADOW_FADE_DISTANCE = 12;
 
 interface ScreenProps {
   header?: ReactNode;
+  facing?: ReactNode;
+  onTurnBack?: () => void;
+  onTurnForward?: () => void;
+  turnsWithArrows?: boolean;
   children: ReactNode;
 }
 
 /**
  * A legal-pad page: paper background, red margin line down the left, the
- * page column capped at pad width and centered on wider paper. The page
- * scrolls under the bottom safe area and its last row ends clear of it.
+ * page column capped at pad width and centered on wider paper. A wide window
+ * opens it into a spread, the facing side to the right with its own margin
+ * line. The page scrolls under the bottom safe area and its last row ends
+ * clear of it.
  */
-export function Screen({ header, children }: ScreenProps) {
+export function Screen({
+  header,
+  facing,
+  onTurnBack,
+  onTurnForward,
+  turnsWithArrows,
+  children,
+}: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const windowSize = useWindowDimensions();
+  const textScale = useTextScale();
+  const spread =
+    facing !== undefined && isSpread(windowSize.width - insets.left - insets.right, textScale);
+  const column = [styles.column, spread && styles.spreadColumn];
+  const side = [styles.columnPadding, styles.side, spread && styles.spreadSide];
   const keyboardDock = useKeyboardDock();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const [scroll] = useState(() => Gesture.Native());
   const pageRef = useRef<View>(null);
   const scrollOffset = useSharedValue(0);
   const contentHeight = useSharedValue(0);
@@ -62,7 +87,7 @@ export function Screen({ header, children }: ScreenProps) {
 
   const letGoUnlessBlurred = () => {
     queueMicrotask(() => {
-      if (TextInput.State.currentlyFocusedInput()) keyboardDock.letGo();
+      if (isTextInputFocused()) keyboardDock.letGo();
     });
   };
 
@@ -72,7 +97,10 @@ export function Screen({ header, children }: ScreenProps) {
         <View style={styles.flex}>
           <View
             style={[StyleSheet.absoluteFill, styles.centered, styles.fixedGutters, styles.inert]}>
-            <View style={[styles.column, styles.marginLine, { borderLeftColor: theme.margin }]} />
+            <View style={[column, styles.margins]}>
+              <View style={[styles.marginLine, { borderLeftColor: theme.margin }]} />
+              {spread && <View style={[styles.marginLine, { borderLeftColor: theme.margin }]} />}
+            </View>
           </View>
           {header ? (
             <View style={styles.headerHost}>
@@ -85,7 +113,7 @@ export function Screen({ header, children }: ScreenProps) {
                 ]}
               />
               <View style={[styles.centered, styles.fixedGutters]}>
-                <View style={[styles.column, styles.columnPadding, styles.header]}>{header}</View>
+                <View style={[column, styles.columnPadding, styles.header]}>{header}</View>
               </View>
             </View>
           ) : null}
@@ -94,41 +122,52 @@ export function Screen({ header, children }: ScreenProps) {
             // A docked keyboard insets the ScrollView on iOS, which also brings
             // a focused input's caret above it; Android pads the page instead.
             behavior={Platform.OS === 'android' ? 'padding' : undefined}>
-            <Animated.ScrollView
-              ref={scrollRef}
-              style={[styles.flex, styles.scrollGutters]}
-              contentContainerStyle={[styles.centered, styles.scrollContent]}
-              keyboardShouldPersistTaps="handled"
-              automaticallyAdjustKeyboardInsets={keyboardDock.isDocked && !keyboardDock.isHeld}
-              contentInset={{ bottom: keyboardDock.inset }}
-              onLayout={(e) => {
-                viewportHeight.current = e.nativeEvent.layout.height;
-              }}
-              onResponderGrant={holdPageWhereItRests}
-              onResponderRelease={letGoUnlessBlurred}
-              onScrollBeginDrag={keyboardDock.letGo}
-              scrollEventThrottle={16}
-              onScroll={(e) => scrollOffset.set(e.nativeEvent.contentOffset.y)}
-              onContentSizeChange={(_width, height) => contentHeight.set(height)}>
-              <View
-                ref={pageRef}
-                style={[
-                  styles.column,
-                  styles.columnPadding,
-                  styles.page,
-                  { paddingBottom: insets.bottom + Spacing.five },
-                ]}>
-                <PageScrollContext
-                  value={{
-                    ref: scrollRef,
-                    offset: scrollOffset,
-                    contentHeight,
-                    insetBottom: insets.bottom,
-                  }}>
-                  <PageContentContext value={pageRef}>{children}</PageContentContext>
-                </PageScrollContext>
-              </View>
-            </Animated.ScrollView>
+            <GestureDetector gesture={scroll}>
+              <Animated.ScrollView
+                ref={scrollRef}
+                style={[styles.flex, styles.scrollGutters]}
+                contentContainerStyle={[styles.centered, styles.scrollContent]}
+                keyboardShouldPersistTaps="handled"
+                automaticallyAdjustKeyboardInsets={keyboardDock.isDocked && !keyboardDock.isHeld}
+                contentInset={{ bottom: keyboardDock.inset }}
+                onLayout={(e) => {
+                  viewportHeight.current = e.nativeEvent.layout.height;
+                }}
+                onResponderGrant={holdPageWhereItRests}
+                onResponderRelease={letGoUnlessBlurred}
+                onScrollBeginDrag={keyboardDock.letGo}
+                scrollEventThrottle={16}
+                onScroll={(e) => scrollOffset.set(e.nativeEvent.contentOffset.y)}
+                onContentSizeChange={(_width, height) => contentHeight.set(height)}>
+                <PageTurnSwipe
+                  scroll={scroll}
+                  onTurnBack={onTurnBack}
+                  onTurnForward={onTurnForward}
+                  turnsWithArrows={turnsWithArrows}
+                  style={[column, styles.turnable]}>
+                  <View
+                    ref={pageRef}
+                    style={[
+                      styles.page,
+                      spread && styles.spreadPage,
+                      { paddingBottom: insets.bottom + Spacing.five },
+                    ]}>
+                    <PageScrollContext
+                      value={{
+                        ref: scrollRef,
+                        offset: scrollOffset,
+                        contentHeight,
+                        insetBottom: insets.bottom,
+                      }}>
+                      <PageContentContext value={pageRef}>
+                        <View style={side}>{children}</View>
+                        {facing !== undefined && <View style={side}>{facing}</View>}
+                      </PageContentContext>
+                    </PageScrollContext>
+                  </View>
+                </PageTurnSwipe>
+              </Animated.ScrollView>
+            </GestureDetector>
           </KeyboardAvoidingView>
         </View>
       </SafeAreaView>
@@ -165,6 +204,13 @@ const styles = StyleSheet.create({
     maxWidth: Layout.padWidth,
     marginLeft: Spacing.three,
   },
+  spreadColumn: {
+    maxWidth: Layout.padWidth * 2,
+  },
+  margins: {
+    flex: 1,
+    flexDirection: 'row',
+  },
   marginLine: {
     flex: 1,
     borderLeftWidth: MARGIN_LINE_WIDTH,
@@ -176,9 +222,23 @@ const styles = StyleSheet.create({
   header: {
     paddingVertical: Spacing.one,
   },
+  turnable: {
+    flexGrow: 1,
+  },
   page: {
     flexGrow: 1,
     paddingTop: Spacing.four,
     gap: Spacing.four,
+  },
+  spreadPage: {
+    flexDirection: 'row',
+    gap: 0,
+  },
+  side: {
+    gap: Spacing.four,
+  },
+  spreadSide: {
+    width: '50%',
+    minWidth: 0,
   },
 });

@@ -1,46 +1,84 @@
-import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { useRef, type RefObject } from 'react';
+import { StyleSheet, type TextInput, type View } from 'react-native';
 
-import { AddLine } from '@/components/ui/form';
+import { LineButton } from '@/components/ui/line-button';
 import { Spacing } from '@/constants/theme';
+import { useInlineEditor } from '@/hooks/use-inline-editor';
+import { announce } from '@/lib/announce';
+import { useToday } from '@/lib/clock';
+import { usePageCommand } from '@/lib/page-commands';
 
-import { EVERY_WEEKDAY } from '../logic';
+import {
+  BLANK_GOAL_DRAFT,
+  canRepeatOn,
+  sectionTitle,
+  waitingGoalLabel,
+  waitingGoals,
+  type GoalDraft,
+} from '../logic';
 import { useGoalsStore } from '../store';
 import type { Cadence } from '../types';
 
 import { GoalForm } from './goal-form';
-import { RepeatsToggle } from './repeats-toggle';
 
 /** The blank next line on the pad — tap to write a new goal on this page. */
-export function AddGoalRow({ cadence, periodKey }: { cadence: Cadence; periodKey: string }) {
+export function AddGoalRow({
+  cadence,
+  periodKey,
+  ref,
+}: {
+  cadence: Cadence;
+  periodKey: string;
+  ref: RefObject<View | null>;
+}) {
   const addGoal = useGoalsStore((s) => s.addGoal);
-  const [open, setOpen] = useState(false);
-  const [repeats, setRepeats] = useState(false);
+  const today = useToday();
+  const { isOpen, open, close, lineRef } = useInlineEditor(ref);
+  const title = useRef<TextInput>(null);
 
-  const close = () => {
-    setOpen(false);
-    setRepeats(false);
+  usePageCommand('newGoal', () => (isOpen ? title.current?.focus() : open()), cadence === 'daily');
+
+  const writeLine = (draft: GoalDraft) => {
+    const waitingBefore = new Set(
+      waitingGoals(useGoalsStore.getState(), today).map((goal) => goal.templateId),
+    );
+    addGoal({ cadence, periodKey, ...draft });
+    return waitingGoals(useGoalsStore.getState(), today).find(
+      (goal) => !waitingBefore.has(goal.templateId),
+    );
   };
 
-  if (!open) {
+  if (!isOpen) {
     return (
-      <AddLine label="+ Add goal" accessibilityLabel="Add a goal" onPress={() => setOpen(true)} />
+      <LineButton
+        ref={lineRef}
+        label="+ Add goal"
+        accessibilityLabel={`Add a goal to ${sectionTitle(cadence, 'open')}`}
+        onPress={open}
+      />
     );
   }
 
   return (
     <GoalForm
-      initial={{ title: '', targetCount: 1, checkLabels: [], weekdays: [...EVERY_WEEKDAY] }}
+      initial={BLANK_GOAL_DRAFT}
+      titleRef={title}
       placeholder="Write a goal…"
       submitLabel="Add"
       style={styles.form}
-      showWeekdays={cadence === 'daily' && repeats}
+      cadence={cadence}
+      canRepeat={canRepeatOn(cadence, periodKey, today)}
       onSubmit={(draft) => {
-        addGoal({ cadence, periodKey, ...draft, repeats });
-        close();
+        const waiting = writeLine(draft);
+        void close().then(() => {
+          if (waiting) announce(waitingGoalLabel(waiting));
+        });
+      }}
+      onContinue={(draft) => {
+        const waiting = writeLine(draft);
+        if (waiting) announce(waitingGoalLabel(waiting));
       }}
       onCancel={close}
-      accessory={<RepeatsToggle value={repeats} onValueChange={setRepeats} />}
     />
   );
 }

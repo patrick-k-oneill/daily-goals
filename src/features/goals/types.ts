@@ -41,6 +41,10 @@ export interface GoalTemplate {
    * template retired before the day was recorded takes one at its next merge.
    */
   retiredOn?: DayKey;
+  pausedAt?: Stamp;
+  pausedIn?: string;
+  unpausedAt?: Stamp;
+  unpausedIn?: string;
   updatedAt: Stamp;
 }
 
@@ -73,6 +77,7 @@ export interface GoalEntry {
   /** The reminder this line is linked to; reminder ids mean something only on the device that wrote them. */
   reminderId?: string;
   isSavedForLater?: boolean;
+  isPaused?: boolean;
   /** The epoch until someone writes on the line. */
   updatedAt: Stamp;
 }
@@ -100,7 +105,7 @@ export interface Reminder {
  * A goal the pad offers to write on the current period's section. It is on no
  * page until it is accepted.
  */
-export type Suggestion = CarryoverSuggestion | ReminderSuggestion;
+export type Suggestion = CarryoverSuggestion | PausedSuggestion | ReminderSuggestion;
 
 interface SuggestedGoal {
   cadence: Cadence;
@@ -118,6 +123,13 @@ export interface CarryoverSuggestion extends SuggestedGoal {
   sourcePeriodKey: string;
   /** The reminder the source entry is linked to; the carried line stays linked to it. */
   reminderId?: string;
+  /** A due reminder of its title held back behind it when the source is linked to none: accepting links it, declining declines it. */
+  dueReminderId?: string;
+}
+
+export interface PausedSuggestion extends SuggestedGoal {
+  kind: 'paused';
+  templateId: string;
 }
 
 /** An unfinished reminder due today or earlier that no entry is linked to. */
@@ -125,6 +137,8 @@ export interface ReminderSuggestion extends SuggestedGoal {
   kind: 'reminder';
   sourceReminderId: string;
 }
+
+export type HeldDeclines = Record<string, { since: Stamp; sourceIds: string[] }>;
 
 /** How a section reads: open, settling after the check tap that completed it, or achieved. */
 export type SectionStatus = 'open' | 'settling' | 'achieved';
