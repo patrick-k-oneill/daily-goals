@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import type { WidgetTap } from '@/features/goals/types';
+
 import type { SnapshotEntry } from './types';
 
 /** Whether this platform has a Home Screen widget to publish to. */
@@ -15,5 +17,16 @@ export async function publishTimeline(timeline: SnapshotEntry[]): Promise<void> 
     TodayGoals.updateTimeline(timeline);
   } catch {
     return;
+  }
+}
+
+export async function readWidgetTaps(): Promise<WidgetTap[]> {
+  if (!hasWidget) return [];
+  try {
+    const { default: TodayGoals } = await loadWidget();
+    const timeline = await TodayGoals.getTimeline();
+    return timeline.flatMap((entry) => entry.props.taps ?? []);
+  } catch {
+    return [];
   }
 }

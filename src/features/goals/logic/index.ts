@@ -83,3 +83,4 @@ export {
   writeDeclines,
 } from './suggestions';
 export { retireStars, stampCounts, upgradeLegacyGoals } from './upgrade';
+export { writeWidgetTaps } from './widget-taps';

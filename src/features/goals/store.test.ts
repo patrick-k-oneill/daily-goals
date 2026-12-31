@@ -48,6 +48,32 @@ describe('useGoalsStore', () => {
     expect(useGoalsStore.getState().templates[0].countAt).toBeUndefined();
   });
 
+  it('keeps the lines of a pad saved before a widget tap could write one', async () => {
+    const line: GoalEntry = {
+      id: 'line',
+      cadence: 'daily',
+      periodKey: todayKey(),
+      title: 'Saved',
+      checks: ['done'],
+      sortOrder: 1,
+      updatedAt: NOW,
+    };
+    await rehydrateFrom({ templates: [], entries: [line], tombstones: {} }, 6);
+    expect(useGoalsStore.getState().entries).toEqual([line]);
+  });
+
+  it('writes a widget tap onto the line it was made on', () => {
+    const today = todayKey();
+    useGoalsStore.getState().materializeToday(today);
+    const [line] = entriesForPeriod(useGoalsStore.getState().entries, today);
+    useGoalsStore
+      .getState()
+      .writeWidgetTaps([{ entryId: line.id, day: today, check: 'done', atMs: Date.now() }]);
+    expect(useGoalsStore.getState().entries.find((e) => e.id === line.id)?.checks).toEqual([
+      'done',
+    ]);
+  });
+
   it('credits the counts of a pad saved before counts were stamped to each row’s last write', async () => {
     await rehydrateFrom({ templates: [imported], entries: [], tombstones: {} }, 4);
     const { templates, entries } = useGoalsStore.getState();
