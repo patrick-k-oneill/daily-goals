@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 
-import { HeaderBar, HeaderButton } from '@/components/ui/header-bar';
+import { HeaderBar } from '@/components/ui/header-bar';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
+import { TextButton } from '@/components/ui/text-button';
 import { BackupSettings } from '@/features/backup/components/backup-settings';
 import { FeedbackSettings } from '@/features/feedback/components/feedback-settings';
 import { RemindersSetting } from '@/features/goals/components/reminders-setting';
@@ -17,7 +18,12 @@ export default function SettingsScreen() {
     <Screen
       header={
         <HeaderBar>
-          <HeaderButton label="‹ Back" accessibilityLabel="Back to the pad" onPress={goBack} />
+          <TextButton
+            label="‹ Back"
+            type="handSmall"
+            accessibilityLabel="Back to the pad"
+            onPress={goBack}
+          />
         </HeaderBar>
       }>
       <SectionHeader title="Settings" />

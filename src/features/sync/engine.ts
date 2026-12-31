@@ -52,6 +52,8 @@ export function startSync(
 
   let lastCloud: CloudFiles = {};
   let unreadable: string[] = [];
+  let cloudUnreadable: string[] = [];
+  let lastSplit: { parts: unknown[]; files: CloudFiles } | null = null;
   let seenCloud = false;
   let applying = false;
   let inFlight: Promise<void> | null = null;
@@ -63,11 +65,14 @@ export function startSync(
     report.syncing();
     const { files, skipped } = await cloud.readAll();
     const { current, copies } = separateCopies(files);
-    const joined = joinPad(current);
-    applyRemote(joined.pad);
-    for (const copy of copies) applyRemote(joinPad(copy).pad);
-    lastCloud = current;
-    unreadable = [...joined.unreadable, ...skipped];
+    if (!seenCloud || copies.length > 0 || !sameFiles(current, lastCloud)) {
+      const joined = joinPad(current);
+      applyRemote(joined.pad);
+      for (const copy of copies) applyRemote(joinPad(copy).pad);
+      lastCloud = current;
+      cloudUnreadable = joined.unreadable;
+    }
+    unreadable = [...cloudUnreadable, ...skipped];
     seenCloud = true;
     await push();
   }
@@ -75,7 +80,7 @@ export function startSync(
   async function push(): Promise<void> {
     if (!seenCloud) return pull();
     if (!(await cloud.isAvailable())) return report.unavailable();
-    const next = splitPad(readPad());
+    const next = split(readPad());
     const paths = changedPaths(lastCloud, next, unreadable);
     if (paths.length > 0) report.syncing();
     for (const path of paths) {
@@ -85,6 +90,13 @@ export function startSync(
       lastCloud = { ...lastCloud, [path]: next[path] };
     }
     report.synced(nowStamp());
+  }
+
+  function split(pad: PadData): CloudFiles {
+    const parts = padParts(pad);
+    if (lastSplit && parts.every((part, i) => part === lastSplit?.parts[i])) return lastSplit.files;
+    lastSplit = { parts, files: splitPad(pad) };
+    return lastSplit.files;
   }
 
   /** Merge another copy of the pad into every store; the stores' own writes stay theirs. */
@@ -155,6 +167,23 @@ export function startSync(
       cloud.stop();
     },
   };
+}
+
+function padParts({ goals, gratitude }: PadData): unknown[] {
+  return [
+    goals.templates,
+    goals.entries,
+    goals.tombstones,
+    goals.declinedSuggestions,
+    goals.putOffSuggestions,
+    gratitude.entries,
+    gratitude.tombstones,
+  ];
+}
+
+function sameFiles(a: CloudFiles, b: CloudFiles): boolean {
+  const paths = Object.keys(a);
+  return paths.length === Object.keys(b).length && paths.every((path) => a[path] === b[path]);
 }
 
 function describe(error: unknown): string {

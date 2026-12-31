@@ -1,24 +1,33 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useState, type Ref } from 'react';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { ThemedText } from '@/components/themed-text';
-import { TextButton } from '@/components/ui/form';
 import { useReorderHandle } from '@/components/ui/reorderable';
-import { Spacing } from '@/constants/theme';
-import { useHover } from '@/hooks/use-hover';
+import { Tappable } from '@/components/ui/tappable';
+import { TextButton } from '@/components/ui/text-button';
+import { Spacing, TextTypes } from '@/constants/theme';
+import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
-import { confirmAction } from '@/lib/confirm';
+import { useTextScale } from '@/lib/text-size-store';
 
-import { canSaveForLater, EVERY_WEEKDAY, hasCheckLabels, isRecurring, managesGoal } from '../logic';
+import TextPointerView from '../../../../modules/text-pointer';
+
+import { canPause, hasCheckLabels, lineEditForm } from '../logic';
 import { useGoalsStore } from '../store';
 import type { GoalEntry } from '../types';
 
 import { CheckBox } from './check-box';
-import { GoalForm } from './goal-form';
-import { CHECK_BOX_GAP, MIN_INLINE_TITLE_WIDTH, type GoalRowLayout } from './goal-row-layout';
-import { RepeatsToggle } from './repeats-toggle';
+import { GoalEditor } from './goal-editor';
+import {
+  CHECK_BOX_GAP,
+  CHECK_BOX_SIZE,
+  checkTapReach,
+  MIN_INLINE_TITLE_WIDTH,
+  STACKED_LINE_GAP,
+  type GoalRowLayout,
+} from './goal-row-layout';
 
 /**
  * One ruled line of the pad: the goal's checkboxes at the margin edge, then
@@ -28,20 +37,28 @@ import { RepeatsToggle } from './repeats-toggle';
  * checks-first on one line, stacked rows take two ruled lines — the title,
  * then the checks beneath it.
  */
-export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLayout }) {
+export function GoalRow({
+  entry,
+  layout,
+  onLeavePage,
+}: {
+  entry: GoalEntry;
+  layout: GoalRowLayout;
+  onLeavePage: (announcement: string) => void;
+}) {
   const theme = useTheme();
-  const [editing, setEditing] = useState(false);
+  const { isOpen, open, close, lineRef } = useInlineEditor();
 
-  if (editing) {
-    return <GoalRowEditor entry={entry} onDone={() => setEditing(false)} />;
+  if (isOpen) {
+    return <GoalRowEditor entry={entry} onDone={close} onLeavePage={onLeavePage} />;
   }
 
   if (layout === 'stacked') {
     return (
       <View style={[styles.row, styles.rowStacked, { borderBottomColor: theme.rule }]}>
         <View style={styles.stackedBody}>
-          <TitleButton entry={entry} onEdit={() => setEditing(true)} />
-          <ChecksGroup entry={entry} />
+          <TitleButton ref={lineRef} entry={entry} onEdit={open} style={styles.titleStacked} />
+          <ChecksGroup entry={entry} underTitle />
         </View>
       </View>
     );
@@ -50,21 +67,24 @@ export function GoalRow({ entry, layout }: { entry: GoalEntry; layout: GoalRowLa
   return (
     <View style={[styles.row, { borderBottomColor: theme.rule }]}>
       <ChecksGroup entry={entry} />
-      <TitleButton entry={entry} onEdit={() => setEditing(true)} style={styles.titlePress} />
+      <TitleButton ref={lineRef} entry={entry} onEdit={open} style={styles.titlePress} />
     </View>
   );
 }
 
-function ChecksGroup({ entry }: { entry: GoalEntry }) {
+function ChecksGroup({ entry, underTitle = false }: { entry: GoalEntry; underTitle?: boolean }) {
   const cycleCheck = useGoalsStore((s) => s.cycleCheck);
   const labeled = hasCheckLabels(entry.checkLabels);
+  const boxSide = CHECK_BOX_SIZE * useTextScale();
+  const [groupWidth, setGroupWidth] = useState(0);
 
   return (
-    <View style={styles.checks}>
+    <View style={styles.checks} onLayout={(event) => setGroupWidth(event.nativeEvent.layout.width)}>
       {/* A check's position is its identity — checks never reorder, so index keys are stable. */}
       {entry.checks.map((state, i) => {
         const label = entry.checkLabels?.[i] || undefined;
-        const position = `check ${i + 1} of ${entry.checks.length}`;
+        const position =
+          entry.checks.length > 1 ? `check ${i + 1} of ${entry.checks.length}` : undefined;
         return (
           <CheckBox
             // react-doctor-disable-next-line react-doctor/no-array-index-as-key
@@ -73,6 +93,14 @@ function ChecksGroup({ entry }: { entry: GoalEntry }) {
             label={label}
             reserveLabelLine={labeled}
             accessibilityLabel={[entry.title, label, position].filter(Boolean).join(', ')}
+            tapReach={checkTapReach({
+              index: i,
+              count: entry.checks.length,
+              groupWidth,
+              boxSide,
+              labeled,
+              underTitle,
+            })}
             onCycle={() => cycleCheck(entry.id, i)}
           />
         );
@@ -85,97 +113,104 @@ function TitleButton({
   entry,
   onEdit,
   style,
+  ref,
 }: {
   entry: GoalEntry;
   onEdit: () => void;
   style?: StyleProp<ViewStyle>;
+  ref: Ref<View>;
 }) {
-  const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
+  const scale = useTextScale();
   const handle = useReorderHandle();
 
   return (
     // pan-y leaves a touch on the title free to scroll the page on web.
     <GestureDetector gesture={handle.gesture} touchAction="pan-y">
-      <Pressable
-        {...hoverProps}
+      <Tappable
         {...handle.pressableProps}
-        style={[styles.title, hovered && { backgroundColor: theme.backgroundElement }, style]}
-        accessibilityRole="button"
+        ref={ref}
+        style={[styles.title, handle.isLifted && styles.lifted, style]}
         accessibilityLabel={`Edit ${entry.title}`}
         onPress={handle.unlessLifted(onEdit)}>
         <ThemedText>{entry.title}</ThemedText>
-      </Pressable>
+        <TextPointerView beamLength={TextTypes.default.lineHeight * scale} />
+      </Tappable>
     </GestureDetector>
   );
 }
 
-function GoalRowEditor({ entry, onDone }: { entry: GoalEntry; onDone: () => void }) {
+function GoalRowEditor({
+  entry,
+  onDone,
+  onLeavePage,
+}: {
+  entry: GoalEntry;
+  onDone: () => void;
+  onLeavePage: (announcement: string) => void;
+}) {
   const today = useToday();
   const updateGoal = useGoalsStore((s) => s.updateGoal);
   const removeGoal = useGoalsStore((s) => s.removeGoal);
   const saveForLater = useGoalsStore((s) => s.saveForLater);
+  const pauseGoal = useGoalsStore((s) => s.pauseGoal);
   const templates = useGoalsStore((s) => s.templates);
   const entries = useGoalsStore((s) => s.entries);
   const goals = { templates, entries };
-  const recurring = isRecurring(goals, entry);
-  const managing = managesGoal(goals, entry, today);
-  const stopsGoal = managing && recurring;
-  const template = templates.find((t) => t.id === entry.templateId);
-  const [repeatsChoice, setRepeatsChoice] = useState<boolean>();
-  const repeats = repeatsChoice ?? recurring;
-  const isSavable = canSaveForLater(goals, entry, today) && !repeats;
-
-  const remove = () => {
-    confirmAction(
-      'Remove goal',
-      stopsGoal
-        ? `Remove “${entry.title}” from this page and stop it repeating in future periods?`
-        : `Remove “${entry.title}” from this page?`,
-      () => removeGoal(entry.id),
-    );
-  };
+  const form = lineEditForm(goals, entry, today);
+  const isPausable = canPause(goals, entry, today);
+  const titleNow = () =>
+    useGoalsStore.getState().entries.find((e) => e.id === entry.id)?.title ?? entry.title;
 
   return (
-    <GoalForm
-      initial={{
-        title: entry.title,
-        targetCount: entry.checks.length,
-        checkLabels: entry.checkLabels ?? [],
-        weekdays: template?.weekdays ?? [...EVERY_WEEKDAY],
-      }}
-      placeholder="Goal title…"
-      submitLabel="Save"
-      style={styles.editor}
-      showWeekdays={managing && repeats && entry.cadence === 'daily'}
+    <GoalEditor
+      initial={form.draft}
+      cadence={entry.cadence}
+      canRepeat={form.canRepeat}
       onSubmit={(draft) => {
-        updateGoal(entry.id, managing ? { ...draft, repeats } : draft);
+        updateGoal(entry.id, draft);
         onDone();
       }}
       onCancel={onDone}
-      accessory={
-        managing ? <RepeatsToggle value={repeats} onValueChange={setRepeatsChoice} /> : undefined
-      }
-      footer={(draft) => (
-        <View style={styles.footer}>
-          <TextButton
-            label={stopsGoal ? 'Remove & stop repeating' : 'Remove'}
-            themeColor="missed"
-            onPress={remove}
-            hitSlop={4}
-          />
-          {isSavable && (
+      remove={{
+        label: form.stopsGoal ? 'Remove & stop repeating' : 'Remove',
+        message: form.stopsGoal
+          ? `Remove “${entry.title}” from this page and stop it repeating in future periods?`
+          : `Remove “${entry.title}” from this page?`,
+        onConfirm: () => {
+          removeGoal(entry.id);
+          onLeavePage(`Removed ${entry.title}`);
+        },
+      }}
+      extraAction={({ draft, canSubmit }) => (
+        <>
+          {form.canSaveForLater && !draft.repeats && (
             <TextButton
               label="Save For Later"
-              onPress={() => saveForLater(entry.id, draft)}
-              hitSlop={4}
+              isDisabled={!canSubmit}
+              onPress={() => {
+                saveForLater(entry.id, draft);
+                onLeavePage(`${titleNow()} saved for later`);
+              }}
             />
           )}
-        </View>
+          {isPausable && draft.repeats && (
+            <TextButton
+              label="Pause"
+              isDisabled={!canSubmit}
+              onPress={() => {
+                pauseGoal(entry.id, draft);
+                onDone();
+                onLeavePage(`${titleNow()} paused`);
+              }}
+            />
+          )}
+        </>
       )}
     />
   );
 }
+
+const textCursor = Platform.OS === 'web' ? ({ cursor: 'text' } as unknown as ViewStyle) : {};
 
 const styles = StyleSheet.create({
   row: {
@@ -190,30 +225,31 @@ const styles = StyleSheet.create({
   },
   stackedBody: {
     flex: 1,
-    gap: Spacing.one,
+    gap: STACKED_LINE_GAP,
   },
   checks: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: CHECK_BOX_GAP,
   },
-  // The hover tint overhangs the text by 4pt either side without moving it.
   title: {
-    borderRadius: Spacing.one,
     paddingHorizontal: Spacing.one,
     marginHorizontal: -Spacing.one,
+    ...textCursor,
+  },
+  lifted: {
+    opacity: 1,
   },
   titlePress: {
     flex: 1,
     minWidth: MIN_INLINE_TITLE_WIDTH,
+    alignSelf: 'stretch',
+    justifyContent: 'center',
+    paddingVertical: Spacing.two,
+    marginVertical: -Spacing.two,
   },
-  editor: {
-    marginVertical: Spacing.one,
-  },
-  footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
+  titleStacked: {
+    paddingTop: Spacing.two,
+    marginTop: -Spacing.two,
   },
 });

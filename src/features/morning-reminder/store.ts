@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import type { EnableOutcome } from '@/lib/explain-refusal';
 import { persistOptions } from '@/lib/persisted-store';
 
 import * as logic from './logic';
@@ -36,9 +37,6 @@ export const useMorningReminderStore = create<MorningReminderState>()(
     }),
   ),
 );
-
-/** How turning the reminder on ended: on, or refused. */
-export type EnableOutcome = 'on' | 'denied' | 'unavailable';
 
 let scheduling: Promise<boolean> = Promise.resolve(true);
 

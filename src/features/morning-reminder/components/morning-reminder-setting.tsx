@@ -1,11 +1,11 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { Alert, Linking, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
-import { TextButton } from '@/components/ui/form';
-import { SettingsGroup, SettingsRow } from '@/components/ui/settings-list';
-import { ToggleSwitch } from '@/components/ui/toggle-switch';
+import { TextButton } from '@/components/ui/text-button';
+import { SettingsGroup, SettingsRow, SettingsSwitchRow } from '@/components/ui/settings-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { explainRefusal, type EnableOutcome, type RefusalWords } from '@/lib/explain-refusal';
 
 import { dateAt, formatReminderTime, REMINDER_BODY, timeOfDay } from '../logic';
 import { hasNotifications } from '../notifications';
@@ -14,33 +14,24 @@ import {
   enableMorningReminder,
   moveMorningReminder,
   useMorningReminderStore,
-  type EnableOutcome,
 } from '../store';
 import type { ReminderTime } from '../types';
 
-const SWITCH_LABEL = 'Morning reminder';
 const TIME_LABEL = 'Remind me at';
 
-function explain(outcome: EnableOutcome) {
-  switch (outcome) {
-    case 'on':
-      return;
-    case 'denied':
-      return Alert.alert(
-        'Notifications are off',
-        'Allow Daily Goals to send notifications in Settings, then turn this on again.',
-        [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Open Settings', onPress: () => void Linking.openSettings() },
-        ],
-      );
-    case 'unavailable':
-      return Alert.alert(
-        'Reminders can’t be scheduled',
-        'This build of Daily Goals can’t post notifications. Update the app, then turn this on again.',
-      );
-  }
-}
+const REFUSAL: RefusalWords = {
+  denied: {
+    title: 'Notifications are off',
+    message: 'Allow Daily Goals to send notifications in Settings, then turn this on again.',
+  },
+  unavailable: {
+    title: 'Reminders can’t be scheduled',
+    message:
+      'This build of Daily Goals can’t post notifications. Update the app, then turn this on again.',
+  },
+};
+
+const explain = (outcome: EnableOutcome) => explainRefusal(outcome, REFUSAL);
 
 /**
  * The morning reminder: a switch, and once it is on the time of day it goes
@@ -58,13 +49,12 @@ export function MorningReminderSetting() {
 
   return (
     <SettingsGroup title="Reminder">
-      <SettingsRow label={SWITCH_LABEL} detail={`“${REMINDER_BODY}”, once a day.`}>
-        <ToggleSwitch
-          value={isOn}
-          onValueChange={(next) => void toggle(next)}
-          accessibilityLabel={SWITCH_LABEL}
-        />
-      </SettingsRow>
+      <SettingsSwitchRow
+        label="Morning reminder"
+        detail={`“${REMINDER_BODY}”, once a day.`}
+        value={isOn}
+        onValueChange={(next) => void toggle(next)}
+      />
       {isOn ? (
         <SettingsRow label={TIME_LABEL}>
           <ReminderTimePicker time={time} />

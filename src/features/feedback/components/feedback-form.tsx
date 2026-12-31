@@ -2,8 +2,11 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View, type TextInput } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { FormActions, FormField, FormInput, InlineForm, TextButton } from '@/components/ui/form';
+import { FormActions, FormField, FormInput, InlineForm } from '@/components/ui/form';
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
+import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
+import { announce } from '@/lib/announce';
 import { useToday } from '@/lib/clock';
 import { confirmAction } from '@/lib/confirm';
 
@@ -12,9 +15,13 @@ import { sendFeedback } from '../send';
 import { forgetToken, readToken, saveToken } from '../token';
 import type { FeedbackDraft, SendOutcome } from '../types';
 
+const REMOVAL_FAILED = 'Couldn’t remove the token.';
+const SAVE_FAILED = 'Couldn’t save the token on this device.';
+
 interface FeedbackFormProps {
   draft: FeedbackDraft;
   onChangeDraft: (draft: FeedbackDraft) => void;
+  onSending: () => void;
   onSettled: (outcome: SendOutcome) => void;
   onCancel: () => void;
 }
@@ -24,7 +31,13 @@ interface FeedbackFormProps {
  * takes the form over until it is saved or cancelled. The draft belongs to
  * the caller, so it outlives Cancel, the token form and leaving Settings.
  */
-export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: FeedbackFormProps) {
+export function FeedbackForm({
+  draft,
+  onChangeDraft,
+  onSending,
+  onSettled,
+  onCancel,
+}: FeedbackFormProps) {
   const today = useToday();
   const description = useRef<TextInput>(null);
   const [hasToken, setHasToken] = useState(() => readToken() !== null);
@@ -34,6 +47,7 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
 
   const send = () => {
     setIsSending(true);
+    onSending();
     sendFeedback(draft, today)
       .then(onSettled)
       .finally(() => setIsSending(false));
@@ -46,6 +60,7 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
       setHasRemovalFailed(false);
     } catch {
       setHasRemovalFailed(true);
+      announce(REMOVAL_FAILED);
     }
   };
 
@@ -69,7 +84,7 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
   }
 
   return (
-    <InlineForm>
+    <InlineForm onCancel={onCancel}>
       <FormField label="Title">
         <FormInput
           value={draft.title}
@@ -107,16 +122,17 @@ export function FeedbackForm({ draft, onChangeDraft, onSettled, onCancel }: Feed
             Send files the note on GitHub with the saved token.
           </ThemedText>
         )}
-        <TextButton
-          label={hasToken ? 'Remove token' : 'Add a GitHub token'}
-          themeColor="text"
-          onPress={hasToken ? confirmForget : () => setIsAddingToken(true)}
-          style={styles.tokenAction}
-        />
+        <View style={styles.tokenAction}>
+          <TextButton
+            label={hasToken ? 'Remove token' : 'Add a GitHub token'}
+            themeColor="text"
+            onPress={hasToken ? confirmForget : () => setIsAddingToken(true)}
+          />
+        </View>
       </View>
       {hasRemovalFailed && (
-        <ThemedText type="small" themeColor="missed" accessibilityLiveRegion="polite">
-          Couldn’t remove the token.
+        <ThemedText type="small" themeColor="missed">
+          {REMOVAL_FAILED}
         </ThemedText>
       )}
     </InlineForm>
@@ -137,11 +153,12 @@ function TokenForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () =>
       onSaved();
     } catch {
       setHasSaveFailed(true);
+      announce(SAVE_FAILED);
     }
   };
 
   return (
-    <InlineForm>
+    <InlineForm onCancel={onCancel}>
       <FormInput
         value={tokenDraft}
         onChangeText={setTokenDraft}
@@ -166,8 +183,8 @@ function TokenForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () =>
         onCancel={onCancel}
       />
       {hasSaveFailed && (
-        <ThemedText type="small" themeColor="missed" accessibilityLiveRegion="polite">
-          Couldn’t save the token on this device.
+        <ThemedText type="small" themeColor="missed">
+          {SAVE_FAILED}
         </ThemedText>
       )}
     </InlineForm>
@@ -189,7 +206,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   tokenAction: {
-    minHeight: 44,
+    minHeight: MIN_TAP_TARGET,
     justifyContent: 'center',
   },
 });

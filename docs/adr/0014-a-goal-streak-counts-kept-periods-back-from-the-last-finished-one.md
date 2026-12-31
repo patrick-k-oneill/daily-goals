@@ -1,6 +1,6 @@
 # A goal streak counts kept periods back from the last finished one
 
-The Daily and the Weekly section each show a streak (#94), a pill in the section header like the gratitude one: `goalStreak` in `goals/logic.ts`, a pure query over the entries with the page's day passed in. Nothing new is stored, so the streak syncs, imports and exports with the entries it is read from.
+The Daily and the Weekly section each show a streak (#94), a pill in the section header like the gratitude one: `goalStreak` in `goals/logic/streaks.ts`, a pure query over the entries with the page's day passed in. Nothing new is stored, so the streak syncs, imports and exports with the entries it is read from.
 
 - **A period is kept** when every check on every one of its lines is done, the same bar as the Achieved header (ADR 0009). A check marked missed breaks the streak: a streak of days attended to would grow on days nothing was done.
 - **A week is kept by its weekly goals alone**, whatever its days did. The two streaks answer different questions and neither waits on the other.

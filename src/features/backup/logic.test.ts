@@ -1,7 +1,14 @@
 import type { StarredGoals } from '@/features/goals/types';
 import { EPOCH, LEGACY } from '@/lib/merge';
 
-import { describePad, padFileName, parsePad, SCHEMA_VERSION, serializePad } from './logic';
+import {
+  describePad,
+  padFileName,
+  parsePad,
+  savedCopyFileName,
+  SCHEMA_VERSION,
+  serializePad,
+} from './logic';
 import type { LegacyPadData, PadData } from './types';
 
 const NOW = '2026-08-27T07:30:00.000Z';
@@ -175,7 +182,7 @@ describe('serializePad', () => {
   });
 
   it('is readable as a text file', () => {
-    expect(serializePad(samplePad(), NOW)).toContain('\n  "schemaVersion": 8,\n');
+    expect(serializePad(samplePad(), NOW)).toContain('\n  "schemaVersion": 9,\n');
   });
 });
 
@@ -231,6 +238,37 @@ describe('parsePad', () => {
     });
     pad.goals.putOffSuggestions = { e3: '2026-08-27' };
     expect(parsePad(serializePad(pad, NOW))).toEqual({ ok: true, exportedAt: NOW, pad });
+  });
+
+  it('round-trips a paused goal and the line it was paused from', () => {
+    const pad = samplePad();
+    pad.goals.templates[0] = {
+      ...pad.goals.templates[0],
+      pausedAt: NOW,
+      pausedIn: '2026-08-27',
+      unpausedAt: STAMP,
+      unpausedIn: '2026-08-26',
+    };
+    pad.goals.entries.push({
+      id: 't1:2026-08-27',
+      templateId: 't1',
+      cadence: 'daily',
+      periodKey: '2026-08-27',
+      title: 'Daily Prod',
+      checks: ['done', 'empty', 'empty', 'empty', 'empty', 'empty', 'empty', 'empty'],
+      sortOrder: 2,
+      isPaused: true,
+      updatedAt: NOW,
+    });
+    expect(parsePad(serializePad(pad, NOW))).toEqual({ ok: true, exportedAt: NOW, pad });
+  });
+
+  it('reads a schema 8 file, which holds no pauses, as it was written', () => {
+    expect(parsePad(fileWith({ schemaVersion: 8 }))).toEqual({
+      ok: true,
+      exportedAt: NOW,
+      pad: samplePad(),
+    });
   });
 
   it('round-trips a line linked to a reminder', () => {
@@ -404,10 +442,41 @@ describe('parsePad', () => {
     expect(reasonOf(fileWith({ goals: [] }))).toMatch(/damaged: its goals/);
   });
 
+  it.each([
+    ['a template with a damaged stamp', 'templates', { updatedAt: 'soon' }],
+    ['a template with a damaged retirement time', 'templates', { retiredAt: 'soon' }],
+    [
+      'a template with a damaged retirement day',
+      'templates',
+      { retiredAt: NOW, retiredOn: 'Friday' },
+    ],
+    ['a template with a damaged count time', 'templates', { countAt: 7 }],
+    ['a template with a sort order in words', 'templates', { sortOrder: '1' }],
+    ['a template with a check label that is not text', 'templates', { checkLabels: [7] }],
+    ['an entry with a period that is not text', 'entries', { periodKey: 20260821 }],
+    ['an entry with a damaged count time', 'entries', { countAt: 'soon' }],
+    ['an entry with an id that is not text', 'entries', { id: 7 }],
+    ['an entry with a template link that is not text', 'entries', { templateId: 7 }],
+    ['an entry with an unknown cadence', 'entries', { cadence: 'monthly' }],
+    ['an entry with no title', 'entries', { title: undefined }],
+    ['an entry with a place in words', 'entries', { sortOrder: '1' }],
+    ['an entry with a check label that is not text', 'entries', { checkLabels: [7] }],
+    ['a template with an id that is not text', 'templates', { id: 7 }],
+    ['a template with no title', 'templates', { title: undefined }],
+    ['a template with a count in words', 'templates', { targetCount: '3' }],
+  ] as const)('refuses %s', (_case, part, damage) => {
+    const goals = samplePad().goals;
+    const [first, ...rest] = goals[part];
+    const damaged = { ...goals, [part]: [{ ...first, ...damage }, ...rest] };
+    expect(reasonOf(fileWith({ goals: damaged }))).toMatch(/damaged: its goals/);
+  });
+
   it('refuses a schema 1 file whose goals are in the wrong shape', () => {
     const goals = legacyPad().goals;
     const stamped = { ...goals, templates: [{ ...goals.templates[0], active: undefined }] };
     expect(reasonOf(legacyFileWith({ goals: stamped }))).toMatch(/damaged: its goals/);
+    const badCheck = { ...goals, entries: [{ ...goals.entries[0], checks: ['ticked'] }] };
+    expect(reasonOf(legacyFileWith({ goals: badCheck }))).toMatch(/damaged: its goals/);
   });
 
   it('refuses gratitude entries in the wrong shape or filed under the wrong date', () => {
@@ -427,6 +496,14 @@ describe('parsePad', () => {
       /damaged: its gratitude entries/,
     );
     expect(reasonOf(fileWith({ gratitude: [] }))).toMatch(/damaged: its gratitude entries/);
+  });
+});
+
+describe('savedCopyFileName', () => {
+  it('names the copy after the saved part and the day it was saved', () => {
+    expect(savedCopyFileName('daily-goals/goals', '2026-08-27')).toBe(
+      'daily-goals-goals-2026-08-27.json',
+    );
   });
 });
 

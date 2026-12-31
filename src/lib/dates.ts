@@ -1,14 +1,26 @@
 /**
  * Period keys are plain strings so they can index storage and survive
  * serialization: day `2026-08-21`, ISO week `2026-W34`, year `2026`.
- * All math is done in local time — a goal day is the user's wall-clock day.
+ * All math is done in local time. A pad day runs from 3 a.m. to 3 a.m., so a
+ * page turns in the morning the way paper does, not at midnight.
  */
 
 export type DayKey = string;
 
 const DAY_MS = 86_400_000;
 
-const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+export const DAY_START_HOUR = 3;
+
+/** Monday first; `day` is the ISO weekday `weekdayOf` returns. */
+export const WEEKDAYS = [
+  { day: 1, letter: 'M', short: 'Mon', name: 'Monday' },
+  { day: 2, letter: 'T', short: 'Tue', name: 'Tuesday' },
+  { day: 3, letter: 'W', short: 'Wed', name: 'Wednesday' },
+  { day: 4, letter: 'T', short: 'Thu', name: 'Thursday' },
+  { day: 5, letter: 'F', short: 'Fri', name: 'Friday' },
+  { day: 6, letter: 'S', short: 'Sat', name: 'Saturday' },
+  { day: 7, letter: 'S', short: 'Sun', name: 'Sunday' },
+] as const;
 
 const MONTH_LABELS = [
   'Jan',
@@ -58,14 +70,31 @@ export function parseDayKey(key: DayKey): Date {
   return new Date(y, m - 1, d);
 }
 
+export function dayKeyAt(now: Date): DayKey {
+  const key = dayKeyOf(now);
+  return now.getHours() < DAY_START_HOUR ? addDays(key, -1) : key;
+}
+
+export function dayStartOf(key: DayKey): Date {
+  const date = parseDayKey(key);
+  date.setHours(DAY_START_HOUR);
+  return date;
+}
+
 export function todayKey(): DayKey {
-  return dayKeyOf(new Date());
+  return dayKeyAt(new Date());
 }
 
 export function addDays(key: DayKey, days: number): DayKey {
   const date = parseDayKey(key);
   date.setDate(date.getDate() + days);
   return dayKeyOf(date);
+}
+
+export type TurnedPage = { day: DayKey; on: DayKey };
+
+export function shownDay(turned: TurnedPage | null, today: DayKey): DayKey {
+  return turned?.on === today ? turned.day : today;
 }
 
 /** ISO 8601 week: weeks start Monday; week 1 contains the year's first Thursday. */
@@ -77,6 +106,18 @@ function isoWeekOf(key: DayKey): { year: number; week: number } {
   const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
   const week = Math.ceil(((d.getTime() - yearStart) / DAY_MS + 1) / 7);
   return { year: d.getUTCFullYear(), week };
+}
+
+export interface PageMoment {
+  day: DayKey;
+  today: DayKey;
+  hour: number;
+}
+
+const MORNING_UNTIL_HOUR = 12;
+
+export function isTodaysMorning({ day, today, hour }: PageMoment): boolean {
+  return day === today && hour >= DAY_START_HOUR && hour < MORNING_UNTIL_HOUR;
 }
 
 export function weekKeyOf(key: DayKey): string {
@@ -142,17 +183,17 @@ export function formatMonth(key: DayKey): string {
 export function formatPadDate(key: DayKey): string {
   const date = parseDayKey(key);
   const yy = String(date.getFullYear()).slice(2);
-  return `${WEEKDAY_LABELS[weekdayIndex(key)]} ${date.getMonth() + 1}/${date.getDate()}/${yy}`;
+  return `${WEEKDAYS[weekdayIndex(key)].short} ${date.getMonth() + 1}/${date.getDate()}/${yy}`;
 }
 
 /** "Fri, Aug 21" */
 export function formatDayLong(key: DayKey): string {
   const date = parseDayKey(key);
-  return `${WEEKDAY_LABELS[weekdayIndex(key)]}, ${MONTH_LABELS[date.getMonth()]} ${date.getDate()}`;
+  return `${WEEKDAYS[weekdayIndex(key)].short}, ${MONTH_LABELS[date.getMonth()]} ${date.getDate()}`;
 }
 
 /** "Sun 8/23": a day named without its year. */
 export function formatDayWithWeekday(key: DayKey): string {
   const date = parseDayKey(key);
-  return `${WEEKDAY_LABELS[weekdayIndex(key)]} ${date.getMonth() + 1}/${date.getDate()}`;
+  return `${WEEKDAYS[weekdayIndex(key)].short} ${date.getMonth() + 1}/${date.getDate()}`;
 }

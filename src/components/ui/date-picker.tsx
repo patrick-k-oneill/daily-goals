@@ -1,14 +1,17 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type Ref } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { PrimaryButton, TextButton } from '@/components/ui/form';
-import { Spacing } from '@/constants/theme';
-import { scaleTextStyle } from '@/features/text-size/logic';
-import { useTextScale } from '@/features/text-size/store';
+import { dayMarkSize } from '@/components/ui/date-picker-layout';
+import { PrimaryButton } from '@/components/ui/form';
+import { MIN_TAP_TARGET } from '@/components/ui/tap-target';
+import { Tappable } from '@/components/ui/tappable';
+import { TextButton } from '@/components/ui/text-button';
+import { Layout, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
+import { focusForAccessibility } from '@/lib/accessibility-focus';
+import { announce } from '@/lib/announce';
 import {
   addMonths,
   formatDayLong,
@@ -16,14 +19,13 @@ import {
   monthGrid,
   monthStart,
   parseDayKey,
+  WEEKDAYS,
   type DayKey,
 } from '@/lib/dates';
-
-const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+import { useTextScale } from '@/lib/text-size-store';
 
 /** A day cell's height at 100%: a full tap target. It grows with the text size. */
-const DAY_CELL_HEIGHT = 44;
-const DAY_MARK_SIZE = 34;
+const DAY_CELL_HEIGHT = MIN_TAP_TARGET;
 
 export const DATE_PICKER_WIDTH = 304;
 
@@ -38,7 +40,20 @@ interface DatePickerProps {
 export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
   const scale = useTextScale();
   const [month, setMonth] = useState(() => monthStart(selected));
+  const [rowWidth, setRowWidth] = useState<number>();
+  const selectedDay = useRef<View>(null);
+  const markSize = dayMarkSize(scale, rowWidth);
   const isLatestMonth = month >= monthStart(today);
+
+  const turnMonth = (by: number) => {
+    const next = addMonths(month, by);
+    setMonth(next);
+    announce(formatMonth(next));
+  };
+
+  useEffect(() => {
+    void focusForAccessibility(selectedDay);
+  }, []);
 
   return (
     <View style={styles.picker}>
@@ -47,57 +62,54 @@ export function DatePicker({ selected, today, onSelect }: DatePickerProps) {
           label="‹"
           type="handSmall"
           accessibilityLabel="Previous month"
-          hitSlop={10}
-          onPress={() => setMonth(addMonths(month, -1))}
+          onPress={() => turnMonth(-1)}
         />
         <ThemedText type="handSmall">{formatMonth(month)}</ThemedText>
-        {isLatestMonth ? (
-          <View style={{ width: Spacing.three * scale }} />
-        ) : (
-          <TextButton
-            label="›"
-            type="handSmall"
-            accessibilityLabel="Next month"
-            hitSlop={10}
-            onPress={() => setMonth(addMonths(month, 1))}
-          />
-        )}
+        <TextButton
+          label="›"
+          type="handSmall"
+          accessibilityLabel="Next month"
+          isDisabled={isLatestMonth}
+          onPress={() => turnMonth(1)}
+        />
       </View>
 
-      <View style={styles.weekRow}>
-        {WEEKDAY_INITIALS.map((initial, i) => (
+      <View style={styles.weekRow} aria-hidden>
+        {WEEKDAYS.map((weekday) => (
           <ThemedText
-            // Fixed weekday header — position is the identity.
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key
-            key={i}
-            type="small"
+            key={weekday.day}
+            type="weekdayLetter"
             themeColor="textSecondary"
-            style={scaleTextStyle(styles.weekdayLabel, scale)}>
-            {initial}
+            style={styles.weekdayLabel}>
+            {weekday.letter}
           </ThemedText>
         ))}
       </View>
 
-      {monthGrid(month).map((week) => (
-        <View key={week.find(Boolean) ?? 'lead'} style={styles.weekRow}>
-          {week.map((day, i) =>
-            day ? (
-              <DayCell
-                key={day}
-                day={day}
-                isToday={day === today}
-                isSelected={day === selected}
-                isPickable={day <= today}
-                onPress={() => onSelect(day)}
-              />
-            ) : (
-              // Blank grid cell — position is the identity.
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key
-              <View key={i} style={[styles.dayCell, { minHeight: DAY_CELL_HEIGHT * scale }]} />
-            ),
-          )}
-        </View>
-      ))}
+      <View style={styles.weeks} onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
+        {monthGrid(month).map((week) => (
+          <View key={week.find(Boolean) ?? 'lead'} style={styles.weekRow}>
+            {week.map((day, i) =>
+              day ? (
+                <DayCell
+                  key={day}
+                  ref={day === selected ? selectedDay : undefined}
+                  day={day}
+                  markSize={markSize}
+                  isToday={day === today}
+                  isSelected={day === selected}
+                  isPickable={day <= today}
+                  onPress={() => onSelect(day)}
+                />
+              ) : (
+                // Blank grid cell — position is the identity.
+                // react-doctor-disable-next-line react-doctor/no-array-index-as-key
+                <View key={i} style={[styles.dayCell, { minHeight: DAY_CELL_HEIGHT * scale }]} />
+              ),
+            )}
+          </View>
+        ))}
+      </View>
 
       {selected !== today && <GoToToday onPress={() => onSelect(today)} />}
     </View>
@@ -108,77 +120,71 @@ const GO_TO_TODAY = 'Go to Today';
 const GO_TO_TODAY_LABEL = 'Go to today’s page';
 
 function GoToToday({ onPress }: { onPress: () => void }) {
-  const { hovered, hoverProps } = useHover();
   const isYellowReadableOnPage = useColorScheme() === 'dark';
-
-  if (!isYellowReadableOnPage) {
-    return (
-      <View style={styles.goToTodayPill}>
+  return (
+    <View style={isYellowReadableOnPage ? styles.goToToday : styles.goToTodayPill}>
+      {isYellowReadableOnPage ? (
+        <TextButton
+          label={GO_TO_TODAY}
+          type="smallBold"
+          themeColor="primary"
+          accessibilityLabel={GO_TO_TODAY_LABEL}
+          onPress={onPress}
+        />
+      ) : (
         <PrimaryButton
           label={GO_TO_TODAY}
           accessibilityLabel={GO_TO_TODAY_LABEL}
           onPress={onPress}
         />
-      </View>
-    );
-  }
-
-  return (
-    <Pressable
-      {...hoverProps}
-      accessibilityRole="button"
-      accessibilityLabel={GO_TO_TODAY_LABEL}
-      hitSlop={8}
-      onPress={onPress}
-      style={({ pressed }) => [styles.goToToday, (pressed || hovered) && styles.goToTodayActive]}>
-      <ThemedText type="smallBold" themeColor="primary">
-        {GO_TO_TODAY}
-      </ThemedText>
-    </Pressable>
+      )}
+    </View>
   );
 }
 
 function DayCell({
+  ref,
   day,
+  markSize,
   isToday,
   isSelected,
   isPickable,
   onPress,
 }: {
+  ref?: Ref<View>;
   day: DayKey;
+  markSize: number;
   isToday: boolean;
   isSelected: boolean;
   isPickable: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const { hovered, hoverProps } = useHover();
   const scale = useTextScale();
-  const markSize = DAY_MARK_SIZE * scale;
 
   return (
-    <Pressable
-      {...hoverProps}
-      disabled={!isPickable}
-      accessibilityRole="button"
+    <Tappable
+      ref={ref}
+      isDisabled={!isPickable}
       accessibilityLabel={`${formatDayLong(day)}${isToday ? ', today' : ''}`}
-      accessibilityState={{ selected: isSelected, disabled: !isPickable }}
+      aria-selected={isSelected}
       onPress={onPress}
       style={[styles.dayCell, { minHeight: DAY_CELL_HEIGHT * scale }]}>
-      <View
-        style={[
-          styles.dayMark,
-          { width: markSize, height: markSize, borderRadius: markSize / 2 },
-          hovered && { backgroundColor: theme.backgroundElement },
-          isSelected && { backgroundColor: theme.backgroundSelected },
-        ]}>
-        <ThemedText
-          type={isToday ? 'smallBold' : 'small'}
-          themeColor={isToday ? 'primaryEdge' : isPickable ? 'text' : 'border'}>
-          {parseDayKey(day).getDate()}
-        </ThemedText>
-      </View>
-    </Pressable>
+      {({ hovered }) => (
+        <View
+          style={[
+            styles.dayMark,
+            { width: markSize, height: markSize, borderRadius: markSize / 2 },
+            hovered && { backgroundColor: theme.backgroundElement },
+            isSelected && { backgroundColor: theme.backgroundSelected },
+            isToday && { borderWidth: Layout.primaryEdgeWidth, borderColor: theme.primaryEdge },
+          ]}>
+          <ThemedText type={isToday ? 'smallBold' : 'small'} themeColor="text">
+            {parseDayKey(day).getDate()}
+          </ThemedText>
+        </View>
+      )}
+    </Tappable>
   );
 }
 
@@ -194,13 +200,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     paddingBottom: Spacing.one,
   },
+  weeks: {
+    gap: Spacing.one,
+  },
   weekRow: {
     flexDirection: 'row',
   },
   weekdayLabel: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 11,
   },
   dayCell: {
     flex: 1,
@@ -214,10 +222,6 @@ const styles = StyleSheet.create({
   goToToday: {
     alignSelf: 'center',
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-  },
-  goToTodayActive: {
-    opacity: 0.6,
   },
   goToTodayPill: {
     alignSelf: 'center',
