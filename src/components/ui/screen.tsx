@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -7,6 +7,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -64,6 +65,7 @@ export function Screen({
   const side = [styles.columnPadding, styles.side, spread && styles.spreadSide];
   const keyboardDock = useKeyboardDock();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const [scroll] = useState(() => Gesture.Native());
   const pageRef = useRef<View>(null);
   const scrollOffset = useSharedValue(0);
   const contentHeight = useSharedValue(0);
@@ -120,49 +122,52 @@ export function Screen({
             // A docked keyboard insets the ScrollView on iOS, which also brings
             // a focused input's caret above it; Android pads the page instead.
             behavior={Platform.OS === 'android' ? 'padding' : undefined}>
-            <Animated.ScrollView
-              ref={scrollRef}
-              style={[styles.flex, styles.scrollGutters]}
-              contentContainerStyle={[styles.centered, styles.scrollContent]}
-              keyboardShouldPersistTaps="handled"
-              automaticallyAdjustKeyboardInsets={keyboardDock.isDocked && !keyboardDock.isHeld}
-              contentInset={{ bottom: keyboardDock.inset }}
-              onLayout={(e) => {
-                viewportHeight.current = e.nativeEvent.layout.height;
-              }}
-              onResponderGrant={holdPageWhereItRests}
-              onResponderRelease={letGoUnlessBlurred}
-              onScrollBeginDrag={keyboardDock.letGo}
-              scrollEventThrottle={16}
-              onScroll={(e) => scrollOffset.set(e.nativeEvent.contentOffset.y)}
-              onContentSizeChange={(_width, height) => contentHeight.set(height)}>
-              <PageTurnSwipe
-                onTurnBack={onTurnBack}
-                onTurnForward={onTurnForward}
-                turnsWithArrows={turnsWithArrows}
-                style={[column, styles.turnable]}>
-                <View
-                  ref={pageRef}
-                  style={[
-                    styles.page,
-                    spread && styles.spreadPage,
-                    { paddingBottom: insets.bottom + Spacing.five },
-                  ]}>
-                  <PageScrollContext
-                    value={{
-                      ref: scrollRef,
-                      offset: scrollOffset,
-                      contentHeight,
-                      insetBottom: insets.bottom,
-                    }}>
-                    <PageContentContext value={pageRef}>
-                      <View style={side}>{children}</View>
-                      {facing !== undefined && <View style={side}>{facing}</View>}
-                    </PageContentContext>
-                  </PageScrollContext>
-                </View>
-              </PageTurnSwipe>
-            </Animated.ScrollView>
+            <GestureDetector gesture={scroll}>
+              <Animated.ScrollView
+                ref={scrollRef}
+                style={[styles.flex, styles.scrollGutters]}
+                contentContainerStyle={[styles.centered, styles.scrollContent]}
+                keyboardShouldPersistTaps="handled"
+                automaticallyAdjustKeyboardInsets={keyboardDock.isDocked && !keyboardDock.isHeld}
+                contentInset={{ bottom: keyboardDock.inset }}
+                onLayout={(e) => {
+                  viewportHeight.current = e.nativeEvent.layout.height;
+                }}
+                onResponderGrant={holdPageWhereItRests}
+                onResponderRelease={letGoUnlessBlurred}
+                onScrollBeginDrag={keyboardDock.letGo}
+                scrollEventThrottle={16}
+                onScroll={(e) => scrollOffset.set(e.nativeEvent.contentOffset.y)}
+                onContentSizeChange={(_width, height) => contentHeight.set(height)}>
+                <PageTurnSwipe
+                  scroll={scroll}
+                  onTurnBack={onTurnBack}
+                  onTurnForward={onTurnForward}
+                  turnsWithArrows={turnsWithArrows}
+                  style={[column, styles.turnable]}>
+                  <View
+                    ref={pageRef}
+                    style={[
+                      styles.page,
+                      spread && styles.spreadPage,
+                      { paddingBottom: insets.bottom + Spacing.five },
+                    ]}>
+                    <PageScrollContext
+                      value={{
+                        ref: scrollRef,
+                        offset: scrollOffset,
+                        contentHeight,
+                        insetBottom: insets.bottom,
+                      }}>
+                      <PageContentContext value={pageRef}>
+                        <View style={side}>{children}</View>
+                        {facing !== undefined && <View style={side}>{facing}</View>}
+                      </PageContentContext>
+                    </PageScrollContext>
+                  </View>
+                </PageTurnSwipe>
+              </Animated.ScrollView>
+            </GestureDetector>
           </KeyboardAvoidingView>
         </View>
       </SafeAreaView>

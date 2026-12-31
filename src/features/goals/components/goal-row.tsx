@@ -1,16 +1,18 @@
 import { useState, type Ref } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { ThemedText } from '@/components/themed-text';
 import { useReorderHandle } from '@/components/ui/reorderable';
 import { Tappable } from '@/components/ui/tappable';
 import { TextButton } from '@/components/ui/text-button';
-import { Spacing } from '@/constants/theme';
+import { Spacing, TextTypes } from '@/constants/theme';
 import { useInlineEditor } from '@/hooks/use-inline-editor';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/lib/clock';
 import { useTextScale } from '@/lib/text-size-store';
+
+import TextPointerView from '../../../../modules/text-pointer';
 
 import { canPause, hasCheckLabels, lineEditForm } from '../logic';
 import { useGoalsStore } from '../store';
@@ -118,7 +120,7 @@ function TitleButton({
   style?: StyleProp<ViewStyle>;
   ref: Ref<View>;
 }) {
-  const theme = useTheme();
+  const scale = useTextScale();
   const handle = useReorderHandle();
 
   return (
@@ -127,15 +129,11 @@ function TitleButton({
       <Tappable
         {...handle.pressableProps}
         ref={ref}
-        style={({ hovered }) => [
-          styles.title,
-          hovered && { backgroundColor: theme.backgroundElement },
-          handle.isLifted && styles.lifted,
-          style,
-        ]}
+        style={[styles.title, handle.isLifted && styles.lifted, style]}
         accessibilityLabel={`Edit ${entry.title}`}
         onPress={handle.unlessLifted(onEdit)}>
         <ThemedText>{entry.title}</ThemedText>
+        <TextPointerView beamLength={TextTypes.default.lineHeight * scale} />
       </Tappable>
     </GestureDetector>
   );
@@ -212,6 +210,8 @@ function GoalRowEditor({
   );
 }
 
+const textCursor = Platform.OS === 'web' ? ({ cursor: 'text' } as unknown as ViewStyle) : {};
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -232,11 +232,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: CHECK_BOX_GAP,
   },
-  // The hover tint overhangs the text by 4pt either side without moving it.
   title: {
-    borderRadius: Spacing.one,
     paddingHorizontal: Spacing.one,
     marginHorizontal: -Spacing.one,
+    ...textCursor,
   },
   lifted: {
     opacity: 1,

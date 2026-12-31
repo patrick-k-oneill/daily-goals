@@ -33,7 +33,7 @@ describe('goal row fit rule', () => {
   });
 
   it('keeps even a ten-check goal inline in the pad-width column', () => {
-    expect(goalRowLayout(598, row(10))).toBe('inline'); // 10·28 + 9·4 = 316 checks + 160 title
+    expect(goalRowLayout(598, row(10))).toBe('inline'); // 10·24 + 9·4 = 276 checks + 160 title
   });
 
   it('keeps a 1-check goal inline down to the narrowest supported viewport', () => {
@@ -41,8 +41,8 @@ describe('goal row fit rule', () => {
   });
 
   it('flips exactly where seven boxes, six gaps, and the minimum title stop fitting', () => {
-    expect(goalRowLayout(380, row(7))).toBe('inline'); // 7·28 + 6·4 = 220 checks + 160 title
-    expect(goalRowLayout(379, row(7))).toBe('stacked');
+    expect(goalRowLayout(352, row(7))).toBe('inline'); // 7·24 + 6·4 = 192 checks + 160 title
+    expect(goalRowLayout(351, row(7))).toBe('stacked');
   });
 
   it('treats an unmeasured row as inline', () => {
@@ -55,8 +55,8 @@ describe('check labels in the fit rule', () => {
   const sixWide = Array.from({ length: 7 }, () => 'Sprint'); // 6 chars → 36pt columns
 
   it('leaves short labels like Fitness’s at box width', () => {
-    expect(goalRowLayout(380, row(7, fitness))).toBe('inline');
-    expect(goalRowLayout(379, row(7, fitness))).toBe('stacked');
+    expect(goalRowLayout(352, row(7, fitness))).toBe('inline');
+    expect(goalRowLayout(351, row(7, fitness))).toBe('stacked');
   });
 
   it('counts a labeled column as the wider of the box and about 6pt per character', () => {
@@ -66,8 +66,8 @@ describe('check labels in the fit rule', () => {
 
   it('widens only the labeled columns of a partially labeled row', () => {
     const partial = ['Sprint', '', ''];
-    expect(goalRowLayout(260, row(3, partial))).toBe('inline'); // 36 + 28 + 28 + 2·4 = 100 checks + 160 title
-    expect(goalRowLayout(259, row(3, partial))).toBe('stacked');
+    expect(goalRowLayout(252, row(3, partial))).toBe('inline'); // 36 + 24 + 24 + 2·4 = 92 checks + 160 title
+    expect(goalRowLayout(251, row(3, partial))).toBe('stacked');
   });
 
   it('lets one wide-labeled row stack its whole section', () => {
@@ -96,8 +96,8 @@ describe('goalListLayouts (one rhythm per section)', () => {
   });
 
   it('harmonizes exactly at the widest row’s own boundary', () => {
-    expect(goalListLayouts(380, [row(7), row(6)])).toEqual(['inline', 'inline']);
-    expect(goalListLayouts(379, [row(7), row(6)])).toEqual(['stacked', 'stacked']);
+    expect(goalListLayouts(352, [row(7), row(6)])).toEqual(['inline', 'inline']);
+    expect(goalListLayouts(351, [row(7), row(6)])).toEqual(['stacked', 'stacked']);
   });
 
   it('handles empty lists and unmeasured widths', () => {
@@ -115,26 +115,26 @@ describe('check tap reach', () => {
   });
 
   it('keeps ten boxes on one line when the group is exactly their width', () => {
-    expect(checkTapReach({ ...box, index: 9, groupWidth: 316 })).toEqual({ above: 8, below: 8 });
+    expect(checkTapReach({ ...box, index: 9, groupWidth: 276 })).toEqual({ above: 10, below: 10 });
   });
 
   it('meets midway between wrapped lines of unlabelled boxes', () => {
-    const upper = checkTapReach({ ...box, index: 0, groupWidth: 300 });
-    const lower = checkTapReach({ ...box, index: 9, groupWidth: 300 });
+    const upper = checkTapReach({ ...box, index: 0, groupWidth: 260 });
+    const lower = checkTapReach({ ...box, index: 9, groupWidth: 260 });
     expect(upper.below + lower.above).toBe(CHECK_BOX_GAP);
-    expect(upper.above).toBe(8);
-    expect(lower.below).toBe(8);
+    expect(upper.above).toBe(10);
+    expect(lower.below).toBe(10);
   });
 
   it('keeps full reach between wrapped labelled lines, which the label line holds apart', () => {
-    expect(checkTapReach({ ...box, labeled: true, index: 9, groupWidth: 300 })).toEqual({
-      above: 8,
-      below: 8,
+    expect(checkTapReach({ ...box, labeled: true, index: 9, groupWidth: 260 })).toEqual({
+      above: 10,
+      below: 10,
     });
   });
 
   it('treats an unmeasured group as one line', () => {
-    expect(checkTapReach({ ...box, index: 9, groupWidth: 0 })).toEqual({ above: 8, below: 8 });
+    expect(checkTapReach({ ...box, index: 9, groupWidth: 0 })).toEqual({ above: 10, below: 10 });
   });
 
   it('adds no reach once the box itself is 44pt or taller', () => {
@@ -150,12 +150,12 @@ describe('check tap reach', () => {
     const under = { ...box, underTitle: true, index: 0 };
     expect(checkTapReach({ ...under, groupWidth: 598 }).above).toBe(STACKED_LINE_GAP / 2);
     expect(checkTapReach({ ...under, groupWidth: 0 }).above).toBe(STACKED_LINE_GAP / 2);
-    expect(checkTapReach({ ...under, groupWidth: 598 }).below).toBe(8);
+    expect(checkTapReach({ ...under, groupWidth: 598 }).below).toBe(10);
   });
 
   it('keeps full reach under a title when the label line holds the box away from it', () => {
     expect(
       checkTapReach({ ...box, labeled: true, underTitle: true, index: 0, groupWidth: 598 }),
-    ).toEqual({ above: 8, below: 8 });
+    ).toEqual({ above: 10, below: 10 });
   });
 });

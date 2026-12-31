@@ -54,6 +54,7 @@ final class PageMenu {
     } else if builder.menu(for: .file) != nil {
       builder.insertChild(newGoal, atStartOfMenu: .file)
     }
+    builder.remove(menu: .format)
     guard builder.menu(for: .view) != nil else { return }
     let forward: UIMenuElement.Attributes = canTurnForward ? [] : .disabled
     let turns = inline([
