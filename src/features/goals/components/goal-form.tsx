@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -45,7 +45,7 @@ interface GoalFormProps {
   onSubmit: (draft: GoalDraft) => void;
   onCancel: () => void;
   onContinue?: (draft: GoalDraft) => void;
-  titleRef?: Ref<TextInput>;
+  titleRef?: RefObject<TextInput | null>;
   cadence: Cadence;
   /** Offers the Repeats switch beside the check stepper; the actions then drop to their own row. */
   canRepeat: boolean;
@@ -80,6 +80,8 @@ export function GoalForm({
   // A goal that already has labels opens with their inputs; otherwise a link offers them.
   const initialLabeled = hasCheckLabels(initial.checkLabels);
   const [labelsOpen, setLabelsOpen] = useState(initialLabeled);
+  const ownTitle = useRef<TextInput>(null);
+  const title = titleRef ?? ownTitle;
   const canSubmit = Boolean(draft.title.trim());
   const canLabel = draft.targetCount >= 2;
   const labelsShown = canLabel && labelsOpen;
@@ -89,10 +91,25 @@ export function GoalForm({
     if (canSubmit) onSubmit(draft);
   };
   usePutAway(() => (canSubmit ? onSubmit(draft) : onCancel()));
-  const continueWriting = onContinue && (() => onContinue(draft));
+  const [linesContinued, setLinesContinued] = useState(0);
+  useLayoutEffect(() => {
+    if (linesContinued > 0) title.current?.clear();
+  }, [linesContinued, title]);
+  const startNextLine = () => {
+    title.current?.focus();
+    setDraft(initial);
+    setLabelsOpen(initialLabeled);
+    setLinesContinued((n) => n + 1);
+  };
+  const continueWriting =
+    onContinue &&
+    (() => {
+      onContinue(draft);
+      startNextLine();
+    });
   const returnBehavior = onContinue ? 'submit' : undefined;
   const submitOnReturn = () => {
-    if (canSubmit) (onContinue ?? onSubmit)(draft);
+    if (canSubmit) (continueWriting ?? submit)();
   };
   const submitTitleOnReturn = () => {
     if (canSubmit || !onContinue) submitOnReturn();
@@ -114,9 +131,9 @@ export function GoalForm({
   return (
     <InlineForm style={style} onCancel={onCancel}>
       <FormInput
-        ref={titleRef}
+        ref={title}
         value={draft.title}
-        onChangeText={(title) => setDraft((d) => ({ ...d, title }))}
+        onChangeText={(text) => setDraft((d) => ({ ...d, title: text }))}
         autoFocus
         selectTextOnFocus={initial.title.length > 0}
         returnKeyType="done"

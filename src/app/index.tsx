@@ -54,7 +54,7 @@ export default function TodayScreen() {
     leaveForPage();
   });
   usePageCommand('newGoal', leaveForPage);
-  usePageMenuForward(!isToday);
+  usePageMenuForward(!isToday || !isFocused);
   useHeldDeclinesWrittenOnLeave(day);
   useYesterdayAnswered(day, today);
   const yesterdayLine = useYesterdayLine(day, today, showDay);

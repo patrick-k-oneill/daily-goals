@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   spreadSide: {
-    flex: 1,
+    width: '50%',
     minWidth: 0,
   },
 });
