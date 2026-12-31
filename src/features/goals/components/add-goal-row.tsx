@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import { StyleSheet, type TextInput, type View } from 'react-native';
 
 import { LineButton } from '@/components/ui/line-button';
@@ -34,7 +34,6 @@ export function AddGoalRow({
   const addGoal = useGoalsStore((s) => s.addGoal);
   const today = useToday();
   const { isOpen, open, close, lineRef } = useInlineEditor(ref);
-  const [linesWritten, setLinesWritten] = useState(0);
   const title = useRef<TextInput>(null);
 
   usePageCommand('newGoal', () => (isOpen ? title.current?.focus() : open()), cadence === 'daily');
@@ -44,7 +43,6 @@ export function AddGoalRow({
       waitingGoals(useGoalsStore.getState(), today).map((goal) => goal.templateId),
     );
     addGoal({ cadence, periodKey, ...draft });
-    setLinesWritten((n) => n + 1);
     return waitingGoals(useGoalsStore.getState(), today).find(
       (goal) => !waitingBefore.has(goal.templateId),
     );
@@ -63,7 +61,6 @@ export function AddGoalRow({
 
   return (
     <GoalForm
-      key={linesWritten}
       initial={BLANK_GOAL_DRAFT}
       titleRef={title}
       placeholder="Write a goal…"
