@@ -13,6 +13,7 @@ import {
 } from '@/features/goals/logic';
 import type { GoalEntry, StarredGoalEntry } from '@/features/goals/types';
 import { mergeGratitude, saveEntry } from '@/features/gratitude/logic';
+import { weekKeyOf } from '@/lib/dates';
 import { EPOCH } from '@/lib/merge';
 
 import {
@@ -20,6 +21,8 @@ import {
   CLOUD_SCHEMA_VERSION,
   describeSync,
   joinPad,
+  NEW_YEAR_OVERLAP_DAYS,
+  padSplitter,
   separateCopies,
   splitPad,
 } from './logic';
@@ -161,6 +164,96 @@ describe('splitPad', () => {
       },
     };
     expect(splitPad(reordered)).toEqual(splitPad(pad));
+  });
+});
+
+describe('padSplitter', () => {
+  const withEntries = (pad: PadData, entries: GoalEntry[]): PadData => ({
+    ...pad,
+    goals: { ...pad.goals, entries },
+  });
+
+  it('splits each changed pad as a fresh splitPad does', () => {
+    const split = padSplitter();
+    const steps: ((pad: PadData) => PadData)[] = [
+      (pad) => ({ ...pad, goals: cycleCheck(pad.goals, 't1:2026-01-02', 0, LATER) }),
+      (pad) =>
+        withEntries(
+          pad,
+          pad.goals.entries.map((e) =>
+            e.id === 't1:2025-12-31' ? { ...e, title: 'Shallow Work', updatedAt: LATER } : e,
+          ),
+        ),
+      (pad) => withEntries(pad, [...pad.goals.entries, line('t1:2026-02-02', '2026-02-02', LATER)]),
+      (pad) =>
+        withEntries(
+          pad,
+          pad.goals.entries.filter((e) => e.id !== 't1:2026-02-02'),
+        ),
+      (pad) => withEntries(pad, [...pad.goals.entries, line('t1:2024-06-01', '2024-06-01', LATER)]),
+      (pad) => ({ ...pad, gratitude: saveEntry(pad.gratitude, '2026-01-01', 'Snow', LATER) }),
+      (pad) => JSON.parse(JSON.stringify(pad)) as PadData,
+    ];
+
+    let pad = samplePad();
+    expect(split(pad, TODAY)).toEqual(splitPad(pad));
+    for (const step of steps) {
+      pad = step(pad);
+      expect(split(pad, TODAY)).toEqual(splitPad(pad));
+    }
+  });
+
+  it('splits each change across New Year as a fresh splitPad does', () => {
+    const NEW_YEARS_EVE = '2026-12-31';
+    const NEW_YEARS_DAY = '2027-01-01';
+    const split = padSplitter();
+    const opened = materializeToday(materializeToday(seedGoals(), NEW_YEARS_EVE), NEW_YEARS_DAY);
+    const week = opened.entries.find(
+      (e) => e.cadence === 'weekly' && e.periodKey === weekKeyOf(NEW_YEARS_DAY),
+    );
+    const steps: ((pad: PadData) => PadData)[] = [
+      (pad) => ({
+        ...pad,
+        goals: cycleCheck(pad.goals, `seed:daily:1:${NEW_YEARS_EVE}`, 0, LATER),
+      }),
+      (pad) => ({
+        ...pad,
+        goals: updateGoal(pad.goals, week?.id ?? '', { title: 'Lift' }, NEW_YEARS_DAY, LATER),
+      }),
+      (pad) => ({ ...pad, gratitude: saveEntry(pad.gratitude, NEW_YEARS_EVE, 'Fireworks', LATER) }),
+    ];
+
+    let pad: PadData = { ...emptyPad(), goals: opened };
+    expect(split(pad, NEW_YEARS_DAY)).toEqual(splitPad(pad));
+    for (const step of steps) {
+      pad = step(pad);
+      expect(split(pad, NEW_YEARS_DAY)).toEqual(splitPad(pad));
+    }
+    expect(pad.goals.entries.find((e) => e.id === week?.id)?.title).toBe('Lift');
+  });
+
+  it('rebuilds both years from 18 December to 14 January, and only a changed year outside', () => {
+    const lastYear = line('t1:2026-12-20', '2026-12-20', NOW);
+    const newYear = line('t1:2027-01-03', '2027-01-03', NOW);
+    const rebuiltYears = (today: string): string[] => {
+      const pad = withEntries(emptyPad(), [{ ...lastYear }, { ...newYear }]);
+      const split = padSplitter();
+      split(pad, today);
+      pad.goals.entries[0].title = 'Edited in place';
+      pad.goals.entries[1] = { ...pad.goals.entries[1], title: 'Edited' };
+      const files = split(pad, today);
+      const fresh = splitPad(pad);
+      return ['2026', '2027'].filter((year) => {
+        const path = `goals/entries-${year}.json`;
+        return files[path] === fresh[path];
+      });
+    };
+
+    expect(NEW_YEAR_OVERLAP_DAYS).toBe(14);
+    expect(rebuiltYears('2026-12-17')).toEqual(['2027']);
+    expect(rebuiltYears('2026-12-18')).toEqual(['2026', '2027']);
+    expect(rebuiltYears('2027-01-14')).toEqual(['2026', '2027']);
+    expect(rebuiltYears('2027-01-15')).toEqual(['2027']);
   });
 });
 

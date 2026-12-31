@@ -9,6 +9,7 @@ import {
 import type { GoalEntry, GoalTemplate, Goals } from '@/features/goals/types';
 import { isGratitudeEntries } from '@/features/gratitude/logic';
 import type { GratitudeEntries } from '@/features/gratitude/types';
+import { addDays, yearKeyOf, type DayKey } from '@/lib/dates';
 import {
   isArrayOf,
   isNumber,
@@ -54,27 +55,72 @@ const COPY = /^(.+)@\d+$/;
  * the same pad write the same bytes and see nothing to push.
  */
 export function splitPad(pad: PadData): CloudFiles {
-  const files: CloudFiles = {};
-  const write = (path: string, body: Record<string, unknown>) => {
-    files[path] = canonicalJson({ schemaVersion: CLOUD_SCHEMA_VERSION, ...body });
-  };
+  return layOut(pad, (text) => text());
+}
 
-  write(GOALS_INDEX, {
+export type PadSplitter = (pad: PadData, today: DayKey) => CloudFiles;
+
+export const NEW_YEAR_OVERLAP_DAYS = 14;
+
+export function padSplitter(): PadSplitter {
+  let kept = new Map<string, { items: readonly unknown[]; text: string }>();
+  return (pad, today) => {
+    const live = liveYears(today);
+    const previous = kept;
+    kept = new Map();
+    return layOut(pad, (text, path, year, items) => {
+      const last = previous.get(path);
+      const reused = last && !live.includes(year) && sameItems(last.items, items);
+      const yearText = reused ? last.text : text();
+      kept.set(path, { items, text: yearText });
+      return yearText;
+    });
+  };
+}
+
+type YearText = (
+  text: () => string,
+  path: string,
+  year: string,
+  items: readonly unknown[],
+) => string;
+
+function layOut(pad: PadData, yearText: YearText): CloudFiles {
+  const files: CloudFiles = {};
+  const fileText = (body: Record<string, unknown>) =>
+    canonicalJson({ schemaVersion: CLOUD_SCHEMA_VERSION, ...body });
+
+  files[GOALS_INDEX] = fileText({
     templates: sortById(pad.goals.templates),
     tombstones: pad.goals.tombstones,
     ...declined(pad.goals.declinedSuggestions),
     ...putOff(pad.goals.putOffSuggestions),
   });
   for (const [year, entries] of byYear(pad.goals.entries, (e) => e.periodKey)) {
-    write(yearPath('goals', year), { entries: sortById(entries) });
+    const path = yearPath('goals', year);
+    files[path] = yearText(() => fileText({ entries: sortById(entries) }), path, year, entries);
   }
-  write(GRATITUDE_INDEX, { tombstones: pad.gratitude.tombstones });
+  files[GRATITUDE_INDEX] = fileText({ tombstones: pad.gratitude.tombstones });
   for (const [year, mornings] of byYear(Object.values(pad.gratitude.entries), (e) => e.forDate)) {
-    write(yearPath('gratitude', year), {
-      entries: Object.fromEntries(mornings.map((m) => [m.forDate, m])),
-    });
+    const path = yearPath('gratitude', year);
+    const text = () =>
+      fileText({ entries: Object.fromEntries(mornings.map((m) => [m.forDate, m])) });
+    files[path] = yearText(text, path, year, mornings);
   }
   return files;
+}
+
+function liveYears(today: DayKey): string[] {
+  const year = yearKeyOf(today);
+  const ahead = yearKeyOf(addDays(today, NEW_YEAR_OVERLAP_DAYS));
+  const behind = yearKeyOf(addDays(today, -NEW_YEAR_OVERLAP_DAYS));
+  if (ahead !== year) return [year, ahead];
+  if (behind !== year) return [behind, year];
+  return [];
+}
+
+function sameItems(a: readonly unknown[], b: readonly unknown[]): boolean {
+  return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
 /**
