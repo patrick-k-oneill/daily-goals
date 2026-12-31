@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   // The paper a lifted row carries with it: the page color and a shadow, overhanging the row
-  // by 4pt either side like the handle's hover tint.
+  // by 4pt either side.
   paper: {
     position: 'absolute',
     top: 0,

@@ -85,7 +85,7 @@ export const TextTypes = {
   subtitle: { fontSize: 22, lineHeight: 30, fontWeight: 600 },
   small: { fontSize: 14, lineHeight: 20, fontWeight: 500 },
   smallBold: { fontSize: 14, lineHeight: 20, fontWeight: 700 },
-  checkMark: { fontSize: 18, lineHeight: 22, fontWeight: 700 },
+  checkMark: { fontSize: 15, lineHeight: 19, fontWeight: 700 },
   weekdayLetter: { fontSize: 11, lineHeight: 20, fontWeight: 500 },
   checkLabel: { fontSize: 10, lineHeight: 12, fontWeight: 500 },
   hand: handwriting(34, 42),

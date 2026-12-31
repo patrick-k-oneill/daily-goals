@@ -1,5 +1,6 @@
 import { TextInput } from 'react-native';
 
 export function isTextInputFocused(): boolean {
-  return TextInput.State.currentlyFocusedInput() != null;
+  const input = TextInput.State.currentlyFocusedInput() as { isConnected?: boolean } | null;
+  return input?.isConnected === true;
 }
